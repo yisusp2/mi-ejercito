@@ -1,0 +1,114 @@
+# Mi Ejercito y Reino (Forge 1.20.1)
+
+## Conseguir el .jar
+
+**En tu PC** (necesitas Java 17 JDK e internet):
+- Windows: abre una terminal en esta carpeta y ejecuta `gradlew.bat build`
+- Linux/Mac: `sh gradlew build`
+
+La primera vez tarda bastante. El mod queda en `build/libs/`.
+Copialo a `.minecraft/mods` (con Forge 1.20.1, version 47.x).
+
+**Sin instalar Java (con GitHub):** crea un repositorio, sube el contenido de esta carpeta
+(incluida la carpeta oculta `.github`), abre la pestana *Actions* y descarga `miejercito-jar`.
+
+## Como se juega
+- **Contrato de recluta** (esmeralda arriba; hierro, papel, hierro en medio; pan abajo).
+  Clic en el suelo para reclutar un soldado.
+- **Equipar:** clic derecho sobre tu soldado. Los huecos de equipo aceptan cualquier objeto.
+- **Mochila:** la comida le cura; las flechas sirven para arco o ballesta.
+- **Baston de mando** (diagonal: redstone, palo, oro):
+
+| Accion | Orden |
+|---|---|
+| Clic en una criatura (hasta 64 bloques) | Atacar |
+| Clic en un bloque | Ir en formacion y vigilar |
+| Agachado + clic al aire | Seguir / Quieto / Vigilar |
+| Agachado + clic en un bloque | Defensivo / Agresivo / Pasivo |
+
+Las ordenes llegan a tus soldados cargados en un radio de 96 bloques.
+
+## Escudos, tridentes y pociones
+- **Escudo** (mano secundaria): lo levantan cuando tienen un enemigo cerca.
+- **Tridente** (mano principal): lo lanzan de lejos y golpean de cerca. Nunca lo pierden.
+- **Pociones** (mochila o mano secundaria): beben las buenas cuando las necesitan; las arrojadizas
+  dañinas van al enemigo si no hay aliados cerca, y las beneficiosas a quien las necesite. Se gastan.
+
+## Escuadrones
+Se elige con el boton del inventario del soldado.
+
+| Escuadron | Que hace |
+|---|---|
+| Infanteria | +4 de armadura y menos retroceso |
+| Caballeria | Se sube a caballos ensillados que hayas domado (a menos de 16 bloques) |
+| Arqueros | Con arco: mas alcance, disparo mas fuerte y rapido |
+| Artilleros | Unicos que usan canion de mano y mortero |
+| Magos | Unicos que lanzan hechizos de Iron's Spells |
+
+### Artilleria (la municion va en la mochila; no rompe bloques)
+| Objeto | Alcance | Receta |
+|---|---|---|
+| Canion de mano | 5-28 | 3 lingotes arriba; polvora y palo en medio; palo abajo a la derecha |
+| Mortero | 10-48, por encima de muros | hierro a los lados, polvora en el centro, 3 bloques de hierro abajo |
+| Bala de canion (x4) | - | 4 pepitas de hierro alrededor de 1 polvora |
+
+Tu tambien puedes disparar la artilleria con clic derecho.
+
+### Magos
+Pon libros, pergaminos u objetos imbuidos en las manos, la mochila o la ranura de libro.
+Los pergaminos se gastan. No gastan mana. No usan hechizos de utilidad, movimiento ni invocacion.
+
+## Mods opcionales
+- **Curios**: anade ranuras al soldado (panel derecho).
+- **Artifacts**: sus objetos van en esas ranuras. Los efectos pensados solo para jugadores no haran nada.
+- **Iron's Spells 'n Spellbooks** (con sus dependencias): necesario para los magos.
+
+## Silbato, rangos y mando
+- **Silbato de mando** (arriba: hierro, hierro; abajo: hierro, hierro, hilo): clic para elegir a que
+  escuadron obedece el baston; agachado + clic muestra el recuento del ejercito.
+- **Rangos** por bajas: Recluta 0, Soldado 3, Cabo 10, Sargento 25, Capitan 50.
+  Cada ascenso da +4 de vida y +1 de ataque.
+- **Lider de escuadron** (cabo o superior, boton "Dar mando"): su escuadron cercano recibe
+  Resistencia I y ataca a su objetivo.
+
+## Personas, sangre y genetica
+Cada soldado, ciudadano, aldeano y mercader tiene nombre, pasado, edad y familia.
+Con el **libro del censo** (libro + saco de tinta) haz clic derecho sobre uno para leer su ficha.
+La piel, el pelo y los ojos de soldados y ciudadanos se heredan de los padres.
+Los aldeanos conservan su aspecto normal.
+
+## El reino
+1. Fabrica la **corona** (arriba: oro, esmeralda, oro; abajo: 3 oros) y usala sobre un bloque: esa es tu capital.
+   Se abre un panel en el chat con botones. Tambien con `/reino`.
+2. Trae colonos con la **carta de ciudadania** (papel, esmeralda, papel).
+3. Dales oficio haciendo clic derecho con su herramienta (no se gasta):
+
+| En la mano | Oficio | Necesita cerca (12 bloques) | Produce |
+|---|---|---|---|
+| Azada | Campesino | tierra de cultivo o compostador | comida |
+| Hacha | Lenador | troncos | madera |
+| Pico | Minero | cortapiedras | piedra |
+| Carbon | Fundidor | horno o alto horno | hierro |
+| Lingote de hierro | Armero | yunque o mesa de herreria | armas (gasta 2 hierro, 1 madera) |
+| Esmeralda | Mercader | barril | monedas |
+
+La produccion y el censo solo avanzan en zonas cargadas.
+
+### Economia (una vez por dia de juego, con el rey conectado)
+Los adultos pagan impuestos. Los titulos y los soldados cuestan 1 o mas monedas al dia. Cada subdito come 1 de comida.
+Con hambre o impuestos altos baja la felicidad; por debajo de 50 no nacen hijos.
+Los subditos solteros se casan y las parejas de ciudadanos tienen hijos, que crecen en 2 dias.
+
+### Nobleza
+Mira de cerca a un soldado o ciudadano y pulsa Caballero (100), Baron (250), Conde (500) o Duque (1000).
+Los nobles aumentan los impuestos. Al morir, el titulo pasa a su hijo mayor, hermano o conyuge.
+
+### Diplomacia
+Hay tres reinos vecinos. Regalos para mejorar la relacion, comercio (desde 20), alianza (desde 60),
+guerra (envian tropas cada dia a tu capital) o paz (200 monedas).
+
+## Limitaciones
+- Se puede equipar cualquier objeto y se ve, pero no todos tienen un uso especial.
+- El equipo no se gasta. Las ballestas disparan como arcos.
+- No cruzan portales siguiendote.
+- Si mueren, sueltan todo lo que llevan.

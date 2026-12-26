@@ -1,0 +1,14 @@
+{
+  "entities": [
+    "miejercito:soldado"
+  ],
+  "slots": [
+    "feet"
+  ],
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "artifacts"
+    }
+  ]
+}

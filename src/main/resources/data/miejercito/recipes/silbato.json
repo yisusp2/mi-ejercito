@@ -1,0 +1,1 @@
+{"type": "minecraft:crafting_shaped", "pattern": ["II ", "IIS"], "key": {"I": {"item": "minecraft:iron_ingot"}, "S": {"item": "minecraft:string"}}, "result": {"item": "miejercito:silbato"}}

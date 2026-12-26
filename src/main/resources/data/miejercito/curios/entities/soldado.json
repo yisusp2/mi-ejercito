@@ -1,0 +1,21 @@
+{
+  "entities": [
+    "miejercito:soldado"
+  ],
+  "slots": [
+    "head",
+    "necklace",
+    "back",
+    "body",
+    "belt",
+    "hands",
+    "ring",
+    "charm"
+  ],
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "curios"
+    }
+  ]
+}

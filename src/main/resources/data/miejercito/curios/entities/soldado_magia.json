@@ -1,0 +1,14 @@
+{
+  "entities": [
+    "miejercito:soldado"
+  ],
+  "slots": [
+    "spellbook"
+  ],
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "irons_spellbooks"
+    }
+  ]
+}
