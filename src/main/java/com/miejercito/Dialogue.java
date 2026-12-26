@@ -28,6 +28,7 @@ final class Dialogue {
         Persona persona = Persona.of(p);
         if (has(m, "hola", "buenas", "saludos")) return persona.trait().greeting;
         if (has(m, "gracias")) return "No hay de qué.";
+        if (has(m, "comerci", "vende", "compra")) return "Si tengo oficio, pulsa Comerciar y vemos qué hay.";
         if (has(m, "nombre", "quien eres", "te llamas")) return "Soy " + p.fullName() + ".";
         if (has(m, "familia", "padre", "madre", "hermano")) {
             return "Mi madre es " + name(census, p.mother) + " y mi padre, " + name(census, p.father)
@@ -55,7 +56,7 @@ final class Dialogue {
             return persona.trait() == Persona.Trait.SHY ? "N-no tengo secretos..."
                     : "No se lo digas a nadie: " + persona.secret() + ".";
         }
-        if (has(m, "trabajo", "oficio", "haces", "eres")) return "Soy " + job + ".";
+        if (has(m, "trabajo", "oficio", "haces", "eres")) return "Ahora mismo: " + job + ". " + persona.trait().remark;
         if (has(m, "como estas", "que tal", "como vas")) return persona.trait().remark;
         return persona.trait().remark + " De eso no sé mucho; pregúntame por mi familia, mi pasado o mis sueños.";
     }

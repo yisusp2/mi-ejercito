@@ -58,7 +58,7 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
-import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractArrow;
@@ -177,10 +177,10 @@ public class SoldierEntity extends PathfinderMob implements Identified {
             }
         });
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Mob.class, 10, true, false,
-                e -> e instanceof Enemy && !(e instanceof Creeper)) {
+                e -> e instanceof Enemy && !(e instanceof NeutralMob neutral && !neutral.isAngry())) {
             @Override
             public boolean canUse() {
-                return mode == CombatMode.AGGRESSIVE && !hasForcedTarget() && super.canUse();
+                return !isRaider() && mode != CombatMode.PASSIVE && !hasForcedTarget() && super.canUse();
             }
         });
     }
@@ -766,6 +766,13 @@ public class SoldierEntity extends PathfinderMob implements Identified {
 
     public SimpleContainer getBackpack() { return backpack; }
 
+    void openInventory(ServerPlayer player) {
+        getNavigation().stop();
+        NetworkHooks.openScreen(player,
+                new SimpleMenuProvider((id, inv, p) -> new SoldierMenu(id, inv, this), getDisplayName()),
+                buf -> SoldierMenu.writeNetwork(buf, this));
+    }
+
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND || player.getItemInHand(hand).getItem() instanceof BatonItem) {
@@ -776,10 +783,7 @@ public class SoldierEntity extends PathfinderMob implements Identified {
                 player.displayClientMessage(Component.translatable("msg.miejercito.no_es_tuyo"), true);
                 return InteractionResult.CONSUME;
             }
-            getNavigation().stop();
-            NetworkHooks.openScreen(serverPlayer,
-                    new SimpleMenuProvider((id, inv, p) -> new SoldierMenu(id, inv, this), getDisplayName()),
-                    buf -> SoldierMenu.writeNetwork(buf, this));
+            openInventory(serverPlayer);
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
     }

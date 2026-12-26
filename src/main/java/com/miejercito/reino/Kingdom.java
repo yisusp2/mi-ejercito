@@ -3,7 +3,11 @@ package com.miejercito.reino;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 
+import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -38,6 +42,15 @@ public class Kingdom {
     public final Map<Good, Integer> stores = new EnumMap<>(Good.class);
     public final Relation[] relations = {new Relation(), new Relation(), new Relation()};
 
+    /** Centro del pueblo que construyen los vecinos; null si no se ha activado. */
+    @Nullable public BlockPos town;
+    public int plot;
+    public String project = "";
+    public BlockPos projectPos = BlockPos.ZERO;
+    public int projectStep;
+    public final Map<String, Integer> built = new HashMap<>();
+    public final List<BlockPos> houses = new ArrayList<>();
+
     public int stock(Good good) { return stores.getOrDefault(good, 0); }
 
     public void add(Good good, int amount) { stores.put(good, Math.max(0, stock(good) + amount)); }
@@ -57,6 +70,15 @@ public class Kingdom {
             tag.putInt("Score" + i, relations[i].score);
             tag.putString("Stance" + i, relations[i].stance.name());
         }
+        if (town != null) tag.putLong("Town", town.asLong());
+        tag.putInt("Plot", plot);
+        tag.putString("Project", project);
+        tag.putLong("ProjectPos", projectPos.asLong());
+        tag.putInt("ProjectStep", projectStep);
+        CompoundTag builtTag = new CompoundTag();
+        built.forEach(builtTag::putInt);
+        tag.put("Built", builtTag);
+        tag.putLongArray("Houses", houses.stream().mapToLong(BlockPos::asLong).toArray());
         return tag;
     }
 
@@ -75,6 +97,14 @@ public class Kingdom {
             k.relations[i].score = tag.getInt("Score" + i);
             k.relations[i].stance = Stance.valueOf(tag.getString("Stance" + i));
         }
+        if (tag.contains("Town")) k.town = BlockPos.of(tag.getLong("Town"));
+        k.plot = tag.getInt("Plot");
+        k.project = tag.getString("Project");
+        k.projectPos = BlockPos.of(tag.getLong("ProjectPos"));
+        k.projectStep = tag.getInt("ProjectStep");
+        CompoundTag builtTag = tag.getCompound("Built");
+        for (String key : builtTag.getAllKeys()) k.built.put(key, builtTag.getInt(key));
+        for (long pos : tag.getLongArray("Houses")) k.houses.add(BlockPos.of(pos));
         return k;
     }
 }

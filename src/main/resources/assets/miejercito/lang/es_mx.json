@@ -51,5 +51,6 @@
   "entity.miejercito.ciudadano": "Ciudadano",
   "msg.miejercito.orden.libre": "%s soldados: ¡Descansad!",
   "msg.miejercito.sigueme": "%s te sigue",
-  "msg.miejercito.descansa": "%s queda libre por aquí"
+  "msg.miejercito.descansa": "%s queda libre por aquí",
+  "item.miejercito.plano_urbano": "Plano urbano"
 }

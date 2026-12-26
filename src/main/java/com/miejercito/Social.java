@@ -4,26 +4,19 @@ import com.miejercito.reino.Census;
 import com.miejercito.reino.People;
 import com.miejercito.reino.Persona;
 import com.miejercito.reino.Person;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 
-import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
-import java.util.WeakHashMap;
 
 /** Lo que pasa cuando dos NPC se paran a charlar. */
 final class Social {
     private Social() {}
 
     private static final Random RANDOM = new Random();
-    /** Para no llenar el chat: ultima charla oida por cada jugador. */
-    private static final Map<ServerPlayer, Long> HEARD = new WeakHashMap<>();
-
     static void meet(LivingEntity first, LivingEntity second) {
         if (!(first.level() instanceof ServerLevel level)) return;
         Census census = Census.get(level.getServer());
@@ -46,15 +39,10 @@ final class Social {
                 first.getX(), first.getEyeY() + 0.6D, first.getZ(), 1, 0.1D, 0.1D, 0.1D, 0.0D);
         String[] lines = lines(a, b, pa, pb, change >= 0, family);
         for (ServerPlayer player : level.players()) {
-            if (player.distanceToSqr(first) > 64.0D || level.getGameTime() - HEARD.getOrDefault(player, 0L) < 600) continue;
-            HEARD.put(player, level.getGameTime());
-            line(player, a, lines[0]);
-            line(player, b, lines[1]);
+            if (player.distanceToSqr(first) > 256.0D) continue;
+            Net.send(player, new Net.Bubble(first.getId(), lines[0], 0));
+            Net.send(player, new Net.Bubble(second.getId(), lines[1], 45));
         }
-    }
-
-    private static void line(ServerPlayer player, Person who, String text) {
-        player.sendSystemMessage(Component.literal("<" + who.name + "> " + text).withStyle(ChatFormatting.GRAY));
     }
 
     private static void remember(Person a, Person b, long today, String what) {

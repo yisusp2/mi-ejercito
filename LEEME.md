@@ -118,9 +118,45 @@ con pequenias mutaciones. La altura y la anchura cambian tambien la velocidad.
 ## Aspecto (2.2)
 Piel, caras, 80 peinados y ropa por oficio de Minecraft Comes Alive (ver CREDITOS.md).
 
-## Hablar con los NPC
-Agachado y con la mano vacia, clic derecho sobre cualquier NPC. Escribe en el chat; "adios" para terminar.
-Sin configurar, responden sobre su nombre, familia, pasado, sueños, miedos, gustos y trabajo.
+## Hablar e interactuar
+Clic derecho con la mano vacia sobre un ciudadano, o agachado sobre cualquier NPC (tambien soldados y aldeanos).
+Se abre una ventana con botones y una caja para escribir; no usa el chat del juego.
+- Halagar, contar chistes y regalar (lo que lleves en la mano secundaria) sube la confianza.
+- Con confianza 40 o mas los vecinos rebajan precios.
+
+## Oficios y comercio
+Dale su herramienta a un subdito (sin gastarla) o usa "Otro oficio". Cada uno necesita su puesto cerca:
+
+| Oficio | Herramienta | Puesto |
+|---|---|---|
+| Campesino | azada | tierra arada o compostera |
+| Leñador | hacha | troncos |
+| Minero | pico | cortapiedras |
+| Fundidor | carbon | horno |
+| Armero | lingote de hierro | yunque o mesa de herreria |
+| Mercader | esmeralda | barril |
+| Pescador | caña | barril |
+| Pastor | tijeras | bala de heno |
+| Carnicero | carne cruda | ahumador |
+| Panadero | trigo | horno |
+| Constructor | ladrillo | mesa de crafteo (para construir no hace falta) |
+| Curandero | sandia reluciente | caldero |
+| Bibliotecario | libro | atril |
+| Sastre | hilo | telar |
+| Alquimista | frasco | soporte para pociones |
+| Cazador | arco | mesa de flechas |
+
+Se comercia con esmeraldas desde el boton "Comerciar". Las ofertas se reponen cada dia.
+
+## Construir el pueblo
+Con un reino fundado, usa el **Plano urbano** (papel + tinte azul + tablones) sobre el suelo.
+Los constructores levantan plaza, casas, talleres, taberna y torres de dia, en parcelas llanas y naturales.
+No sustituyen lo que hayas puesto. Usan madera y piedra del almacen y compran lo que falte con el tesoro.
+Agachado, el plano detiene las obras.
+
+## Peligros
+Los zombis atacan a civiles y soldados. Los soldados no pasivos atacan a cualquier monstruo que vean,
+tambien creepers (cuidado con las explosiones cerca de casa).
 
 Para hablar **de cualquier cosa**, edita `config/miejercito-ia.properties` (se crea al hablar por primera vez):
 - **Gratis, en tu PC:** instala [Ollama](https://ollama.com), ejecuta `ollama pull llama3.1` y pon `proveedor=ollama`.

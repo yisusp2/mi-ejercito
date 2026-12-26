@@ -51,5 +51,6 @@
   "entity.miejercito.ciudadano": "Citizen",
   "msg.miejercito.orden.libre": "%s soldiers: At ease!",
   "msg.miejercito.sigueme": "%s follows you",
-  "msg.miejercito.descansa": "%s is at ease here"
+  "msg.miejercito.descansa": "%s is at ease here",
+  "item.miejercito.plano_urbano": "Town Plan"
 }

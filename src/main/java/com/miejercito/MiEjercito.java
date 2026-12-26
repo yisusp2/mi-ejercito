@@ -55,6 +55,9 @@ public class MiEjercito {
     public static final RegistryObject<Item> REGISTRY_BOOK = ITEMS.register("libro_censo",
             () -> new RegistryBookItem(new Item.Properties().stacksTo(1)));
 
+    public static final RegistryObject<Item> TOWN_PLAN = ITEMS.register("plano_urbano",
+            () -> new TownPlanItem(new Item.Properties().stacksTo(1)));
+
     public static final RegistryObject<EntityType<CitizenEntity>> CITIZEN = ENTITIES.register("ciudadano",
             () -> EntityType.Builder.of(CitizenEntity::new, MobCategory.MISC)
                     .sized(0.6F, 1.95F).clientTrackingRange(10).build("ciudadano"));
@@ -67,6 +70,7 @@ public class MiEjercito {
         ITEMS.register(bus);
         ENTITIES.register(bus);
         MENUS.register(bus);
+        Net.register();
         bus.addListener(this::attributes);
         bus.addListener(this::creativeTab);
     }
@@ -88,6 +92,7 @@ public class MiEjercito {
             event.accept(CITIZENSHIP);
             event.accept(REGISTRY_BOOK);
             event.accept(COIN);
+            event.accept(TOWN_PLAN);
         }
     }
 }

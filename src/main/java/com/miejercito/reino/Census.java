@@ -55,8 +55,8 @@ public class Census extends SavedData {
             if (mother != null && father != null) return born(mother, father, realm, today - adultAge());
         }
         // Sin parientes: se anotan tambien sus padres, ya fallecidos
-        Person mother = create(Genome.random(random).withSex(true), Stories.surname(random), null, today - 200);
-        Person father = create(Genome.random(random).withSex(false), Stories.surname(random), null, today - 200);
+        Person mother = create(Genome.random(random).withSex(true), Stories.surname(surnames(), random), null, today - 200);
+        Person father = create(Genome.random(random).withSex(false), Stories.surname(surnames(), random), null, today - 200);
         mother.alive = father.alive = false;
         mother.spouse = father.id;
         father.spouse = mother.id;
@@ -83,7 +83,7 @@ public class Census extends SavedData {
     private Person create(Genome genome, String surname, @Nullable UUID realm, long birthDay) {
         Person p = new Person();
         p.genome = genome;
-        p.name = Stories.firstName(genome.female(), random);
+        p.name = Stories.firstName(genome.female(), firstNames(), random);
         p.surname = surname;
         p.realm = realm;
         p.birthDay = birthDay;
@@ -91,6 +91,18 @@ public class Census extends SavedData {
         people.put(p.id, p);
         setDirty();
         return p;
+    }
+
+    private Map<String, Integer> firstNames() {
+        Map<String, Integer> used = new HashMap<>();
+        people.values().forEach(p -> used.merge(p.name, p.alive ? 2 : 1, Integer::sum));
+        return used;
+    }
+
+    private Map<String, Integer> surnames() {
+        Map<String, Integer> used = new HashMap<>();
+        people.values().forEach(p -> used.merge(p.surname, p.alive ? 2 : 1, Integer::sum));
+        return used;
     }
 
     public List<Person> children(Person parent) {

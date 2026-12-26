@@ -10,6 +10,9 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.ZombifiedPiglin;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -46,6 +49,15 @@ public final class ReinoEvents {
         if (person == null) person = census.newcomer(null, today);
         villager.getPersistentData().putUUID(People.VILLAGER_KEY, person.id);
         if (!villager.hasCustomName()) villager.setCustomName(Component.literal(person.fullName()));
+    }
+
+    /** Los zombis van a por los civiles y los soldados. */
+    @SubscribeEvent
+    public static void onZombie(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Zombie zombie)
+                || zombie instanceof ZombifiedPiglin) return;
+        zombie.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(zombie, CitizenEntity.class, true));
+        zombie.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(zombie, SoldierEntity.class, true));
     }
 
     /** Con el libro del censo se lee la ficha de cualquier NPC. */
@@ -162,6 +174,7 @@ public final class ReinoEvents {
         k.happiness = Math.max(0, Math.min(100, k.happiness + (hungry ? -10 : 5) + (15 - k.taxes) / 3));
 
         family(level, k, census, subjects, today);
+        Town.daily(level, monarch, k);
 
         for (Foreign other : Foreign.values()) {
             Kingdom.Relation r = k.relations[other.ordinal()];

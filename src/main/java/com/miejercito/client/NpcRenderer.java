@@ -15,6 +15,12 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraftforge.common.ToolActions;
+import net.minecraft.client.gui.Font;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import org.joml.Matrix4f;
+
+import java.util.List;
 
 public class NpcRenderer<T extends PathfinderMob & Identified> extends HumanoidMobRenderer<T, PlayerModel<T>> {
     public NpcRenderer(EntityRendererProvider.Context context) {
@@ -40,6 +46,26 @@ public class NpcRenderer<T extends PathfinderMob & Identified> extends HumanoidM
             else model.rightArmPose = HumanoidModel.ArmPose.BLOCK;
         }
         super.render(soldier, yaw, partialTick, pose, buffer, light);
+        bubble(soldier, pose, buffer, light);
+    }
+
+    /** Bocadillo sobre la cabeza con lo que esta diciendo. */
+    private void bubble(T npc, PoseStack pose, MultiBufferSource buffer, int light) {
+        if (entityRenderDispatcher.distanceToSqr(npc) > 256.0D) return;
+        String text = ClientTalk.speaking(npc.getId(), npc.level().getGameTime());
+        if (text == null) return;
+        List<FormattedCharSequence> rows = getFont().split(Component.literal(text), 140);
+        pose.pushPose();
+        pose.translate(0.0D, npc.getBbHeight() + 0.75D, 0.0D);
+        pose.mulPose(entityRenderDispatcher.cameraOrientation());
+        pose.scale(-0.025F, -0.025F, 0.025F);
+        Matrix4f matrix = pose.last().pose();
+        for (int i = 0; i < rows.size(); i++) {
+            float x = -getFont().width(rows.get(i)) / 2.0F, y = (i - rows.size() + 1) * 10.0F - 4.0F;
+            getFont().drawInBatch(rows.get(i), x, y, 0xFF101010, false, matrix, buffer,
+                    Font.DisplayMode.NORMAL, 0xE0FFFFFF, light);
+        }
+        pose.popPose();
     }
 
     /** Altura y anchura segun los genes. */

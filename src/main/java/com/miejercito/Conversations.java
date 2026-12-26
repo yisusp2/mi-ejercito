@@ -2,16 +2,19 @@ package com.miejercito;
 
 import com.miejercito.reino.*;
 import com.mojang.logging.LogUtils;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.AbstractVillager;
-import net.minecraftforge.event.ServerChatEvent;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -21,7 +24,7 @@ import net.minecraftforge.fml.common.Mod;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Agachado y con la mano vacia, clic sobre un NPC: lo que escribas en el chat se lo dices a el. */
+/** Hablar e interactuar con los NPC desde su propia ventana. */
 @Mod.EventBusSubscriber(modid = MiEjercito.ID)
 public final class Conversations {
     private Conversations() {}
@@ -29,17 +32,17 @@ public final class Conversations {
     private static final class Session {
         final Mob npc;
         final List<AiClient.Message> history = new ArrayList<>();
-        long lastTick;
         boolean waiting;
 
-        Session(Mob npc) {
-            this.npc = npc;
-            this.lastTick = npc.level().getGameTime();
-        }
+        Session(Mob npc) { this.npc = npc; }
     }
 
     private static final Map<UUID, Session> SESSIONS = new ConcurrentHashMap<>();
+    /** Cuando se volvio a ganar afinidad con cada gesto, para no repetirlo sin fin. */
+    private static final Map<String, Long> COOLDOWNS = new HashMap<>();
+    private static final Random RANDOM = new Random();
 
+    /** Agachado y con la mano vacia sirve con cualquier NPC, tambien soldados y aldeanos. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onInteract(PlayerInteractEvent.EntityInteract event) {
         Entity target = event.getTarget();
@@ -48,49 +51,78 @@ public final class Conversations {
                 || !(target instanceof Identified || target instanceof AbstractVillager)) return;
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        Person person = Census.get(player.server).find(People.idOf(target));
-        if (person == null) return;
-        SESSIONS.put(player.getUUID(), new Session((Mob) target));
-        boolean ai = AiClient.enabled(AiClient.config());
-        info(player, "Hablas con " + person.fullName() + ". Escribe en el chat; di \"adiós\" para terminar."
-                + (ai ? "" : " (Diálogo básico: activa la IA en config/miejercito-ia.properties)"));
-        speak(player, person, Persona.of(person).trait().greeting);
+        if (event.getEntity() instanceof ServerPlayer player) open(player, (Mob) target);
     }
 
-    @SubscribeEvent
-    public static void onChat(ServerChatEvent event) {
-        ServerPlayer player = event.getPlayer();
-        if (!SESSIONS.containsKey(player.getUUID())) return;
-        event.setCanceled(true);
-        String text = event.getRawText();
-        player.server.execute(() -> talk(player, text));
+    static void open(ServerPlayer player, Mob npc) {
+        Person person = person(player, npc);
+        if (person == null || npc instanceof SoldierEntity s && s.isRaider()) return;
+        SESSIONS.put(player.getUUID(), new Session(npc));
+        refresh(player, npc, person);
+        speak(player, npc, person, Persona.of(person).trait().greeting);
     }
 
-    private static void talk(ServerPlayer player, String text) {
+    private static Person person(ServerPlayer player, Entity npc) {
+        return Census.get(player.server).find(People.idOf(npc));
+    }
+
+    private static int affinity(ServerPlayer player, Person person) {
+        return person.bonds.getOrDefault(player.getUUID(), 0);
+    }
+
+    /** Envia a la ventana los datos y los botones que corresponden a este NPC. */
+    private static void refresh(ServerPlayer player, Mob npc, Person person) {
+        List<TalkAction> actions = new ArrayList<>(List.of(TalkAction.CHAT, TalkAction.STORY, TalkAction.FAMILY,
+                TalkAction.WORK, TalkAction.COMPLIMENT, TalkAction.JOKE, TalkAction.GIFT));
+        if (npc instanceof CitizenEntity c) {
+            if (!c.isBaby() && c.getJob() != CitizenEntity.Job.NONE) actions.add(TalkAction.TRADE);
+            if (c.isSubjectOf(player)) {
+                actions.add(c.isFollowing() ? TalkAction.STAY : TalkAction.FOLLOW);
+                actions.add(TalkAction.HOME);
+                if (!c.isBaby()) actions.add(TalkAction.JOB);
+            }
+        } else if (npc instanceof SoldierEntity s && s.isOwnedBy(player)) {
+            actions.addAll(List.of(TalkAction.FOLLOW, TalkAction.STAY, TalkAction.GUARD, TalkAction.REST,
+                    TalkAction.INVENTORY, TalkAction.CHEER, TalkAction.REPORT));
+        }
+        long age = person.age(Census.today(player.server));
+        Net.send(player, new Net.Open(npc.getId(), person.fullName(),
+                job(npc) + ", " + age + " años · " + Persona.of(person).trait().label,
+                affinity(player, person), actions.stream().mapToInt(Enum::ordinal).toArray()));
+    }
+
+    /** La sesion del jugador, si sigue hablando con ese NPC y esta cerca. */
+    private static Session session(ServerPlayer player, int entity) {
         Session session = SESSIONS.get(player.getUUID());
-        if (session == null) return;
+        if (session == null || session.npc.getId() != entity || !session.npc.isAlive()
+                || session.npc.level() != player.level() || session.npc.distanceToSqr(player) > 100.0D) return null;
+        return session;
+    }
+
+    static void close(ServerPlayer player, int entity) {
+        Session session = SESSIONS.get(player.getUUID());
+        if (session != null && session.npc.getId() == entity) SESSIONS.remove(player.getUUID());
+    }
+
+    static void say(ServerPlayer player, int entity, String text) {
+        Session session = session(player, entity);
+        if (session == null || text.isBlank()) return;
+        Person person = person(player, session.npc);
+        if (person == null) return;
+        Net.send(player, new Net.Line(entity, "Tú", text, affinity(player, person)));
+        answer(player, session, person, text);
+    }
+
+    private static void answer(ServerPlayer player, Session session, Person person, String text) {
         Census census = Census.get(player.server);
-        Person person = census.find(People.idOf(session.npc));
-        if (person == null || !session.npc.isAlive()) {
-            SESSIONS.remove(player.getUUID());
-            return;
-        }
-        player.sendSystemMessage(Component.literal("Tú: " + text).withStyle(ChatFormatting.AQUA));
-        session.lastTick = session.npc.level().getGameTime();
-        if (Dialogue.normalize(text).matches(".*\\b(adios|hasta luego|chao)\\b.*")) {
-            speak(player, person, "¡Hasta pronto!");
-            SESSIONS.remove(player.getUUID());
-            return;
-        }
         String job = job(session.npc);
         Properties config = AiClient.config();
         if (!AiClient.enabled(config)) {
-            speak(player, person, Dialogue.reply(person, census, job, text));
+            speak(player, session.npc, person, Dialogue.reply(person, census, job, text));
             return;
         }
         if (session.waiting) {
-            info(player, person.name + " todavía está pensando...");
+            note(player, session.npc, person, person.name + " todavía está pensando...");
             return;
         }
         session.waiting = true;
@@ -105,20 +137,161 @@ public final class Conversations {
                     if (error != null) {
                         LogUtils.getLogger().warn("Error de la IA", error);
                         session.history.remove(session.history.size() - 1);
-                        info(player, "La IA no responde (mira logs/latest.log). Respuesta básica:");
-                        speak(player, person, Dialogue.reply(person, census, job, text));
+                        note(player, session.npc, person, "(La IA no responde; mira logs/latest.log)");
+                        speak(player, session.npc, person, Dialogue.reply(person, census, job, text));
                     } else {
                         session.history.add(new AiClient.Message("assistant", answer));
-                        speak(player, person, answer.strip());
+                        speak(player, session.npc, person, answer.strip());
                     }
                 }));
     }
 
-    private static String job(Mob npc) {
-        if (npc instanceof SoldierEntity s) {
-            return "soldado, rango " + s.getRank().name().toLowerCase() + ", escuadrón de " + s.getSquad().key;
+    static void act(ServerPlayer player, int entity, int ordinal) {
+        Session session = session(player, entity);
+        if (session == null || ordinal < 0 || ordinal >= TalkAction.values().length) return;
+        Mob npc = session.npc;
+        Person person = person(player, npc);
+        if (person == null) return;
+        Persona persona = Persona.of(person);
+        SoldierEntity soldier = npc instanceof SoldierEntity s && s.isOwnedBy(player) ? s : null;
+        CitizenEntity citizen = npc instanceof CitizenEntity c && c.isSubjectOf(player) ? c : null;
+        TalkAction action = TalkAction.values()[ordinal];
+        switch (action) {
+            case CHAT -> ask(player, session, person, "¿Qué tal estás?");
+            case STORY -> ask(player, session, person, "Cuéntame tu historia");
+            case FAMILY -> ask(player, session, person, "¿Cómo está tu familia?");
+            case WORK -> ask(player, session, person, "¿Qué tal tu trabajo?");
+            case COMPLIMENT -> {
+                int gain = persona.trait() == Persona.Trait.GRUMPY ? 1 : persona.trait() == Persona.Trait.SHY ? 5 : 3;
+                boolean fresh = bond(player, person, npc, "halago", gain);
+                speak(player, npc, person, !fresh ? "Ya basta, que me lo voy a creer."
+                        : persona.trait() == Persona.Trait.GRUMPY ? "Hum. Algo querrás." : "¡Gracias! Qué amable.");
+            }
+            case JOKE -> {
+                boolean laughs = RANDOM.nextInt(10) < (persona.trait() == Persona.Trait.GRUMPY ? 3 : 7);
+                boolean fresh = bond(player, person, npc, "chiste", laughs ? 4 : -2);
+                speak(player, npc, person, !fresh ? "Ese ya me lo has contado."
+                        : laughs ? "¡Ja, ja! Muy bueno." : "...No le veo la gracia.");
+            }
+            case GIFT -> gift(player, person, npc, persona);
+            case TRADE -> {
+                if (npc instanceof CitizenEntity trader && trader.canTrade()) {
+                    SESSIONS.remove(player.getUUID());
+                    trader.trade(player, affinity(player, person));
+                }
+            }
+            case FOLLOW -> {
+                if (soldier != null) soldier.follow();
+                else if (citizen != null) citizen.follow(player);
+                else return;
+                speak(player, npc, person, "Voy contigo.");
+            }
+            case STAY -> {
+                if (soldier != null) soldier.stay();
+                else if (citizen != null) citizen.follow(null);
+                else return;
+                speak(player, npc, person, "Aquí me quedo.");
+            }
+            case HOME -> {
+                if (citizen == null) return;
+                citizen.follow(null);
+                citizen.restrictTo(citizen.blockPosition(), 16);
+                speak(player, npc, person, "Este será mi sitio.");
+            }
+            case JOB -> {
+                if (citizen == null || citizen.isBaby()) return;
+                CitizenEntity.Job[] jobs = CitizenEntity.Job.values();
+                citizen.setJob(jobs[(citizen.getJob().ordinal() + 1) % jobs.length]);
+                speak(player, npc, person, "Desde hoy: " + citizen.getJob().label + ".");
+            }
+            case GUARD -> {
+                if (soldier == null) return;
+                soldier.guard(soldier.blockPosition());
+                speak(player, npc, person, "Nadie pasará por aquí.");
+            }
+            case REST -> {
+                if (soldier == null) return;
+                soldier.free(soldier.blockPosition());
+                speak(player, npc, person, "A sus órdenes... y a descansar.");
+            }
+            case INVENTORY -> {
+                if (soldier == null) return;
+                SESSIONS.remove(player.getUUID());
+                soldier.openInventory(player);
+                return;
+            }
+            case CHEER -> {
+                if (soldier == null) return;
+                if (affinity(player, person) < 10) {
+                    speak(player, npc, person, "Con respeto: aún casi no te conozco.");
+                } else if (ready(player, person, npc, "arenga")) {
+                    soldier.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 1200, 0));
+                    speak(player, npc, person, "¡Por el reino!");
+                } else {
+                    speak(player, npc, person, "Ya estoy con la sangre caliente.");
+                }
+            }
+            case REPORT -> {
+                if (soldier == null) return;
+                speak(player, npc, person, "Salud " + (int) soldier.getHealth() + "/" + (int) soldier.getMaxHealth()
+                        + ", bajas " + soldier.getKills() + ", escuadrón: " + soldier.getSquad().key + ".");
+            }
         }
-        if (npc instanceof CitizenEntity c) return c.isBaby() ? "un niño" : c.getJob().label.toLowerCase();
+        if (SESSIONS.get(player.getUUID()) == session) refresh(player, npc, person);
+    }
+
+    private static void ask(ServerPlayer player, Session session, Person person, String question) {
+        Net.send(player, new Net.Line(session.npc.getId(), "Tú", question, affinity(player, person)));
+        answer(player, session, person, question);
+    }
+
+    /** Se regala una unidad de lo que se lleve en la mano secundaria. */
+    private static void gift(ServerPlayer player, Person person, Mob npc, Persona persona) {
+        ItemStack stack = player.getOffhandItem();
+        if (stack.isEmpty()) {
+            note(player, npc, person, "(Pon el regalo en la mano secundaria, tecla F)");
+            return;
+        }
+        boolean favourite = stack.is(Items.BREAD) && persona.likes().contains("pan")
+                || stack.is(Items.PUMPKIN_PIE) && persona.likes().contains("tartas")
+                || (stack.is(Items.COD) || stack.is(Items.SALMON)) && persona.likes().contains("pescar")
+                || stack.is(Items.SADDLE) && persona.likes().contains("caballos")
+                || stack.is(Items.OAK_LOG) && persona.likes().contains("madera");
+        boolean precious = stack.is(Items.DIAMOND) || stack.is(Items.EMERALD) || stack.is(Items.GOLD_INGOT);
+        int gain = favourite ? 12 : precious ? 8 : stack.isEdible() ? 5 : 2;
+        String what = stack.getHoverName().getString();
+        boolean fresh = bond(player, person, npc, "regalo", gain);
+        if (!fresh) {
+            speak(player, npc, person, "Hoy ya me has regalado algo. Guárdalo.");
+            return;
+        }
+        if (!player.getAbilities().instabuild) stack.shrink(1);
+        speak(player, npc, person, favourite ? "¡" + what + "! ¿Cómo sabías que me encanta?"
+                : precious ? "¡Esto vale una fortuna! Gracias." : "Gracias por el detalle: " + what + ".");
+    }
+
+    private static boolean ready(ServerPlayer player, Person person, Mob npc, String gesture) {
+        long now = npc.level().getGameTime();
+        String key = player.getUUID() + ":" + person.id + ":" + gesture;
+        if (now - COOLDOWNS.getOrDefault(key, -10000L) < 1200) return false;
+        COOLDOWNS.put(key, now);
+        return true;
+    }
+
+    private static boolean bond(ServerPlayer player, Person person, Mob npc, String gesture, int gain) {
+        if (!ready(player, person, npc, gesture)) return false;
+        person.bonds.put(player.getUUID(), Math.max(-100, Math.min(100, affinity(player, person) + gain)));
+        Census.get(player.server).setDirty();
+        ((ServerLevel) npc.level()).sendParticles(gain > 0 ? ParticleTypes.HEART : ParticleTypes.ANGRY_VILLAGER,
+                npc.getX(), npc.getEyeY() + 0.6D, npc.getZ(), 1, 0.1D, 0.1D, 0.1D, 0.0D);
+        return true;
+    }
+
+    private static String job(Mob npc) {
+        if (npc instanceof SoldierEntity s) return "soldado de " + (s.getSquad() == Squad.NONE ? "reserva" : s.getSquad().key);
+        if (npc instanceof CitizenEntity c) {
+            return c.isBaby() ? "niñez" : c.getJob().label.toLowerCase();
+        }
         return "aldeano";
     }
 
@@ -142,6 +315,7 @@ public final class Conversations {
                     .append("/100, impuestos ").append(kingdom.taxes).append("%). Quien te habla ")
                     .append(kingdom.monarch.equals(player.getUUID()) ? "es tu monarca. " : "es un extranjero. ");
         }
+        s.append("Tu confianza con quien te habla es ").append(affinity(player, p)).append(" sobre 100. ");
         s.append("Responde en el idioma del jugador, en primera persona, con tu carácter y en 3 frases como mucho. ")
                 .append("Puedes hablar de cualquier tema desde tu punto de vista. ")
                 .append("Mantén un tono apto para todos los públicos: nada sexual ni violencia gráfica. ")
@@ -160,21 +334,20 @@ public final class Conversations {
         Session session = SESSIONS.get(player.getUUID());
         if (session == null) return;
         Mob npc = session.npc;
-        boolean idle = npc.level().getGameTime() - session.lastTick > 2400;
-        if (!npc.isAlive() || npc.level() != player.level() || npc.distanceToSqr(player) > 100.0D || idle) {
+        if (!npc.isAlive() || npc.level() != player.level() || npc.distanceToSqr(player) > 100.0D) {
             SESSIONS.remove(player.getUUID());
-            info(player, "La conversación ha terminado.");
         } else if (npc.getTarget() == null) {
             npc.getNavigation().stop();
             npc.getLookControl().setLookAt(player, 30.0F, 30.0F);
         }
     }
 
-    private static void speak(ServerPlayer player, Person who, String text) {
-        player.sendSystemMessage(Component.literal("<" + who.name + "> " + text).withStyle(ChatFormatting.YELLOW));
+    private static void speak(ServerPlayer player, Mob npc, Person who, String text) {
+        Net.send(player, new Net.Line(npc.getId(), who.name, text, affinity(player, who)));
+        Net.send(player, new Net.Bubble(npc.getId(), text.length() > 90 ? text.substring(0, 87) + "..." : text, 0));
     }
 
-    private static void info(ServerPlayer player, String text) {
-        player.sendSystemMessage(Component.literal(text).withStyle(ChatFormatting.DARK_GRAY));
+    private static void note(ServerPlayer player, Mob npc, Person who, String text) {
+        Net.send(player, new Net.Line(npc.getId(), "", text, affinity(player, who)));
     }
 }
