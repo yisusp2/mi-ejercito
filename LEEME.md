@@ -115,6 +115,22 @@ Clic con el baston sobre tu soldado: te sigue o queda libre. Agachado + clic al 
 Altura, anchura, pecho, tono de piel, pelo, ojos y rasgos de la cara se heredan de ambos padres
 con pequenias mutaciones. La altura y la anchura cambian tambien la velocidad.
 
+## Aspecto (2.2)
+Piel, caras, 80 peinados y ropa por oficio de Minecraft Comes Alive (ver CREDITOS.md).
+
+## Hablar con los NPC
+Agachado y con la mano vacia, clic derecho sobre cualquier NPC. Escribe en el chat; "adios" para terminar.
+Sin configurar, responden sobre su nombre, familia, pasado, sueños, miedos, gustos y trabajo.
+
+Para hablar **de cualquier cosa**, edita `config/miejercito-ia.properties` (se crea al hablar por primera vez):
+- **Gratis, en tu PC:** instala [Ollama](https://ollama.com), ejecuta `ollama pull llama3.1` y pon `proveedor=ollama`.
+- **Con API de pago:** `proveedor=anthropic`, `modelo=claude-haiku-5-5`, `clave=TU_CLAVE`.
+Con una API, lo que escribas y la ficha del personaje se envian a ese proveedor.
+
+## Entre ellos
+Los NPC libres se juntan a charlar, hacen amistades o enemistades, y eso influye en quién se casa con quién.
+El libro del censo muestra su carácter, origen y amistades.
+
 ## Limitaciones
 - Se puede equipar cualquier objeto y se ve, pero no todos tienen un uso especial.
 - El equipo no se gasta. Las ballestas disparan como arcos.

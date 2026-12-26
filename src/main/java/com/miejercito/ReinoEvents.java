@@ -71,7 +71,15 @@ public final class ReinoEvents {
         say(player, "Cónyuge: " + name(census, p.spouse));
         say(player, "Hermanos: " + names(census.siblings(p)));
         say(player, "Hijos: " + names(census.children(p)));
+        Persona.of(p).story().forEach(line -> say(player, line));
+        say(player, "Amistades: " + names(bonded(census, p, 20, 100)));
+        say(player, "No soporta a: " + names(bonded(census, p, -100, -20)));
         p.history.stream().skip(Math.max(0, p.history.size() - 8)).forEach(line -> say(player, line));
+    }
+
+    private static List<Person> bonded(Census census, Person p, int min, int max) {
+        return p.bonds.entrySet().stream().filter(e -> e.getValue() >= min && e.getValue() <= max)
+                .map(e -> census.find(e.getKey())).filter(Objects::nonNull).limit(5).toList();
     }
 
     private static void say(Player player, String text) { player.sendSystemMessage(Component.literal(text)); }
@@ -175,8 +183,9 @@ public final class ReinoEvents {
         for (Person a : single) {
             if (a.spouse != null || level.random.nextInt(100) >= 25) continue;
             single.stream().filter(b -> b.spouse == null && b.genome.female() != a.genome.female()
-                            && !census.closeKin(a, b))
-                    .findFirst().ifPresent(b -> census.marry(a, b, today));
+                            && !census.closeKin(a, b) && a.bonds.getOrDefault(b.id, 0) > -20)
+                    .max(Comparator.comparingInt(b -> a.bonds.getOrDefault(b.id, 0)))
+                    .ifPresent(b -> census.marry(a, b, today));
         }
         if (k.happiness < 50) return;
         AABB area = new AABB(k.capital).inflate(128.0D);

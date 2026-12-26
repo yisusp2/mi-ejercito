@@ -6,6 +6,8 @@ import net.minecraft.nbt.StringTag;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,6 +24,8 @@ public class Person {
     @Nullable public UUID mother, father, spouse, realm;
     public Title title = Title.NONE;
     public final List<String> history = new ArrayList<>();
+    /** Afinidad con otras personas: de -100 (enemigos) a 100 (inseparables). */
+    public final Map<UUID, Integer> bonds = new HashMap<>();
 
     public String fullName() { return name + " " + surname; }
 
@@ -46,6 +50,9 @@ public class Person {
         ListTag list = new ListTag();
         history.forEach(line -> list.add(StringTag.valueOf(line)));
         tag.put("History", list);
+        CompoundTag bondTag = new CompoundTag();
+        bonds.forEach((other, value) -> bondTag.putInt(other.toString(), value));
+        tag.put("Bonds", bondTag);
         return tag;
     }
 
@@ -71,6 +78,8 @@ public class Person {
         p.title = Title.valueOf(tag.getString("Title"));
         ListTag list = tag.getList("History", 8);
         for (int i = 0; i < list.size(); i++) p.history.add(list.getString(i));
+        CompoundTag bondTag = tag.getCompound("Bonds");
+        for (String key : bondTag.getAllKeys()) p.bonds.put(UUID.fromString(key), bondTag.getInt(key));
         return p;
     }
 }

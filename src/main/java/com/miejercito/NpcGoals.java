@@ -53,6 +53,7 @@ final class NpcGoals {
         private final BooleanSupplier enabled;
         @Nullable private LivingEntity friend;
         private int time;
+        private boolean met;
 
         Chat(PathfinderMob npc, BooleanSupplier enabled) {
             this.npc = npc;
@@ -77,7 +78,10 @@ final class NpcGoals {
         }
 
         @Override
-        public void start() { time = 120; }
+        public void start() {
+            time = 120;
+            met = false;
+        }
 
         @Override
         public void stop() { friend = null; }
@@ -95,6 +99,14 @@ final class NpcGoals {
                 return;
             }
             npc.getNavigation().stop();
+            if (friend instanceof PathfinderMob other && other.getTarget() == null) {
+                other.getNavigation().stop();
+                other.getLookControl().setLookAt(npc, 30.0F, 30.0F);
+            }
+            if (!met) {
+                met = true;
+                Social.meet(npc, friend);
+            }
             if (time % 40 == 0 && npc.level() instanceof ServerLevel level) {
                 level.sendParticles(ParticleTypes.NOTE, npc.getX(), npc.getEyeY() + 0.6D, npc.getZ(), 1,
                         0.2D, 0.1D, 0.2D, 0.0D);

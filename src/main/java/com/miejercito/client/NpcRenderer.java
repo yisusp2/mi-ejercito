@@ -51,6 +51,6 @@ public class NpcRenderer<T extends PathfinderMob & Identified> extends HumanoidM
 
     @Override
     public ResourceLocation getTextureLocation(T npc) {
-        return SkinFactory.get(npc.genes(), npc.outfit());
+        return SkinFactory.get(npc.genes(), npc.isBaby() ? "child" : npc.outfit());
     }
 }
