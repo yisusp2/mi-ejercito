@@ -2,7 +2,9 @@ package com.miejercito.client;
 
 import com.miejercito.Identified;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.miejercito.reino.Genome;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -14,9 +16,10 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraftforge.common.ToolActions;
 
-public class NpcRenderer<T extends PathfinderMob & Identified> extends HumanoidMobRenderer<T, HumanoidModel<T>> {
+public class NpcRenderer<T extends PathfinderMob & Identified> extends HumanoidMobRenderer<T, PlayerModel<T>> {
     public NpcRenderer(EntityRendererProvider.Context context) {
-        super(context, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER)), 0.5F);
+        super(context, new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER), false), 0.5F);
+        addLayer(new BreastLayer<>(this));
         addLayer(new HumanoidArmorLayer<>(this,
                 new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
                 new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)),
@@ -39,8 +42,15 @@ public class NpcRenderer<T extends PathfinderMob & Identified> extends HumanoidM
         super.render(soldier, yaw, partialTick, pose, buffer, light);
     }
 
+    /** Altura y anchura segun los genes. */
+    @Override
+    protected void scale(T npc, PoseStack pose, float partialTick) {
+        Genome genome = Genome.unpack(npc.genes());
+        pose.scale(genome.widthScale(), genome.heightScale(), genome.widthScale());
+    }
+
     @Override
     public ResourceLocation getTextureLocation(T npc) {
-        return SkinFactory.get(npc.genomeBits(), npc.outfit());
+        return SkinFactory.get(npc.genes(), npc.outfit());
     }
 }

@@ -1,7 +1,7 @@
 package com.miejercito;
 
 public enum Order {
-    FOLLOW("seguir"), STAY("quieto"), GUARD("vigilar");
+    FOLLOW("seguir"), STAY("quieto"), GUARD("vigilar"), FREE("libre");
 
     public final String key;
 

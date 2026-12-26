@@ -65,6 +65,13 @@ public class Census extends SavedData {
 
     private int adultAge() { return 18 + random.nextInt(25); }
 
+    /** Un bebe nacido en el mundo. */
+    public Person baby(Person mother, Person father, @Nullable UUID realm, long today) {
+        Person child = born(mother, father, realm, today);
+        child.bornHere = true;
+        return child;
+    }
+
     public Person born(Person mother, Person father, @Nullable UUID realm, long birthDay) {
         Person child = create(Genome.child(mother.genome, father.genome, random), father.surname, realm, birthDay);
         child.mother = mother.id;

@@ -107,6 +107,14 @@ Los nobles aumentan los impuestos. Al morir, el titulo pasa a su hijo mayor, her
 Hay tres reinos vecinos. Regalos para mejorar la relacion, comercio (desde 20), alianza (desde 60),
 guerra (envian tropas cada dia a tu capital) o paz (200 monedas).
 
+## Vida propia (2.1)
+Los soldados empiezan **libres**: pasean cerca de su casa, charlan y vuelven de noche.
+Clic con el baston sobre tu soldado: te sigue o queda libre. Agachado + clic al aire cambia a todos.
+
+## Genetica
+Altura, anchura, pecho, tono de piel, pelo, ojos y rasgos de la cara se heredan de ambos padres
+con pequenias mutaciones. La altura y la anchura cambian tambien la velocidad.
+
 ## Limitaciones
 - Se puede equipar cualquier objeto y se ve, pero no todos tienen un uso especial.
 - El equipo no se gasta. Las ballestas disparan como arcos.

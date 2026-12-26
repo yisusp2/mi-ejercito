@@ -11,13 +11,17 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Pose;
+import com.miejercito.reino.Genome;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
@@ -46,8 +50,8 @@ public class CitizenEntity extends PathfinderMob implements Identified {
         }
     }
 
-    private static final EntityDataAccessor<Integer> GENOME =
-            SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Long> GENOME =
+            SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Integer> JOB =
             SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> CHILD =
@@ -79,6 +83,9 @@ public class CitizenEntity extends PathfinderMob implements Identified {
         goalSelector.addGoal(1, new PanicGoal(this, 1.4D));
         goalSelector.addGoal(2, new OpenDoorGoal(this, true));
         goalSelector.addGoal(3, new MoveTowardsRestrictionGoal(this, 1.0D));
+        goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Monster.class, 8.0F, 1.0D, 1.3D));
+        goalSelector.addGoal(3, new NpcGoals.HomeAtNight(this, () -> true));
+        goalSelector.addGoal(4, new NpcGoals.Chat(this, () -> true));
         goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8D));
         goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0F));
         goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -87,7 +94,7 @@ public class CitizenEntity extends PathfinderMob implements Identified {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        entityData.define(GENOME, 0);
+        entityData.define(GENOME, 0L);
         entityData.define(JOB, 0);
         entityData.define(CHILD, false);
         entityData.define(TITLE, "");
@@ -106,7 +113,7 @@ public class CitizenEntity extends PathfinderMob implements Identified {
         entityData.set(FULL_NAME, person.fullName());
         entityData.set(TITLE, person.title.label(person.genome.female()));
         entityData.set(CHILD, level() instanceof net.minecraft.server.level.ServerLevel server
-                && person.age(Census.today(server.getServer())) < 2);
+                && !person.adult(Census.today(server.getServer())));
     }
 
     @Nullable
@@ -120,8 +127,22 @@ public class CitizenEntity extends PathfinderMob implements Identified {
     @Override
     public boolean isBaby() { return entityData.get(CHILD); }
 
+    /** La caja de colision sigue a la genetica. */
     @Override
-    public int genomeBits() { return entityData.get(GENOME); }
+    public EntityDimensions getDimensions(Pose pose) {
+        Genome genome = Genome.unpack(genes());
+        return genes() == 0L ? super.getDimensions(pose)
+                : super.getDimensions(pose).scale(genome.widthScale(), genome.heightScale());
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (GENOME.equals(key)) refreshDimensions();
+    }
+
+    @Override
+    public long genes() { return entityData.get(GENOME); }
 
     @Override
     public String outfit() { return entityData.get(TITLE).isEmpty() ? getJob().outfit : "noble"; }
@@ -139,7 +160,7 @@ public class CitizenEntity extends PathfinderMob implements Identified {
         super.aiStep();
         if (level().isClientSide || !isAlive() || personId == null) return;
         MinecraftServer server = level().getServer();
-        if (tickCount % 100 == 0) {
+        if (tickCount % 100 == 0 || genes() == 0L) {
             Person person = Census.get(server).find(personId);
             if (person != null) refresh(person);
         }
@@ -218,7 +239,7 @@ public class CitizenEntity extends PathfinderMob implements Identified {
         if (personId != null) tag.putUUID("Person", personId);
         if (realmId != null) tag.putUUID("Realm", realmId);
         tag.putInt("Job", entityData.get(JOB));
-        tag.putInt("Genome", entityData.get(GENOME));
+        tag.putLong("Genes", entityData.get(GENOME));
         tag.putString("FullName", entityData.get(FULL_NAME));
         tag.putString("NobleTitle", entityData.get(TITLE));
         tag.putBoolean("Child", isBaby());
@@ -231,7 +252,7 @@ public class CitizenEntity extends PathfinderMob implements Identified {
         if (tag.hasUUID("Person")) personId = tag.getUUID("Person");
         if (tag.hasUUID("Realm")) realmId = tag.getUUID("Realm");
         entityData.set(JOB, tag.getInt("Job"));
-        entityData.set(GENOME, tag.getInt("Genome"));
+        entityData.set(GENOME, tag.getLong("Genes"));
         entityData.set(FULL_NAME, tag.getString("FullName"));
         entityData.set(TITLE, tag.getString("NobleTitle"));
         entityData.set(CHILD, tag.getBoolean("Child"));

@@ -23,6 +23,7 @@ public class ContractItem extends Item {
             soldier.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, player.getYRot() + 180.0F, 0.0F);
             if (!level.noCollision(soldier)) return InteractionResult.FAIL;
             soldier.setOwner(player);
+            soldier.free(pos);
             level.addFreshEntity(soldier);
             if (!player.getAbilities().instabuild) context.getItemInHand().shrink(1);
             player.displayClientMessage(Component.translatable("msg.miejercito.reclutado"), true);

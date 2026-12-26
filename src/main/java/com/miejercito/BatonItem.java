@@ -63,8 +63,23 @@ public class BatonItem extends Item {
 
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
-        if (!player.level().isClientSide) attack(player, target);
+        if (!player.level().isClientSide) {
+            if (target instanceof SoldierEntity soldier && soldier.isOwnedBy(player)) {
+                toggleFollow(player, soldier);
+            } else {
+                attack(player, target);
+            }
+        }
         return InteractionResult.sidedSuccess(player.level().isClientSide);
+    }
+
+    /** Un solo soldado: que me siga o que vuelva a su vida. */
+    private static void toggleFollow(Player player, SoldierEntity soldier) {
+        boolean follow = soldier.getOrder() != Order.FOLLOW;
+        if (follow) soldier.follow();
+        else soldier.free(soldier.blockPosition());
+        say(player, Component.translatable(follow ? "msg.miejercito.sigueme" : "msg.miejercito.descansa",
+                soldier.getName()));
     }
 
     private static List<SoldierEntity> army(Player player) {
@@ -118,6 +133,7 @@ public class BatonItem extends Item {
                 case FOLLOW -> s.follow();
                 case STAY -> s.stay();
                 case GUARD -> s.guard(s.blockPosition());
+                case FREE -> s.free(s.blockPosition());
             }
         }
         say(player, Component.translatable("msg.miejercito.orden." + next.key, army.size()));

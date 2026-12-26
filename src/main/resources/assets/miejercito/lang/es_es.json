@@ -14,9 +14,9 @@
   "msg.miejercito.modo.defensivo": "%s soldados en modo defensivo",
   "msg.miejercito.modo.agresivo": "%s soldados en modo agresivo",
   "msg.miejercito.modo.pasivo": "%s soldados en modo pasivo",
-  "tooltip.miejercito.baston.1": "Clic a una criatura: atacar",
+  "tooltip.miejercito.baston.1": "Clic a un enemigo: atacar. A tu soldado: seguirte o no",
   "tooltip.miejercito.baston.2": "Clic a un bloque: ir y vigilar",
-  "tooltip.miejercito.baston.3": "Agachado + clic al aire: seguir/quieto/vigilar",
+  "tooltip.miejercito.baston.3": "Agachado + clic al aire: seguir/quieto/vigilar/libre",
   "tooltip.miejercito.baston.4": "Agachado + clic a bloque: cambiar modo de combate",
   "item.miejercito.silbato": "Silbato de mando",
   "gui.miejercito.bajas": "Bajas: %s",
@@ -48,5 +48,8 @@
   "item.miejercito.corona": "Corona",
   "item.miejercito.carta_ciudadania": "Carta de ciudadanía",
   "item.miejercito.libro_censo": "Libro del censo",
-  "entity.miejercito.ciudadano": "Ciudadano"
+  "entity.miejercito.ciudadano": "Ciudadano",
+  "msg.miejercito.orden.libre": "%s soldados: ¡Descansad!",
+  "msg.miejercito.sigueme": "%s te sigue",
+  "msg.miejercito.descansa": "%s queda libre por aquí"
 }

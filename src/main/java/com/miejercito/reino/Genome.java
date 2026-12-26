@@ -2,41 +2,56 @@ package com.miejercito.reino;
 
 import java.util.Random;
 
-/** Rasgos heredables empaquetados en un int. */
-public record Genome(boolean female, int skin, int hair, int eyes, int style) {
-    public static final int SKINS = 7, HAIRS = 7, EYES = 5, STYLES = 4;
+/**
+ * Genetica al estilo de Minecraft Comes Alive: cada gen va de 0 a 1 y el hijo
+ * mezcla los de sus padres con una pequenia mutacion.
+ */
+public record Genome(boolean female, float size, float width, float breast, float melanin, float hemoglobin,
+                     float eumelanin, float pheomelanin, float eyes, float face, float style) {
 
-    public static Genome random(Random random) {
-        boolean female = random.nextBoolean();
-        return new Genome(female, random.nextInt(SKINS), random.nextInt(HAIRS), random.nextInt(EYES),
-                randomStyle(female, random));
+    public static Genome random(Random r) {
+        return new Genome(r.nextBoolean(), centered(r), centered(r), r.nextFloat(), r.nextFloat(), r.nextFloat(),
+                r.nextFloat(), r.nextFloat() * r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat());
     }
 
-    private static int randomStyle(boolean female, Random random) {
-        // 0 corto, 1 largo, 2 rapado, 3 recogido
-        int[] options = female ? new int[]{1, 1, 3, 0} : new int[]{0, 0, 2, 1};
-        return options[random.nextInt(options.length)];
+    /** Altura y anchura tienden al centro. */
+    private static float centered(Random r) {
+        return clamp((r.nextFloat() - 0.5F) * (r.nextFloat() - 0.5F) + 0.5F);
     }
 
-    /** La piel mezcla la de ambos padres; pelo y ojos vienen de uno, con alguna mutacion. */
-    public static Genome child(Genome mother, Genome father, Random random) {
-        boolean female = random.nextBoolean();
-        int low = Math.min(mother.skin, father.skin), high = Math.max(mother.skin, father.skin);
-        int skin = low + random.nextInt(high - low + 1);
-        int hair = random.nextInt(20) == 0 ? random.nextInt(HAIRS) : (random.nextBoolean() ? mother.hair : father.hair);
-        int eyes = random.nextInt(20) == 0 ? random.nextInt(EYES) : (random.nextBoolean() ? mother.eyes : father.eyes);
-        return new Genome(female, skin, hair, eyes, randomStyle(female, random));
+    public static Genome child(Genome m, Genome f, Random r) {
+        return new Genome(r.nextBoolean(), mix(m.size, f.size, r), mix(m.width, f.width, r),
+                mix(m.breast, f.breast, r), mix(m.melanin, f.melanin, r), mix(m.hemoglobin, f.hemoglobin, r),
+                mix(m.eumelanin, f.eumelanin, r), mix(m.pheomelanin, f.pheomelanin, r), mix(m.eyes, f.eyes, r),
+                mix(m.face, f.face, r), r.nextFloat());
     }
+
+    private static float mix(float mother, float father, Random r) {
+        float t = r.nextFloat();
+        return clamp(mother * t + father * (1.0F - t) + (r.nextFloat() - 0.5F) * 0.2F);
+    }
+
+    private static float clamp(float v) { return Math.max(0.0F, Math.min(1.0F, v)); }
 
     public Genome withSex(boolean newFemale) {
-        return new Genome(newFemale, skin, hair, eyes, newFemale == female ? style : (newFemale ? 1 : 0));
+        return new Genome(newFemale, size, width, breast, melanin, hemoglobin, eumelanin, pheomelanin, eyes, face, style);
     }
 
-    public int pack() {
-        return (female ? 1 : 0) | skin << 1 | hair << 5 | eyes << 9 | style << 13;
+    public float heightScale() { return 0.75F + size / 2.0F; }
+
+    public float widthScale() { return 0.75F + width / 2.0F; }
+
+    /** 1 bit de sexo y 6 bits por gen. */
+    public long pack() {
+        float[] genes = {size, width, breast, melanin, hemoglobin, eumelanin, pheomelanin, eyes, face, style};
+        long bits = female ? 1L : 0L;
+        for (int i = 0; i < genes.length; i++) bits |= (long) Math.round(genes[i] * 63) << (1 + i * 6);
+        return bits;
     }
 
-    public static Genome unpack(int bits) {
-        return new Genome((bits & 1) != 0, (bits >> 1) & 15, (bits >> 5) & 15, (bits >> 9) & 15, (bits >> 13) & 3);
+    public static Genome unpack(long bits) {
+        float[] g = new float[10];
+        for (int i = 0; i < g.length; i++) g[i] = ((bits >> (1 + i * 6)) & 63) / 63.0F;
+        return new Genome((bits & 1L) != 0, g[0], g[1], g[2], g[3], g[4], g[5], g[6], g[7], g[8], g[9]);
     }
 }

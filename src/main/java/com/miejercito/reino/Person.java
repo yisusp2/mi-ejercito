@@ -14,8 +14,10 @@ public class Person {
     public UUID id = UUID.randomUUID();
     public String name = "";
     public String surname = "";
-    public Genome genome = new Genome(false, 0, 0, 0, 0);
+    public Genome genome = Genome.unpack(0L);
     public long birthDay;
+    /** Nacido dentro del mundo: crece mas deprisa (18 anios en 2 dias). */
+    public boolean bornHere;
     public boolean alive = true;
     @Nullable public UUID mother, father, spouse, realm;
     public Title title = Title.NONE;
@@ -23,14 +25,17 @@ public class Person {
 
     public String fullName() { return name + " " + surname; }
 
-    public long age(long today) { return today - birthDay; }
+    public long age(long today) { return (today - birthDay) * (bornHere ? 9 : 1); }
+
+    public boolean adult(long today) { return age(today) >= 18; }
 
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
         tag.putUUID("Id", id);
         tag.putString("Name", name);
         tag.putString("Surname", surname);
-        tag.putInt("Genome", genome.pack());
+        tag.putLong("Genes", genome.pack());
+        tag.putBoolean("BornHere", bornHere);
         tag.putLong("Birth", birthDay);
         tag.putBoolean("Alive", alive);
         if (mother != null) tag.putUUID("Mother", mother);
@@ -49,7 +54,14 @@ public class Person {
         p.id = tag.getUUID("Id");
         p.name = tag.getString("Name");
         p.surname = tag.getString("Surname");
-        p.genome = Genome.unpack(tag.getInt("Genome"));
+        if (tag.contains("Genes")) {
+            p.genome = Genome.unpack(tag.getLong("Genes"));
+        } else {
+            // Partidas anteriores: genes nuevos, conservando el sexo
+            p.genome = Genome.random(new java.util.Random(p.id.getLeastSignificantBits()))
+                    .withSex((tag.getInt("Genome") & 1) != 0);
+        }
+        p.bornHere = tag.getBoolean("BornHere");
         p.birthDay = tag.getLong("Birth");
         p.alive = tag.getBoolean("Alive");
         if (tag.hasUUID("Mother")) p.mother = tag.getUUID("Mother");

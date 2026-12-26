@@ -41,7 +41,7 @@ public final class ReinoEvents {
             List<Person> parents = event.getLevel().getEntitiesOfClass(Villager.class, villager.getBoundingBox().inflate(8.0D),
                             v -> !v.isBaby() && v != villager).stream()
                     .map(v -> census.find(People.idOf(v))).filter(Objects::nonNull).limit(2).toList();
-            if (parents.size() == 2) person = census.born(parents.get(0), parents.get(1), null, today);
+            if (parents.size() == 2) person = census.baby(parents.get(0), parents.get(1), null, today);
         }
         if (person == null) person = census.newcomer(null, today);
         villager.getPersistentData().putUUID(People.VILLAGER_KEY, person.id);
@@ -128,7 +128,7 @@ public final class ReinoEvents {
         MinecraftServer server = level.getServer();
         Census census = Census.get(server);
         List<Person> subjects = census.all().stream().filter(p -> p.alive && k.id.equals(p.realm)).toList();
-        int adults = (int) subjects.stream().filter(p -> p.age(today) >= 16).count();
+        int adults = (int) subjects.stream().filter(p -> p.adult(today)).count();
 
         int bonus = subjects.stream().mapToInt(p -> p.title.bonus).sum();
         int income = adults * k.taxes * (100 + bonus) / 500;
@@ -171,7 +171,7 @@ public final class ReinoEvents {
 
     private static void family(ServerLevel level, Kingdom k, Census census, List<Person> subjects, long today) {
         List<Person> single = new ArrayList<>(subjects.stream()
-                .filter(p -> p.spouse == null && p.age(today) >= 16).toList());
+                .filter(p -> p.spouse == null && p.adult(today)).toList());
         for (Person a : single) {
             if (a.spouse != null || level.random.nextInt(100) >= 25) continue;
             single.stream().filter(b -> b.spouse == null && b.genome.female() != a.genome.female()
@@ -186,7 +186,7 @@ public final class ReinoEvents {
             if (m == null || f == null || !m.genome.female() || m.age(today) > 45 || level.random.nextInt(100) >= 20) continue;
             CitizenEntity baby = MiEjercito.CITIZEN.get().create(level);
             if (baby == null) return;
-            Person child = census.born(m, f, k.id, today);
+            Person child = census.baby(m, f, k.id, today);
             baby.moveTo(mother.getX(), mother.getY(), mother.getZ(), 0.0F, 0.0F);
             baby.settle(child, k.id, mother.blockPosition());
             level.addFreshEntity(baby);

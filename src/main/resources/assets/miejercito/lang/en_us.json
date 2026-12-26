@@ -14,9 +14,9 @@
   "msg.miejercito.modo.defensivo": "%s soldiers now defensive",
   "msg.miejercito.modo.agresivo": "%s soldiers now aggressive",
   "msg.miejercito.modo.pasivo": "%s soldiers now passive",
-  "tooltip.miejercito.baston.1": "Click a creature: attack",
+  "tooltip.miejercito.baston.1": "Click enemy: attack. Your soldier: follow or not",
   "tooltip.miejercito.baston.2": "Click a block: move and guard",
-  "tooltip.miejercito.baston.3": "Sneak + click air: follow/stay/guard",
+  "tooltip.miejercito.baston.3": "Sneak + click air: follow/stay/guard/free",
   "tooltip.miejercito.baston.4": "Sneak + click block: change combat mode",
   "item.miejercito.silbato": "Command Whistle",
   "gui.miejercito.bajas": "Kills: %s",
@@ -48,5 +48,8 @@
   "item.miejercito.corona": "Crown",
   "item.miejercito.carta_ciudadania": "Citizenship Letter",
   "item.miejercito.libro_censo": "Census Book",
-  "entity.miejercito.ciudadano": "Citizen"
+  "entity.miejercito.ciudadano": "Citizen",
+  "msg.miejercito.orden.libre": "%s soldiers: At ease!",
+  "msg.miejercito.sigueme": "%s follows you",
+  "msg.miejercito.descansa": "%s is at ease here"
 }
