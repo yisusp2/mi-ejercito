@@ -52,6 +52,18 @@ public final class SkinFactory {
         return Minecraft.getInstance().getTextureManager().register("miejercito_npc", new DynamicTexture(image));
     }
 
+    private static final Map<String, Integer> COLORS = new java.util.HashMap<>();
+
+    static int skinColor(Genome g) {
+        return COLORS.computeIfAbsent("s" + g.pack(),
+                key -> palette("color_skin.png", SkinPainter.skinTone(g), SkinPainter.skinRedness(g)));
+    }
+
+    static int hairColor(Genome g) {
+        return COLORS.computeIfAbsent("h" + g.pack(),
+                key -> palette("color_hair.png", g.eumelanin(), g.pheomelanin()));
+    }
+
     private static ResourceLocation file(String path) {
         return new ResourceLocation(MiEjercito.ID, "textures/npc/" + path);
     }

@@ -37,6 +37,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import javax.annotation.Nullable;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
 
@@ -309,8 +310,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
             }
         }
         if (getJob() != Job.NONE && getMainHandItem().isEmpty()) setJob(getJob());
-        // Cuatro turnos de trabajo al dia
-        if (tickCount % 6000 == 5999) work(server);
+        if (tickCount % 200 == 40 && getJob() == Job.NONE && !isBaby()) chooseJob();
     }
 
     /** En un pueblo construido, cada familia ocupa una casa. */
@@ -322,27 +322,71 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
         if (!hasRestriction() || !getRestrictCenter().equals(house)) restrictTo(house, 48);
     }
 
-    private void work(MinecraftServer server) {
+    /** Los adultos sin oficio toman el menos representado a su alrededor. */
+    private void chooseJob() {
+        Job[] wanted = {Job.BUILDER, Job.LUMBERJACK, Job.MINER, Job.FARMER, Job.BAKER, Job.MERCHANT, Job.HEALER,
+                Job.FISHER, Job.SMELTER, Job.SMITH};
+        List<CitizenEntity> others = level().getEntitiesOfClass(CitizenEntity.class, getBoundingBox().inflate(64.0D),
+                c -> c != this && realmId != null && realmId.equals(c.getRealmId()));
+        Job best = wanted[0];
+        long fewest = Long.MAX_VALUE;
+        for (Job job : wanted) {
+            long count = others.stream().filter(c -> c.getJob() == job).count();
+            if (count < fewest) {
+                fewest = count;
+                best = job;
+            }
+        }
+        setJob(best);
+    }
+
+    /** Entrega lo producido en el turno. */
+    void work(MinecraftServer server) {
         Realm realm = Realm.get(server);
         Kingdom kingdom = realm.byId(realmId);
         Job job = getJob();
-        if (kingdom == null || isBaby() || job == Job.NONE || workplace() == null) return;
+        if (kingdom == null || isBaby() || job == Job.NONE) return;
+        // Los enanos rinden mas por su fuerza
+        int extra = Genome.unpack(genes()).race() == Race.DWARF ? 1 : 0;
         switch (job) {
-            case MERCHANT -> kingdom.treasury += 5;
-            case TAILOR -> kingdom.treasury += 4;
-            case ALCHEMIST -> kingdom.treasury += 6;
-            case HEALER, LIBRARIAN -> kingdom.happiness = Math.min(100, kingdom.happiness + 1);
+            case MERCHANT -> gain(kingdom, 5 + extra);
+            case TAILOR -> gain(kingdom, 4 + extra);
+            case ALCHEMIST -> gain(kingdom, 6 + extra);
+            case HEALER, LIBRARIAN -> {
+                kingdom.happiness = Math.min(100, kingdom.happiness + 1);
+                announce("+1 felicidad");
+            }
             case SMITH -> {
-                if (kingdom.stock(Kingdom.Good.IRON) < 2 || kingdom.stock(Kingdom.Good.WOOD) < 1) return;
+                if (kingdom.stock(Kingdom.Good.IRON) < 2 || kingdom.stock(Kingdom.Good.WOOD) < 1) {
+                    announce("Me falta hierro o madera");
+                    return;
+                }
                 kingdom.add(Kingdom.Good.IRON, -2);
                 kingdom.add(Kingdom.Good.WOOD, -1);
-                kingdom.add(Kingdom.Good.WEAPONS, 1);
+                kingdom.add(Kingdom.Good.WEAPONS, 1 + extra);
+                announce("+" + (1 + extra) + " armas");
             }
             default -> {
-                if (job.product != null) kingdom.add(job.product, job.amount + Town.warehouses(kingdom));
+                if (job.product == null) return;
+                int amount = job.amount + extra + Town.warehouses(kingdom);
+                kingdom.add(job.product, amount);
+                announce("+" + amount + " " + job.product.label);
             }
         }
         realm.setDirty();
+    }
+
+    private void gain(Kingdom kingdom, int coins) {
+        kingdom.treasury += coins;
+        announce("+" + coins + " monedas");
+    }
+
+    /** Bocadillo para quien este mirando. */
+    void announce(String text) {
+        if (!(level() instanceof ServerLevel server)) return;
+        for (ServerPlayer player : server.players()) {
+            if (player.distanceToSqr(this) < 256.0D) Net.send(player, new Net.Bubble(getId(), text, 0));
+        }
     }
 
     /** El oficio se asigna dandole (sin gastarla) su herramienta. */

@@ -26,6 +26,7 @@ public class NpcRenderer<T extends PathfinderMob & Identified> extends HumanoidM
     public NpcRenderer(EntityRendererProvider.Context context) {
         super(context, new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER), false), 0.5F);
         addLayer(new BreastLayer<>(this));
+        addLayer(new RaceLayer<>(this));
         addLayer(new HumanoidArmorLayer<>(this,
                 new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
                 new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)),

@@ -66,7 +66,7 @@ public class Person {
         } else {
             // Partidas anteriores: genes nuevos, conservando el sexo
             p.genome = Genome.random(new java.util.Random(p.id.getLeastSignificantBits()))
-                    .withSex((tag.getInt("Genome") & 1) != 0);
+                    .withSex((tag.getInt("Genome") & 1) != 0).withRace(Race.HUMAN);
         }
         p.bornHere = tag.getBoolean("BornHere");
         p.birthDay = tag.getLong("Birth");

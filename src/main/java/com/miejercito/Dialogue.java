@@ -30,6 +30,9 @@ final class Dialogue {
         if (has(m, "gracias")) return "No hay de qué.";
         if (has(m, "comerci", "vende", "compra")) return "Si tengo oficio, pulsa Comerciar y vemos qué hay.";
         if (has(m, "nombre", "quien eres", "te llamas")) return "Soy " + p.fullName() + ".";
+        if (has(m, "raza", "orejas", "cola", "elfo", "enano", "bestia")) {
+            return "Lo mío viene de familia: " + p.genome.race().label(p.genome.female()) + ".";
+        }
         if (has(m, "familia", "padre", "madre", "hermano")) {
             return "Mi madre es " + name(census, p.mother) + " y mi padre, " + name(census, p.father)
                     + ". Hermanos: " + census.siblings(p).size() + ".";

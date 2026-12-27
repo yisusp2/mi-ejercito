@@ -78,7 +78,8 @@ public final class ReinoEvents {
         long today = Census.today(player.getServer());
         player.sendSystemMessage(Component.literal("== " + (p.title == Title.NONE ? "" : p.title.label(p.genome.female()) + " ")
                 + p.fullName() + " ==").withStyle(ChatFormatting.GOLD));
-        say(player, (p.genome.female() ? "Mujer" : "Hombre") + ", " + p.age(today) + " años");
+        say(player, (p.genome.female() ? "Mujer" : "Hombre") + ", " + p.age(today) + " años. Raza: "
+                + p.genome.race().label(p.genome.female()));
         say(player, "Madre: " + name(census, p.mother) + "  Padre: " + name(census, p.father));
         say(player, "Cónyuge: " + name(census, p.spouse));
         say(player, "Hermanos: " + names(census.siblings(p)));

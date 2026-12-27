@@ -87,7 +87,7 @@ public final class Conversations {
         }
         long age = person.age(Census.today(player.server));
         Net.send(player, new Net.Open(npc.getId(), person.fullName(),
-                job(npc) + ", " + age + " años · " + Persona.of(person).trait().label,
+                race(person) + " · " + job(npc) + ", " + age + " años · " + Persona.of(person).trait().label,
                 affinity(player, person), actions.stream().mapToInt(Enum::ordinal).toArray()));
     }
 
@@ -201,7 +201,7 @@ public final class Conversations {
             case JOB -> {
                 if (citizen == null || citizen.isBaby()) return;
                 CitizenEntity.Job[] jobs = CitizenEntity.Job.values();
-                citizen.setJob(jobs[(citizen.getJob().ordinal() + 1) % jobs.length]);
+                citizen.setJob(jobs[citizen.getJob().ordinal() % (jobs.length - 1) + 1]);
                 speak(player, npc, person, "Desde hoy: " + citizen.getJob().label + ".");
             }
             case GUARD -> {
@@ -287,6 +287,10 @@ public final class Conversations {
         return true;
     }
 
+    private static String race(Person person) {
+        return person.genome.race().label(person.genome.female());
+    }
+
     private static String job(Mob npc) {
         if (npc instanceof SoldierEntity s) return "soldado de " + (s.getSquad() == Squad.NONE ? "reserva" : s.getSquad().key);
         if (npc instanceof CitizenEntity c) {
@@ -303,7 +307,7 @@ public final class Conversations {
         Person spouse = census.find(p.spouse);
         StringBuilder s = new StringBuilder("Interpretas a un personaje de un mundo medieval de Minecraft. ")
                 .append("Te llamas ").append(p.fullName()).append(", ").append(p.genome.female() ? "mujer" : "hombre")
-                .append(" de ").append(age).append(" años, ").append(job).append(". ");
+                .append(" de ").append(age).append(" años, ").append(job).append(". Tu raza: ").append(race(p)).append(". ");
         persona.story().forEach(line -> s.append(line).append(' '));
         s.append("Tu secreto (solo lo cuentas si hay confianza): ").append(persona.secret()).append(". ");
         if (spouse != null) s.append("Tu pareja es ").append(spouse.fullName()).append(". ");

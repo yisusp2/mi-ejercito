@@ -244,6 +244,7 @@ public class SoldierEntity extends PathfinderMob implements Identified {
         }
         String title = person.title.label(person.genome.female());
         entityData.set(GENOME, person.genome.pack());
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(2.0D + getRank().ordinal() + strength());
         getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(
                 0.3D * (0.9D + person.genome.size() * 0.2D) / (0.9D + person.genome.width() * 0.2D));
         entityData.set(FULL_NAME, (title.isEmpty() ? "" : title + " ") + person.fullName());
@@ -401,13 +402,18 @@ public class SoldierEntity extends PathfinderMob implements Identified {
                         && ownerId != null && ownerId.equals(s.ownerId));
     }
 
+    /** Los enanos pegan mas fuerte. */
+    private double strength() {
+        return Genome.unpack(genes()).race() == com.miejercito.reino.Race.DWARF ? 3.0D : 0.0D;
+    }
+
     public void addKill() {
         Rank before = getRank();
         entityData.set(KILLS, getKills() + 1);
         Rank now = getRank();
         if (now == before) return;
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(30.0D + 4.0D * now.ordinal());
-        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(2.0D + now.ordinal());
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(2.0D + now.ordinal() + strength());
         heal(getMaxHealth());
         playSound(SoundEvents.PLAYER_LEVELUP, 0.8F, 1.0F);
         Player owner = getOwnerPlayer();

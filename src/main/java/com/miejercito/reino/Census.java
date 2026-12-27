@@ -56,7 +56,10 @@ public class Census extends SavedData {
         }
         // Sin parientes: se anotan tambien sus padres, ya fallecidos
         Person mother = create(Genome.random(random).withSex(true), Stories.surname(surnames(), random), null, today - 200);
-        Person father = create(Genome.random(random).withSex(false), Stories.surname(surnames(), random), null, today - 200);
+        Genome other = Genome.random(random).withSex(false);
+        // Casi siempre los dos padres son de la misma raza
+        if (random.nextInt(100) < 85) other = other.withRace(mother.genome.race());
+        Person father = create(other, Stories.surname(surnames(), random), null, today - 200);
         mother.alive = father.alive = false;
         mother.spouse = father.id;
         father.spouse = mother.id;

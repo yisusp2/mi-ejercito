@@ -211,12 +211,22 @@ final class Town {
         return origin;
     }
 
-    /** Lo que falta para empezar, pagado con el tesoro; false si no alcanza. */
-    private static boolean pay(Kingdom k, Building building) {
-        int missing = Math.max(0, building.wood - k.stock(Kingdom.Good.WOOD))
-                + Math.max(0, building.stone - k.stock(Kingdom.Good.STONE));
-        if (k.treasury < missing * 2) return false;
-        k.treasury -= missing * 2;
+    /** Paga la obra; lo que falte en el almacen se compra a 1 moneda. Si no alcanza, avisa. */
+    private static boolean pay(ServerLevel level, Kingdom k, Building building) {
+        int wood = Math.max(0, building.wood - k.stock(Kingdom.Good.WOOD));
+        int stone = Math.max(0, building.stone - k.stock(Kingdom.Good.STONE));
+        if (k.treasury < wood + stone) {
+            k.lackWood = wood;
+            k.lackStone = stone;
+            if (level.getGameTime() - k.warnedAt > 2400) {
+                k.warnedAt = level.getGameTime();
+                tell(level, k, "Para construir " + building.label + " faltan " + wood + " de madera y " + stone
+                        + " de piedra: tus constructores van a buscarlos.");
+            }
+            return false;
+        }
+        k.lackWood = k.lackStone = 0;
+        k.treasury -= wood + stone;
         k.add(Kingdom.Good.WOOD, -building.wood);
         k.add(Kingdom.Good.STONE, -building.stone);
         return true;
@@ -253,7 +263,7 @@ final class Town {
         if (!k.queue.isEmpty()) {
             Kingdom.Site order = k.queue.get(0);
             Building building = Building.valueOf(order.type());
-            if (!level.hasChunkAt(order.pos()) || !pay(k, building)) return false;
+            if (!level.hasChunkAt(order.pos()) || !pay(level, k, building)) return false;
             k.queue.remove(0);
             start(level, k, building, order.pos(), Rotation.values()[order.rotation()]);
             Realm.get(level.getServer()).setDirty();
@@ -275,7 +285,7 @@ final class Town {
                 k.plot++;
                 continue;
             }
-            if (!pay(k, building)) return false;
+            if (!pay(level, k, building)) return false;
             k.plot++;
             start(level, k, building, origin, Rotation.NONE);
             Realm.get(level.getServer()).setDirty();

@@ -159,6 +159,16 @@ No sustituyen bloques tuyos; para allanar solo quitan tierra, arena y hojas dent
 "Auto: SI" deja que levanten el pueblo por su cuenta. Cada edificio indica en el catalogo para que sirve.
 Los efectos de cercania (enfermeria, cuartel, torre) necesitan que estes conectado y la zona cargada.
 
+## Trabajo
+Los adultos sin oficio eligen uno solos. De dia el leñador tala arboles naturales y replanta, el minero pica piedra
+a la vista (sin hacer agujeros), el pescador va al agua, el pastor a las ovejas y el campesino cuida la tierra arada.
+El resto va a su edificio o puesto, o trabaja cerca de casa. Sobre su cabeza aparece lo que producen.
+Si faltan materiales y dinero para una obra, el constructor sale a buscarlos.
+
+## Razas
+Humanos, elfos (orejas puntiagudas), enanos (bajos, +3 de daño como soldados y +1 de produccion) y gente bestia
+perro, gato o lobo (orejas y cola). Se hereda de uno de los padres. Los vecinos que ya existian siguen siendo humanos.
+
 ## Peligros
 Los zombis atacan a civiles y soldados. Los soldados no pasivos atacan a cualquier monstruo que vean,
 tambien creepers (cuidado con las explosiones cerca de casa).

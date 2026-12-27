@@ -50,6 +50,9 @@ public class Kingdom {
     public boolean auto;
     public net.minecraft.world.level.block.Rotation projectRotation = net.minecraft.world.level.block.Rotation.NONE;
     public final List<Site> queue = new ArrayList<>();
+    /** Materiales que faltan para la siguiente obra (no se guarda). */
+    public int lackWood, lackStone;
+    public long warnedAt = -100000L;
     public final List<Site> sites = new ArrayList<>();
     public String project = "";
     public BlockPos projectPos = BlockPos.ZERO;
