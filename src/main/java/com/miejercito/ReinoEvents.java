@@ -171,9 +171,10 @@ public final class ReinoEvents {
             say(monarch, "No hay dinero para pagar al ejército: tus soldados se niegan a moverse.");
         }
 
-        int meals = Math.min(k.stock(Kingdom.Good.FOOD), subjects.size());
-        k.add(Kingdom.Good.FOOD, -meals);
-        boolean hungry = meals < subjects.size();
+        ServerLevel world = server.overworld();
+        int meals = Storage.take(world, k, Kingdom.Good.FOOD, subjects.size());
+        // Si hay cofres lejanos sin cargar no se puede saber si falta comida
+        boolean hungry = meals < subjects.size() && !Storage.partial(world, k);
         k.happiness = Math.max(0, Math.min(100, k.happiness + (hungry ? -10 : 5) + (15 - k.taxes) / 3));
 
         family(level, k, census, subjects, today);
@@ -216,5 +217,13 @@ public final class ReinoEvents {
             baby.settle(child, k.id, mother.blockPosition());
             level.addFreshEntity(baby);
         }
+    }
+
+    /** El libro de recetas muestra las del mod desde el principio. */
+    @SubscribeEvent
+    public static void recipes(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        player.awardRecipes(player.server.getRecipeManager().getRecipes().stream()
+                .filter(r -> r.getId().getNamespace().equals(MiEjercito.ID)).toList());
     }
 }

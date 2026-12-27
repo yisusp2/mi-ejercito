@@ -1,17 +1,16 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "pattern": [
-    "PEP"
-  ],
-  "key": {
-    "P": {
-      "item": "minecraft:paper"
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "miejercito:pergamino"
     },
-    "E": {
-      "item": "minecraft:emerald"
+    {
+      "item": "miejercito:tela"
     }
-  },
+  ],
   "result": {
-    "item": "miejercito:carta_ciudadania"
+    "item": "miejercito:carta_ciudadania",
+    "count": 1
   }
 }

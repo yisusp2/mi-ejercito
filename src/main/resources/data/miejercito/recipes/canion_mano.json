@@ -1,19 +1,19 @@
 {
   "type": "minecraft:crafting_shaped",
+  "category": "misc",
   "pattern": [
-    "III",
-    " GS",
-    "  S"
+    "LLL",
+    "WF "
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "L": {
+      "item": "miejercito:lingote_reino"
     },
-    "G": {
-      "item": "minecraft:gunpowder"
+    "W": {
+      "item": "miejercito:fardo_madera"
     },
-    "S": {
-      "item": "minecraft:stick"
+    "F": {
+      "item": "minecraft:flint"
     }
   },
   "result": {

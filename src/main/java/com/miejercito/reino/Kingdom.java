@@ -8,6 +8,8 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -41,6 +43,8 @@ public class Kingdom {
     public int happiness = 70;
     public long lastDay;
     public final Map<Good, Integer> stores = new EnumMap<>(Good.class);
+    /** Cofres y barriles donde los vecinos guardan las mercancias. */
+    public final Set<BlockPos> storage = new LinkedHashSet<>();
     public final Relation[] relations = {new Relation(), new Relation(), new Relation()};
 
     /** Centro del pueblo que construyen los vecinos; null si no se ha activado. */
@@ -97,6 +101,7 @@ public class Kingdom {
         tag.putInt("Happiness", happiness);
         tag.putLong("LastDay", lastDay);
         stores.forEach((good, amount) -> tag.putInt("Good" + good.name(), amount));
+        tag.putLongArray("Storage", storage.stream().mapToLong(BlockPos::asLong).toArray());
         for (int i = 0; i < relations.length; i++) {
             tag.putInt("Score" + i, relations[i].score);
             tag.putString("Stance" + i, relations[i].stance.name());
@@ -128,6 +133,7 @@ public class Kingdom {
         k.happiness = tag.getInt("Happiness");
         k.lastDay = tag.getLong("LastDay");
         for (Good good : Good.values()) k.stores.put(good, tag.getInt("Good" + good.name()));
+        for (long pos : tag.getLongArray("Storage")) k.storage.add(BlockPos.of(pos));
         for (int i = 0; i < k.relations.length; i++) {
             k.relations[i].score = tag.getInt("Score" + i);
             k.relations[i].stance = Stance.valueOf(tag.getString("Stance" + i));

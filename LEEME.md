@@ -13,11 +13,12 @@ Copialo a `.minecraft/mods` (con Forge 1.20.1, version 47.x).
 (incluida la carpeta oculta `.github`), abre la pestana *Actions* y descarga `miejercito-jar`.
 
 ## Como se juega
-- **Contrato de recluta** (esmeralda arriba; hierro, papel, hierro en medio; pan abajo).
-  Clic en el suelo para reclutar un soldado.
+- Todo lo del mod esta en su **pestaña del creativo** ("Mi Ejército y Reino") y tiene receta propia
+  (aparecen en el libro de recetas).
+- **Contrato de recluta** (pergamino + moneda). Clic en el suelo para reclutar un soldado.
 - **Equipar:** clic derecho sobre tu soldado. Los huecos de equipo aceptan cualquier objeto.
 - **Mochila:** la comida le cura; las flechas sirven para arco o ballesta.
-- **Baston de mando** (diagonal: redstone, palo, oro):
+- **Baston de mando** (diagonal: lingote del reino, palo, moneda):
 
 | Accion | Orden |
 |---|---|
@@ -48,9 +49,9 @@ Se elige con el boton del inventario del soldado.
 ### Artilleria (la municion va en la mochila; no rompe bloques)
 | Objeto | Alcance | Receta |
 |---|---|---|
-| Canion de mano | 5-28 | 3 lingotes arriba; polvora y palo en medio; palo abajo a la derecha |
-| Mortero | 10-48, por encima de muros | hierro a los lados, polvora en el centro, 3 bloques de hierro abajo |
-| Bala de canion (x4) | - | 4 pepitas de hierro alrededor de 1 polvora |
+| Canion de mano | 5-28 | 3 lingotes del reino arriba; fardo y pedernal debajo |
+| Mortero | 10-48, por encima de muros | 5 lingotes, polvora y fardo de madera (ver libro de recetas) |
+| Bala de canion (x4) | - | lingote del reino + polvora |
 
 Tu tambien puedes disparar la artilleria con clic derecho.
 
@@ -64,7 +65,7 @@ Los pergaminos se gastan. No gastan mana. No usan hechizos de utilidad, movimien
 - **Iron's Spells 'n Spellbooks** (con sus dependencias): necesario para los magos.
 
 ## Silbato, rangos y mando
-- **Silbato de mando** (arriba: hierro, hierro; abajo: hierro, hierro, hilo): clic para elegir a que
+- **Silbato de mando** (lingote del reino + moneda): clic para elegir a que
   escuadron obedece el baston; agachado + clic muestra el recuento del ejercito.
 - **Rangos** por bajas: Recluta 0, Soldado 3, Cabo 10, Sargento 25, Capitan 50.
   Cada ascenso da +4 de vida y +1 de ataque.
@@ -73,24 +74,15 @@ Los pergaminos se gastan. No gastan mana. No usan hechizos de utilidad, movimien
 
 ## Personas, sangre y genetica
 Cada soldado, ciudadano, aldeano y mercader tiene nombre, pasado, edad y familia.
-Con el **libro del censo** (libro + saco de tinta) haz clic derecho sobre uno para leer su ficha.
+Con el **libro del censo** (libro + pergamino) haz clic derecho sobre uno para leer su ficha.
 La piel, el pelo y los ojos de soldados y ciudadanos se heredan de los padres.
 Los aldeanos conservan su aspecto normal.
 
 ## El reino
-1. Fabrica la **corona** (arriba: oro, esmeralda, oro; abajo: 3 oros) y usala sobre un bloque: esa es tu capital.
+1. Fabrica la **corona** (arriba: moneda, diamante, moneda; abajo: 3 monedas) y usala sobre un bloque: esa es tu capital.
    Se abre un panel en el chat con botones. Tambien con `/reino`.
-2. Trae colonos con la **carta de ciudadania** (papel, esmeralda, papel).
-3. Dales oficio haciendo clic derecho con su herramienta (no se gasta):
-
-| En la mano | Oficio | Necesita cerca (12 bloques) | Produce |
-|---|---|---|---|
-| Azada | Campesino | tierra de cultivo o compostador | comida |
-| Hacha | Lenador | troncos | madera |
-| Pico | Minero | cortapiedras | piedra |
-| Carbon | Fundidor | horno o alto horno | hierro |
-| Lingote de hierro | Armero | yunque o mesa de herreria | armas (gasta 2 hierro, 1 madera) |
-| Esmeralda | Mercader | barril | monedas |
+2. Trae colonos con la **carta de ciudadania** (pergamino + tela).
+3. Pon **mesas de oficio** cerca de ellos y **cofres** para que guarden lo que producen.
 
 La produccion y el censo solo avanzan en zonas cargadas.
 
@@ -124,46 +116,48 @@ Se abre una ventana con botones y una caja para escribir; no usa el chat del jue
 - Halagar, contar chistes y regalar (lo que lleves en la mano secundaria) sube la confianza.
 - Con confianza 40 o mas los vecinos rebajan precios.
 
-## Oficios y comercio
-Dale su herramienta a un subdito (sin gastarla) o usa "Otro oficio". Cada uno necesita su puesto cerca:
+## Oficios, mesas y cofres
+Funciona como con los aldeanos: un vecino adulto sin oficio que tenga una mesa libre a menos de 16 bloques la
+reclama y toma ese oficio. Si rompes la mesa, lo pierde. Solo trabaja de dia y **delante de su mesa**.
+"Deja tu oficio" (en la ventana de hablar) libera la mesa para que coja otra.
 
-| Oficio | Herramienta | Puesto |
+Todas las mesas se fabrican igual: un ingrediente arriba en el centro, 3 tablones en medio y 2 tablones en las esquinas de abajo.
+
+| Mesa | Ingrediente | Produce |
 |---|---|---|
-| Campesino | azada | tierra arada o compostera |
-| Leñador | hacha | troncos |
-| Minero | pico | cortapiedras |
-| Fundidor | carbon | horno |
-| Armero | lingote de hierro | yunque o mesa de herreria |
-| Mercader | esmeralda | barril |
-| Pescador | caña | barril |
-| Pastor | tijeras | bala de heno |
-| Carnicero | carne cruda | ahumador |
-| Panadero | trigo | horno |
-| Constructor | ladrillo | mesa de crafteo (para construir no hace falta) |
-| Curandero | sandia reluciente | caldero |
-| Bibliotecario | libro | atril |
-| Sastre | hilo | telar |
-| Alquimista | frasco | soporte para pociones |
-| Cazador | arco | mesa de flechas |
+| Campesino | semillas de trigo | saco de grano |
+| Leñador | hacha de piedra | fardo de madera |
+| Minero | pico de piedra | sillar |
+| Fundidor | horno | lingote del reino |
+| Armero | lingote de hierro | espada del reino (gasta 2 lingotes y 1 fardo de los cofres) |
+| Mercader | lingote de oro | monedas (van al tesoro) |
+| Pescador | caña | pescado salado |
+| Pastor | tijeras | queso |
+| Carnicero | chuleta cruda | embutido |
+| Panadero | trigo | pan del reino |
+| Constructor | roca | fardos y sillares; levanta las obras |
+| Curandero | manzana | vendas; cura a los heridos cercanos |
+| Bibliotecario | libro | pergamino |
+| Sastre | hilo | tela |
+| Alquimista | frasco | elixir |
+| Cazador | pluma | pieles |
 
-Se comercia con esmeraldas desde el boton "Comerciar". Las ofertas se reponen cada dia.
+Lo que producen se lo queda cada uno en su inventario y despues lo lleva a los cofres o barriles de su edificio
+(o, si la mesa va suelta, a los que tenga a unos 6 bloques). Si no hay cofres o estan llenos, te avisa.
+El almacen del reino (`/reino`) es lo que hay dentro de esos cofres.
+
+Se comercia con la **moneda del reino** (lingote de oro + pedernal = 8) desde el boton "Comerciar".
 
 ## Construir el pueblo
 1. Funda el reino con la corona y trae vecinos (hace falta al menos un Constructor).
-2. Usa el **Plano urbano** (papel + tinte azul + tablones): abre el catalogo con una maqueta de cada edificio.
+2. Usa el **Plano urbano** (pergamino + fardo + sillar): abre el catalogo con una maqueta de cada edificio.
 3. Pulsa "Elegir sitio": veras el holograma donde mires. **R** gira, clic derecho construye, izquierdo sale.
 4. Los constructores trabajan de dia, en orden de encargo (hasta 12 en cola).
 
-Usan madera y piedra del almacen; lo que falte se compra con el tesoro (2 monedas por unidad).
+Usan los fardos y sillares de tus cofres; lo que falte se compra con el tesoro (1 moneda por unidad).
 No sustituyen bloques tuyos; para allanar solo quitan tierra, arena y hojas dentro del edificio.
 "Auto: SI" deja que levanten el pueblo por su cuenta. Cada edificio indica en el catalogo para que sirve.
 Los efectos de cercania (enfermeria, cuartel, torre) necesitan que estes conectado y la zona cargada.
-
-## Trabajo
-Los adultos sin oficio eligen uno solos. De dia el leñador tala arboles naturales y replanta, el minero pica piedra
-a la vista (sin hacer agujeros), el pescador va al agua, el pastor a las ovejas y el campesino cuida la tierra arada.
-El resto va a su edificio o puesto, o trabaja cerca de casa. Sobre su cabeza aparece lo que producen.
-Si faltan materiales y dinero para una obra, el constructor sale a buscarlos.
 
 ## Razas
 Humanos, elfos (orejas puntiagudas), enanos (bajos, +3 de daño como soldados y +1 de produccion) y gente bestia

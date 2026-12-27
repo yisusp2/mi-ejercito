@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "miejercito:block/mesa_mercader_top",
+    "side": "miejercito:block/mesa_mercader_side",
+    "bottom": "miejercito:block/mesa_mercader_bottom"
+  }
+}

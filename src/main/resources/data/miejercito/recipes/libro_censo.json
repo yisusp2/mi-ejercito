@@ -1,17 +1,16 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "pattern": [
-    "BI"
-  ],
-  "key": {
-    "B": {
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
       "item": "minecraft:book"
     },
-    "I": {
-      "item": "minecraft:ink_sac"
+    {
+      "item": "miejercito:pergamino"
     }
-  },
+  ],
   "result": {
-    "item": "miejercito:libro_censo"
+    "item": "miejercito:libro_censo",
+    "count": 1
   }
 }

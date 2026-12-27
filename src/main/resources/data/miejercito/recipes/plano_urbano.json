@@ -1,17 +1,19 @@
 {
   "type": "minecraft:crafting_shapeless",
+  "category": "misc",
   "ingredients": [
     {
-      "item": "minecraft:paper"
+      "item": "miejercito:pergamino"
     },
     {
-      "item": "minecraft:blue_dye"
+      "item": "miejercito:fardo_madera"
     },
     {
-      "tag": "minecraft:planks"
+      "item": "miejercito:sillar"
     }
   ],
   "result": {
-    "item": "miejercito:plano_urbano"
+    "item": "miejercito:plano_urbano",
+    "count": 1
   }
 }

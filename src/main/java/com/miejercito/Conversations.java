@@ -14,7 +14,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -79,7 +78,7 @@ public final class Conversations {
             if (c.isSubjectOf(player)) {
                 actions.add(c.isFollowing() ? TalkAction.STAY : TalkAction.FOLLOW);
                 actions.add(TalkAction.HOME);
-                if (!c.isBaby()) actions.add(TalkAction.JOB);
+                if (!c.isBaby() && c.getJob() != CitizenEntity.Job.NONE) actions.add(TalkAction.JOB);
             }
         } else if (npc instanceof SoldierEntity s && s.isOwnedBy(player)) {
             actions.addAll(List.of(TalkAction.FOLLOW, TalkAction.STAY, TalkAction.GUARD, TalkAction.REST,
@@ -199,10 +198,9 @@ public final class Conversations {
                 speak(player, npc, person, "Este será mi sitio.");
             }
             case JOB -> {
-                if (citizen == null || citizen.isBaby()) return;
-                CitizenEntity.Job[] jobs = CitizenEntity.Job.values();
-                citizen.setJob(jobs[citizen.getJob().ordinal() % (jobs.length - 1) + 1]);
-                speak(player, npc, person, "Desde hoy: " + citizen.getJob().label + ".");
+                if (citizen == null || citizen.isBaby() || citizen.getJob() == CitizenEntity.Job.NONE) return;
+                citizen.quitJob();
+                speak(player, npc, person, "Dejo mi mesa. Buscaré otra cosa.");
             }
             case GUARD -> {
                 if (soldier == null) return;
@@ -252,12 +250,12 @@ public final class Conversations {
             note(player, npc, person, "(Pon el regalo en la mano secundaria, tecla F)");
             return;
         }
-        boolean favourite = stack.is(Items.BREAD) && persona.likes().contains("pan")
-                || stack.is(Items.PUMPKIN_PIE) && persona.likes().contains("tartas")
-                || (stack.is(Items.COD) || stack.is(Items.SALMON)) && persona.likes().contains("pescar")
-                || stack.is(Items.SADDLE) && persona.likes().contains("caballos")
-                || stack.is(Items.OAK_LOG) && persona.likes().contains("madera");
-        boolean precious = stack.is(Items.DIAMOND) || stack.is(Items.EMERALD) || stack.is(Items.GOLD_INGOT);
+        boolean favourite = stack.is(ModContent.BREAD.get()) && persona.likes().contains("pan")
+                || stack.is(ModContent.CHEESE.get()) && persona.likes().contains("tartas")
+                || stack.is(ModContent.FISH.get()) && persona.likes().contains("pescar")
+                || stack.is(ModContent.HIDES.get()) && persona.likes().contains("caballos")
+                || stack.is(ModContent.WOOD.get()) && persona.likes().contains("madera");
+        boolean precious = stack.is(MiEjercito.COIN.get()) || stack.is(ModContent.ELIXIR.get());
         int gain = favourite ? 12 : precious ? 8 : stack.isEdible() ? 5 : 2;
         String what = stack.getHoverName().getString();
         boolean fresh = bond(player, person, npc, "regalo", gain);

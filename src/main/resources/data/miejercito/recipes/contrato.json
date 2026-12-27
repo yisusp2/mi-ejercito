@@ -1,25 +1,16 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "pattern": [
-    " E ",
-    "IPI",
-    " B "
-  ],
-  "key": {
-    "E": {
-      "item": "minecraft:emerald"
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "miejercito:pergamino"
     },
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "P": {
-      "item": "minecraft:paper"
-    },
-    "B": {
-      "item": "minecraft:bread"
+    {
+      "item": "miejercito:moneda"
     }
-  },
+  ],
   "result": {
-    "item": "miejercito:contrato"
+    "item": "miejercito:contrato",
+    "count": 1
   }
 }

@@ -1,18 +1,20 @@
 {
   "type": "minecraft:crafting_shaped",
+  "category": "misc",
   "pattern": [
-    "GEG",
-    "GGG"
+    "MDM",
+    "MMM"
   ],
   "key": {
-    "G": {
-      "item": "minecraft:gold_ingot"
+    "M": {
+      "item": "miejercito:moneda"
     },
-    "E": {
-      "item": "minecraft:emerald"
+    "D": {
+      "item": "minecraft:diamond"
     }
   },
   "result": {
-    "item": "miejercito:corona"
+    "item": "miejercito:corona",
+    "count": 1
   }
 }

@@ -10,9 +10,9 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityDimensions;
@@ -32,90 +32,63 @@ import net.minecraft.world.item.trading.Merchant;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
 
 import javax.annotation.Nullable;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Predicate;
 
 /** Ciudadano: tiene oficio, trabaja, comercia, produce para el reino y forma familia. */
 public class CitizenEntity extends PathfinderMob implements Identified, Merchant {
     /** El orden se guarda en la partida: los oficios nuevos van al final. */
     public enum Job {
-        NONE("Sin oficio", "ciudadano", null, 0),
-        FARMER("Campesino", "campesino", Kingdom.Good.FOOD, 4),
-        LUMBERJACK("Leñador", "lenador", Kingdom.Good.WOOD, 3),
-        MINER("Minero", "minero", Kingdom.Good.STONE, 3),
-        SMELTER("Fundidor", "herrero", Kingdom.Good.IRON, 1),
-        SMITH("Armero", "herrero", null, 0),
-        MERCHANT("Mercader", "mercader", null, 0),
-        FISHER("Pescador", "pescador", Kingdom.Good.FOOD, 3),
-        SHEPHERD("Pastor", "pastor", Kingdom.Good.FOOD, 2),
-        BUTCHER("Carnicero", "carnicero", Kingdom.Good.FOOD, 4),
-        BAKER("Panadero", "panadero", Kingdom.Good.FOOD, 5),
-        BUILDER("Constructor", "constructor", null, 0),
-        HEALER("Curandero", "curandero", null, 0),
-        LIBRARIAN("Bibliotecario", "bibliotecario", null, 0),
-        TAILOR("Sastre", "sastre", null, 0),
-        ALCHEMIST("Alquimista", "alquimista", null, 0),
-        HUNTER("Cazador", "cazador", Kingdom.Good.FOOD, 3);
+        NONE("Sin oficio", "ciudadano", "ninguno", 0),
+        FARMER("Campesino", "campesino", "campesino", 4),
+        LUMBERJACK("Leñador", "lenador", "lenador", 3),
+        MINER("Minero", "minero", "minero", 3),
+        SMELTER("Fundidor", "herrero", "fundidor", 1),
+        SMITH("Armero", "herrero", "armero", 1),
+        MERCHANT("Mercader", "mercader", "mercader", 5),
+        FISHER("Pescador", "pescador", "pescador", 3),
+        SHEPHERD("Pastor", "pastor", "pastor", 2),
+        BUTCHER("Carnicero", "carnicero", "carnicero", 3),
+        BAKER("Panadero", "panadero", "panadero", 4),
+        BUILDER("Constructor", "constructor", "constructor", 2),
+        HEALER("Curandero", "curandero", "curandero", 2),
+        LIBRARIAN("Bibliotecario", "bibliotecario", "bibliotecario", 2),
+        TAILOR("Sastre", "sastre", "sastre", 2),
+        ALCHEMIST("Alquimista", "alquimista", "alquimista", 1),
+        HUNTER("Cazador", "cazador", "cazador", 2);
 
-        public final String label, outfit;
-        @Nullable public final Kingdom.Good product;
+        public final String label, outfit, id;
         public final int amount;
 
-        Job(String label, String outfit, @Nullable Kingdom.Good product, int amount) {
+        Job(String label, String outfit, String id, int amount) {
             this.label = label;
             this.outfit = outfit;
-            this.product = product;
+            this.id = id;
             this.amount = amount;
         }
 
-        public Item tool() {
-            return switch (this) {
-                case NONE -> Items.AIR;
-                case FARMER -> Items.IRON_HOE;
-                case LUMBERJACK -> Items.IRON_AXE;
-                case MINER -> Items.IRON_PICKAXE;
-                case SMELTER -> Items.COAL;
-                case SMITH -> Items.IRON_INGOT;
-                case MERCHANT -> Items.EMERALD;
-                case FISHER -> Items.FISHING_ROD;
-                case SHEPHERD -> Items.SHEARS;
-                case BUTCHER -> Items.PORKCHOP;
-                case BAKER -> Items.WHEAT;
-                case BUILDER -> Items.BRICK;
-                case HEALER -> Items.GLISTERING_MELON_SLICE;
-                case LIBRARIAN -> Items.BOOK;
-                case TAILOR -> Items.STRING;
-                case ALCHEMIST -> Items.GLASS_BOTTLE;
-                case HUNTER -> Items.BOW;
-            };
-        }
-
-        /** El bloque que necesita para trabajar. */
+        /** Lo que fabrica en su mesa. */
         @Nullable
-        public Predicate<BlockState> workplace() {
+        public Item output() {
             return switch (this) {
-                case NONE -> null;
-                case FARMER -> s -> s.is(Blocks.COMPOSTER) || s.is(Blocks.FARMLAND);
-                case LUMBERJACK -> s -> s.is(BlockTags.LOGS);
-                case MINER -> s -> s.is(Blocks.STONECUTTER);
-                case SMELTER -> s -> s.is(Blocks.BLAST_FURNACE) || s.is(Blocks.FURNACE);
-                case SMITH -> s -> s.is(BlockTags.ANVIL) || s.is(Blocks.SMITHING_TABLE);
-                case MERCHANT, FISHER -> s -> s.is(Blocks.BARREL);
-                case SHEPHERD -> s -> s.is(Blocks.HAY_BLOCK);
-                case BUTCHER -> s -> s.is(Blocks.SMOKER);
-                case BAKER -> s -> s.is(Blocks.FURNACE);
-                case BUILDER -> s -> s.is(Blocks.CRAFTING_TABLE);
-                case HEALER -> s -> s.is(Blocks.CAULDRON) || s.is(Blocks.WATER_CAULDRON);
-                case LIBRARIAN -> s -> s.is(Blocks.LECTERN);
-                case TAILOR -> s -> s.is(Blocks.LOOM);
-                case ALCHEMIST -> s -> s.is(Blocks.BREWING_STAND);
-                case HUNTER -> s -> s.is(Blocks.FLETCHING_TABLE);
+                case NONE, MERCHANT -> null;
+                case FARMER -> ModContent.GRAIN.get();
+                case LUMBERJACK, BUILDER -> ModContent.WOOD.get();
+                case MINER -> ModContent.STONE.get();
+                case SMELTER -> ModContent.INGOT.get();
+                case SMITH -> ModContent.SWORD.get();
+                case FISHER -> ModContent.FISH.get();
+                case SHEPHERD -> ModContent.CHEESE.get();
+                case BUTCHER -> ModContent.SAUSAGE.get();
+                case BAKER -> ModContent.BREAD.get();
+                case HEALER -> ModContent.BANDAGE.get();
+                case LIBRARIAN -> ModContent.SCROLL.get();
+                case TAILOR -> ModContent.CLOTH.get();
+                case ALCHEMIST -> ModContent.ELIXIR.get();
+                case HUNTER -> ModContent.HIDES.get();
             };
         }
     }
@@ -137,8 +110,11 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
     @Nullable private MerchantOffers offers;
     private long offersDay;
     @Nullable private UUID leaderId;
-    @Nullable private BlockPos workPos;
-    private int workSearchAt;
+    @Nullable private BlockPos jobSite;
+    /** La mesa que acaba de dejar, para no volver a cogerla enseguida. */
+    @Nullable private BlockPos leftSite;
+    private final SimpleContainer inventory = new SimpleContainer(18);
+    private long warnedAt = -100000L;
 
     public CitizenEntity(EntityType<? extends CitizenEntity> type, Level level) {
         super(type, level);
@@ -247,22 +223,74 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
     public void setJob(Job job) {
         entityData.set(JOB, job.ordinal());
         offers = null;
-        workPos = null;
-        workSearchAt = 0;
-        setItemInHand(InteractionHand.MAIN_HAND, job == Job.NONE ? ItemStack.EMPTY : new ItemStack(job.tool()));
     }
 
-    /** El lugar de trabajo mas cercano; se busca de vez en cuando. */
     @Nullable
-    BlockPos workplace() {
-        Predicate<BlockState> wanted = getJob().workplace();
-        if (wanted == null) return null;
-        if (workPos != null && wanted.test(level().getBlockState(workPos))) return workPos;
-        if (tickCount < workSearchAt) return null;
-        workSearchAt = tickCount + 600;
-        workPos = BlockPos.findClosestMatch(blockPosition(), 24, 4, p -> wanted.test(level().getBlockState(p)))
-                .orElse(null);
-        return workPos;
+    BlockPos getJobSite() { return jobSite; }
+
+    SimpleContainer getInventory() { return inventory; }
+
+    /** Deja su mesa libre y vuelve a estar sin oficio. */
+    void quitJob() {
+        leftSite = jobSite;
+        jobSite = null;
+        setJob(Job.NONE);
+    }
+
+    /** Como los aldeanos: sin mesa no hay oficio, y una mesa libre cercana se reclama. */
+    private void updateJob() {
+        if (jobSite != null) {
+            if (!level().isLoaded(jobSite)) return;
+            if (level().getBlockState(jobSite).getBlock() instanceof JobBlock block && block.job == getJob()) return;
+            jobSite = null;
+            setJob(Job.NONE);
+        }
+        List<CitizenEntity> others = level().getEntitiesOfClass(CitizenEntity.class, getBoundingBox().inflate(48.0D),
+                c -> c != this && c.jobSite != null);
+        Job current = getJob();
+        jobSite = BlockPos.findClosestMatch(blockPosition(), 16, 4, p -> {
+            if (!(level().getBlockState(p).getBlock() instanceof JobBlock block)) return false;
+            if (current != Job.NONE && block.job != current) return false;
+            return !p.equals(leftSite) && others.stream().noneMatch(c -> p.equals(c.jobSite));
+        }).map(BlockPos::immutable).orElse(null);
+        if (jobSite == null) {
+            if (current != Job.NONE) setJob(Job.NONE);
+        } else if (current == Job.NONE) {
+            setJob(((JobBlock) level().getBlockState(jobSite).getBlock()).job);
+            announce("Ahora soy " + getJob().label.toLowerCase() + ".");
+        }
+    }
+
+    /** Guarda lo que lleva en esos cofres. Devuelve false si no ha cabido todo. */
+    boolean unload(ServerLevel level, List<BlockPos> chests) {
+        boolean all = true;
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            if (stack.isEmpty()) continue;
+            ItemStack left = Storage.insert(level, chests, stack);
+            inventory.setItem(i, left);
+            all &= left.isEmpty();
+        }
+        return all;
+    }
+
+    /** Aviso en bocadillo y al monarca, sin repetirlo a cada momento. */
+    void warn(String text) {
+        if (!(level() instanceof ServerLevel server) || server.getGameTime() - warnedAt < 2400) return;
+        warnedAt = server.getGameTime();
+        announce(text);
+        Kingdom kingdom = Realm.get(server.getServer()).byId(realmId);
+        ServerPlayer monarch = kingdom == null ? null : server.getServer().getPlayerList().getPlayer(kingdom.monarch);
+        if (monarch != null) {
+            monarch.sendSystemMessage(Component.literal(getName().getString() + " (" + blockPosition().toShortString()
+                    + "): " + text));
+        }
+    }
+
+    @Override
+    protected void dropEquipment() {
+        super.dropEquipment();
+        for (int i = 0; i < inventory.getContainerSize(); i++) spawnAtLocation(inventory.removeItemNoUpdate(i));
     }
 
     @Override
@@ -309,8 +337,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
                 moveIn(server, person);
             }
         }
-        if (getJob() != Job.NONE && getMainHandItem().isEmpty()) setJob(getJob());
-        if (tickCount % 200 == 40 && getJob() == Job.NONE && !isBaby()) chooseJob();
+        if (!isBaby() && tickCount % (getJob() == Job.NONE ? 100 : 40) == 20) updateJob();
     }
 
     /** En un pueblo construido, cada familia ocupa una casa. */
@@ -322,58 +349,48 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
         if (!hasRestriction() || !getRestrictCenter().equals(house)) restrictTo(house, 48);
     }
 
-    /** Los adultos sin oficio toman el menos representado a su alrededor. */
-    private void chooseJob() {
-        Job[] wanted = {Job.BUILDER, Job.LUMBERJACK, Job.MINER, Job.FARMER, Job.BAKER, Job.MERCHANT, Job.HEALER,
-                Job.FISHER, Job.SMELTER, Job.SMITH};
-        List<CitizenEntity> others = level().getEntitiesOfClass(CitizenEntity.class, getBoundingBox().inflate(64.0D),
-                c -> c != this && realmId != null && realmId.equals(c.getRealmId()));
-        Job best = wanted[0];
-        long fewest = Long.MAX_VALUE;
-        for (Job job : wanted) {
-            long count = others.stream().filter(c -> c.getJob() == job).count();
-            if (count < fewest) {
-                fewest = count;
-                best = job;
-            }
-        }
-        setJob(best);
-    }
-
-    /** Entrega lo producido en el turno. */
-    void work(MinecraftServer server) {
-        Realm realm = Realm.get(server);
+    /** Termina un turno delante de su mesa: lo que fabrica se lo queda hasta guardarlo. */
+    void work(ServerLevel level) {
+        Realm realm = Realm.get(level.getServer());
         Kingdom kingdom = realm.byId(realmId);
         Job job = getJob();
         if (kingdom == null || isBaby() || job == Job.NONE) return;
         // Los enanos rinden mas por su fuerza
         int extra = Genome.unpack(genes()).race() == Race.DWARF ? 1 : 0;
-        switch (job) {
-            case MERCHANT -> gain(kingdom, 5 + extra);
-            case TAILOR -> gain(kingdom, 4 + extra);
-            case ALCHEMIST -> gain(kingdom, 6 + extra);
-            case HEALER, LIBRARIAN -> {
-                kingdom.happiness = Math.min(100, kingdom.happiness + 1);
-                announce("+1 felicidad");
-            }
-            case SMITH -> {
-                if (kingdom.stock(Kingdom.Good.IRON) < 2 || kingdom.stock(Kingdom.Good.WOOD) < 1) {
-                    announce("Me falta hierro o madera");
-                    return;
-                }
-                kingdom.add(Kingdom.Good.IRON, -2);
-                kingdom.add(Kingdom.Good.WOOD, -1);
-                kingdom.add(Kingdom.Good.WEAPONS, 1 + extra);
-                announce("+" + (1 + extra) + " armas");
-            }
-            default -> {
-                if (job.product == null) return;
-                int amount = job.amount + extra + Town.warehouses(kingdom);
-                kingdom.add(job.product, amount);
-                announce("+" + amount + " " + job.product.label);
-            }
+        if (job == Job.MERCHANT) {
+            gain(kingdom, job.amount + extra);
+            realm.setDirty();
+            return;
         }
+        if (job == Job.HEALER || job == Job.LIBRARIAN) kingdom.happiness = Math.min(100, kingdom.happiness + 1);
+        if (job == Job.SMITH) {
+            if (Storage.count(level, kingdom, Kingdom.Good.IRON) < 2
+                    || Storage.count(level, kingdom, Kingdom.Good.WOOD) < 1) {
+                warn("Me falta hierro o madera en los cofres.");
+                return;
+            }
+            Storage.take(level, kingdom, Kingdom.Good.IRON, 2);
+            Storage.take(level, kingdom, Kingdom.Good.WOOD, 1);
+        }
+        int amount = job.amount + extra + (job == Job.SMITH ? 0 : Town.warehouses(kingdom));
+        // El constructor prepara ademas la piedra que le falta para la obra
+        if (job == Job.BUILDER) {
+            add(ModContent.STONE.get(), amount);
+        }
+        add(job.output(), amount);
+        announce("+" + amount + " " + new ItemStack(job.output()).getHoverName().getString());
         realm.setDirty();
+    }
+
+    private void add(Item item, int amount) {
+        for (int left = amount; left > 0; ) {
+            int size = Math.min(left, new ItemStack(item).getMaxStackSize());
+            if (!inventory.addItem(new ItemStack(item, size)).isEmpty()) {
+                warn("Voy cargado y no puedo guardar más.");
+                return;
+            }
+            left -= size;
+        }
     }
 
     private void gain(Kingdom kingdom, int coins) {
@@ -389,32 +406,10 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
         }
     }
 
-    /** El oficio se asigna dandole (sin gastarla) su herramienta. */
-    @Nullable
-    private static Job jobFor(ItemStack stack) {
-        if (stack.isEmpty()) return null;
-        if (stack.getItem() instanceof HoeItem) return Job.FARMER;
-        if (stack.getItem() instanceof PickaxeItem) return Job.MINER;
-        if (stack.getItem() instanceof AxeItem) return Job.LUMBERJACK;
-        if (stack.is(Items.BEEF)) return Job.BUTCHER;
-        for (Job job : Job.values()) {
-            if (job != Job.NONE && stack.is(job.tool())) return job;
-        }
-        return null;
-    }
-
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-        Job job = jobFor(player.getItemInHand(hand));
-        if (player instanceof ServerPlayer serverPlayer) {
-            if (job != null && !isBaby() && isSubjectOf(serverPlayer)) {
-                setJob(job);
-                player.displayClientMessage(Component.literal(entityData.get(FULL_NAME) + " ahora es: " + job.label), true);
-            } else {
-                Conversations.open(serverPlayer, this);
-            }
-        }
+        if (player instanceof ServerPlayer serverPlayer) Conversations.open(serverPlayer, this);
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
 
@@ -506,6 +501,8 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
         tag.putBoolean("Child", isBaby());
         if (hasRestriction()) tag.putLong("Home", getRestrictCenter().asLong());
         if (leaderId != null) tag.putUUID("Leader", leaderId);
+        if (jobSite != null) tag.putLong("JobSite", jobSite.asLong());
+        tag.put("Inventory", inventory.createTag());
         if (offers != null) {
             tag.put("Offers", offers.createTag());
             tag.putLong("OffersDay", offersDay);
@@ -524,6 +521,10 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
         entityData.set(CHILD, tag.getBoolean("Child"));
         if (tag.contains("Home")) restrictTo(BlockPos.of(tag.getLong("Home")), 48);
         if (tag.hasUUID("Leader")) leaderId = tag.getUUID("Leader");
+        if (tag.contains("JobSite")) jobSite = BlockPos.of(tag.getLong("JobSite"));
+        inventory.fromTag(tag.getList("Inventory", 10));
+        // Las partidas anteriores llevaban una herramienta en la mano
+        setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         if (tag.contains("Offers")) {
             offers = new MerchantOffers(tag.getCompound("Offers"));
             offersDay = tag.getLong("OffersDay");

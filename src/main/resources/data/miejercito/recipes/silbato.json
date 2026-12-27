@@ -1,1 +1,16 @@
-{"type": "minecraft:crafting_shaped", "pattern": ["II ", "IIS"], "key": {"I": {"item": "minecraft:iron_ingot"}, "S": {"item": "minecraft:string"}}, "result": {"item": "miejercito:silbato"}}
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "miejercito:lingote_reino"
+    },
+    {
+      "item": "miejercito:moneda"
+    }
+  ],
+  "result": {
+    "item": "miejercito:silbato",
+    "count": 1
+  }
+}

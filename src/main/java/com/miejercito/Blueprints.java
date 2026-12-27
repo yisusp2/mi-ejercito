@@ -714,6 +714,46 @@ public final class Blueprints {
                 p.fill(3, 3, 0, 5, 3, 0, Blocks.IRON_BARS);
             }
         }
+        furnish(p, building);
         return p;
+    }
+
+    /** Pone en cada edificio de trabajo su mesa de oficio y los cofres donde guardar. */
+    private static void furnish(Plan p, Building building) {
+        int chests = building == Building.WAREHOUSE ? 6 : building.job != null || building == Building.MILL
+                || building == Building.ARTILLERY ? 1 : 0;
+        if (chests == 0) return;
+        Block table = building.job == null ? null : ModContent.jobBlock(building.job);
+        // La granja esta ocupada por los cultivos: la mesa y el cofre van en la valla
+        if (building == Building.FARM) {
+            p.put(2, 0, 8, table);
+            p.put(6, 0, 8, Blocks.CHEST);
+            return;
+        }
+        int maxX = 0, maxZ = 0;
+        for (BlockPos pos : p.blocks.keySet()) {
+            maxX = Math.max(maxX, pos.getX());
+            maxZ = Math.max(maxZ, pos.getZ());
+        }
+        // Huecos libres con suelo y sitio para ponerse delante, empezando por el fondo
+        for (int z = maxZ; z >= 0; z--) {
+            for (int x = 1; x < maxX; x++) {
+                if (!free(p, x, z) || !free(p, x, z - 1)) continue;
+                if (table != null) {
+                    p.put(x, 0, z, table);
+                    table = null;
+                } else if (chests > 0) {
+                    p.put(x, 0, z, Blocks.CHEST);
+                    chests--;
+                }
+                if (table == null && chests == 0) return;
+            }
+        }
+    }
+
+    private static boolean free(Plan p, int x, int z) {
+        BlockState floor = p.blocks.get(new BlockPos(x, -1, z));
+        return floor != null && floor.canOcclude() && !p.blocks.containsKey(new BlockPos(x, 0, z))
+                && !p.blocks.containsKey(new BlockPos(x, 1, z));
     }
 }

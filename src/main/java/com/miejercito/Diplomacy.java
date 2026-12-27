@@ -6,7 +6,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 
@@ -73,8 +72,8 @@ final class Diplomacy {
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, px, pz);
             raider.moveTo(px + 0.5D, y, pz + 0.5D, 0.0F, 0.0F);
             raider.makeRaider(other.id, k.capital);
-            raider.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
-            raider.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.CHAINMAIL_CHESTPLATE));
+            raider.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModContent.SWORD.get()));
+            raider.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModContent.CHESTPLATE.get()));
             level.addFreshEntity(raider);
         }
         return true;

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "L L",
+    "LTL",
+    "LLL"
+  ],
+  "key": {
+    "L": {
+      "item": "miejercito:lingote_reino"
+    },
+    "T": {
+      "item": "miejercito:tela"
+    }
+  },
+  "result": {
+    "item": "miejercito:coraza_reino",
+    "count": 1
+  }
+}

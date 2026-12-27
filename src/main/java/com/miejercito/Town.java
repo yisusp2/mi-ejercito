@@ -12,6 +12,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.horse.Horse;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
@@ -42,29 +43,6 @@ final class Town {
                 c -> k.id.equals(c.getRealmId()));
     }
 
-    /** Devuelve cuantos vecinos adultos hay. */
-    static int assignJobs(ServerLevel level, Kingdom k) {
-        if (k.town == null) return 0;
-        List<CitizenEntity> all = citizens(level, k);
-        int adults = 0;
-        for (CitizenEntity citizen : all) {
-            if (citizen.isBaby()) continue;
-            adults++;
-            if (citizen.getJob() != CitizenEntity.Job.NONE) continue;
-            CitizenEntity.Job best = PRIORITY[0];
-            long fewest = Long.MAX_VALUE;
-            for (CitizenEntity.Job job : PRIORITY) {
-                long count = all.stream().filter(c -> c.getJob() == job).count();
-                if (count < fewest) {
-                    fewest = count;
-                    best = job;
-                }
-            }
-            citizen.setJob(best);
-        }
-        return adults;
-    }
-
     private static int count(Kingdom k, Building b) { return k.built.getOrDefault(b.name(), 0); }
 
     static int warehouses(Kingdom k) { return Math.min(3, count(k, Building.WAREHOUSE)); }
@@ -79,8 +57,13 @@ final class Town {
                 + 2 * count(k, Building.SCHOOL);
         k.happiness = Math.min(100, k.happiness + Math.min(15, joy));
         k.treasury += 8 * count(k, Building.MARKET) + 15 * count(k, Building.BANK);
-        k.add(Kingdom.Good.FOOD, 10 * count(k, Building.MILL));
-        k.add(Kingdom.Good.WEAPONS, count(k, Building.ARTILLERY));
+        for (Kingdom.Site site : k.sites) {
+            ItemStack made = site.type().equals(Building.MILL.name()) ? new ItemStack(ModContent.GRAIN.get(), 10)
+                    : site.type().equals(Building.ARTILLERY.name()) ? new ItemStack(ModContent.SWORD.get()) : null;
+            if (made != null && level.hasChunkAt(site.pos())) {
+                Storage.insert(level, Storage.chestsFor(level, k, site.pos().offset(1, 0, 1)), made);
+            }
+        }
 
         if (level.dimension() != Level.OVERWORLD || !level.hasChunkAt(k.town) || monarch.level() != level
                 || monarch.blockPosition().distSqr(k.town) > 96 * 96) return;
@@ -89,7 +72,6 @@ final class Town {
             level.getEntitiesOfClass(SoldierEntity.class, new AABB(site.pos()).inflate(24.0D),
                     s -> !s.isRaider() && s.isOwnedBy(monarch.getUUID())).forEach(SoldierEntity::addKill);
         }
-        assignJobs(level, k);
         int count = citizens(level, k).size();
         if (k.happiness < 50 || count >= Math.min(40, 4 + k.houses.size() * 2)) return;
         CitizenEntity newcomer = MiEjercito.CITIZEN.get().create(level);
@@ -159,9 +141,10 @@ final class Town {
         if (count(k, Building.WELL) == 0) return Building.WELL;
         if (k.houses.size() < 2) return Building.HOUSE;
         List<CitizenEntity> all = citizens(level, k);
+        boolean jobless = all.stream().anyMatch(c -> !c.isBaby() && c.getJob() == CitizenEntity.Job.NONE);
         for (CitizenEntity.Job job : PRIORITY) {
             for (Building b : Building.values()) {
-                if (b.auto && b.job == job && count(k, b) == 0 && all.stream().anyMatch(c -> c.getJob() == job)) {
+                if (b.auto && b.job == job && count(k, b) == 0 && jobless) {
                     return b;
                 }
             }
@@ -211,24 +194,24 @@ final class Town {
         return origin;
     }
 
-    /** Paga la obra; lo que falte en el almacen se compra a 1 moneda. Si no alcanza, avisa. */
+    /** Paga la obra; lo que falte en los cofres se compra a 1 moneda. Si no alcanza, avisa. */
     private static boolean pay(ServerLevel level, Kingdom k, Building building) {
-        int wood = Math.max(0, building.wood - k.stock(Kingdom.Good.WOOD));
-        int stone = Math.max(0, building.stone - k.stock(Kingdom.Good.STONE));
+        int wood = Math.max(0, building.wood - Storage.count(level, k, Kingdom.Good.WOOD));
+        int stone = Math.max(0, building.stone - Storage.count(level, k, Kingdom.Good.STONE));
         if (k.treasury < wood + stone) {
             k.lackWood = wood;
             k.lackStone = stone;
             if (level.getGameTime() - k.warnedAt > 2400) {
                 k.warnedAt = level.getGameTime();
                 tell(level, k, "Para construir " + building.label + " faltan " + wood + " de madera y " + stone
-                        + " de piedra: tus constructores van a buscarlos.");
+                        + " de piedra (en los cofres o en monedas del tesoro).");
             }
             return false;
         }
         k.lackWood = k.lackStone = 0;
         k.treasury -= wood + stone;
-        k.add(Kingdom.Good.WOOD, -building.wood);
-        k.add(Kingdom.Good.STONE, -building.stone);
+        Storage.take(level, k, Kingdom.Good.WOOD, building.wood);
+        Storage.take(level, k, Kingdom.Good.STONE, building.stone);
         return true;
     }
 

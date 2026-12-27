@@ -34,8 +34,8 @@ final class Planning {
         if (k == null) return;
         String project = k.project.isEmpty() ? "" : Building.valueOf(k.project).label;
         String queue = String.join(", ", k.queue.stream().map(s -> Building.valueOf(s.type()).label).toList());
-        Net.send(player, new Net.Catalog(k.auto, k.treasury, k.stock(Kingdom.Good.WOOD),
-                k.stock(Kingdom.Good.STONE), project, queue));
+        Net.send(player, new Net.Catalog(k.auto, k.treasury, Storage.count(player.serverLevel(), k, Kingdom.Good.WOOD),
+                Storage.count(player.serverLevel(), k, Kingdom.Good.STONE), project, queue));
     }
 
     static void order(ServerPlayer player, int ordinal, BlockPos origin, int rotation) {
@@ -53,10 +53,9 @@ final class Planning {
         Realm.get(player.server).setDirty();
         say(player, "Encargo anotado: " + building.label + " (" + building.wood + " madera, " + building.stone
                 + " piedra). Los constructores trabajan de día.");
-        Town.assignJobs(player.serverLevel(), k);
         if (!Town.hasBuilder(player.serverLevel(), k)) {
-            say(player, "Aún no tienes ningún Constructor cerca: trae un vecino con la carta de ciudadanía "
-                    + "o dale un ladrillo a uno para que lo sea.");
+            say(player, "Aún no tienes ningún Constructor cerca: coloca una Mesa de constructor "
+                    + "cerca de un vecino sin oficio.");
         }
     }
 
@@ -82,7 +81,6 @@ final class Planning {
             say(player, "Centro del pueblo fijado aquí.");
         }
         Realm.get(player.server).setDirty();
-        Town.assignJobs(player.serverLevel(), k);
         openCatalog(player);
     }
 

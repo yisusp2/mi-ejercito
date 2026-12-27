@@ -3,10 +3,8 @@ package com.miejercito;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.common.extensions.IForgeMenuType;
-import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
@@ -19,7 +17,7 @@ import net.minecraftforge.registries.RegistryObject;
 public class MiEjercito {
     public static final String ID = "miejercito";
 
-    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
+    static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ID);
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, ID);
 
@@ -70,29 +68,13 @@ public class MiEjercito {
         ITEMS.register(bus);
         ENTITIES.register(bus);
         MENUS.register(bus);
+        ModContent.register(bus);
         Net.register();
         bus.addListener(this::attributes);
-        bus.addListener(this::creativeTab);
     }
 
     private void attributes(EntityAttributeCreationEvent event) {
         event.put(SOLDIER.get(), SoldierEntity.createAttributes().build());
         event.put(CITIZEN.get(), CitizenEntity.createAttributes().build());
-    }
-
-    private void creativeTab(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.COMBAT) {
-            event.accept(CONTRACT);
-            event.accept(BATON);
-            event.accept(WHISTLE);
-            event.accept(HAND_CANNON);
-            event.accept(MORTAR);
-            event.accept(CANNONBALL);
-            event.accept(CROWN);
-            event.accept(CITIZENSHIP);
-            event.accept(REGISTRY_BOOK);
-            event.accept(COIN);
-            event.accept(TOWN_PLAN);
-        }
     }
 }

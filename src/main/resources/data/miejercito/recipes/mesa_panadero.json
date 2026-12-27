@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " X ",
+    "PPP",
+    "P P"
+  ],
+  "key": {
+    "X": {
+      "item": "minecraft:wheat"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "result": {
+    "item": "miejercito:mesa_panadero",
+    "count": 1
+  }
+}

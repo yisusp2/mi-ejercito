@@ -1,22 +1,24 @@
 {
   "type": "minecraft:crafting_shaped",
+  "category": "misc",
   "pattern": [
-    "  G",
+    "  L",
     " S ",
-    "R  "
+    "M  "
   ],
   "key": {
-    "G": {
-      "item": "minecraft:gold_ingot"
+    "L": {
+      "item": "miejercito:lingote_reino"
     },
     "S": {
       "item": "minecraft:stick"
     },
-    "R": {
-      "item": "minecraft:redstone"
+    "M": {
+      "item": "miejercito:moneda"
     }
   },
   "result": {
-    "item": "miejercito:baston_mando"
+    "item": "miejercito:baston_mando",
+    "count": 1
   }
 }

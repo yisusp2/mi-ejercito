@@ -1,18 +1,14 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "pattern": [
-    " N ",
-    "NGN",
-    " N "
-  ],
-  "key": {
-    "N": {
-      "item": "minecraft:iron_nugget"
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "miejercito:lingote_reino"
     },
-    "G": {
+    {
       "item": "minecraft:gunpowder"
     }
-  },
+  ],
   "result": {
     "item": "miejercito:bala_canion",
     "count": 4

@@ -11,6 +11,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -18,7 +19,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -104,7 +104,7 @@ public final class KingdomCommands {
         say(player, "Tesoro: " + k.treasury + "  Impuestos: " + k.taxes + "%  Felicidad: " + k.happiness + "/100");
         say(player, "Súbditos: " + subjects + "  Nobles: " + nobles);
         for (Kingdom.Good good : Kingdom.Good.values()) {
-            player.sendSystemMessage(Component.literal(good.label + ": " + k.stock(good) + "  ")
+            player.sendSystemMessage(Component.literal(good.label + ": " + Storage.count(player.getServer().overworld(), k, good) + "  ")
                     .append(button("vender", "/reino vender " + good.label))
                     .append(button("sacar", "/reino sacar " + good.label)));
         }
@@ -129,15 +129,13 @@ public final class KingdomCommands {
         });
     }
 
-    /** 1 moneda = 1, esmeralda = 10. */
     private static void deposit(Player player, Kingdom k) {
         ItemStack stack = player.getMainHandItem();
-        int value = stack.is(MiEjercito.COIN.get()) ? 1 : stack.is(Items.EMERALD) ? 10 : 0;
-        if (value == 0) {
-            say(player, "Ten en la mano monedas o esmeraldas");
+        if (!stack.is(MiEjercito.COIN.get())) {
+            say(player, "Ten en la mano monedas del reino");
             return;
         }
-        int total = value * stack.getCount();
+        int total = stack.getCount();
         k.treasury += total;
         stack.setCount(0);
         say(player, "Depositadas " + total + " monedas");
@@ -161,25 +159,16 @@ public final class KingdomCommands {
     }
 
     private static void sell(Player player, Kingdom k, Kingdom.Good good) {
-        int amount = k.stock(good);
+        ServerLevel level = player.getServer().overworld();
+        int amount = Storage.take(level, k, good, Storage.count(level, k, good));
         if (amount == 0) return;
-        k.add(good, -amount);
         k.treasury += amount * good.price;
         say(player, "Vendidas " + amount + " de " + good.label + " por " + amount * good.price);
     }
 
     private static void take(Player player, Kingdom k, Kingdom.Good good) {
-        int amount = Math.min(k.stock(good), good == Kingdom.Good.WEAPONS ? 1 : 64);
-        if (amount == 0) return;
-        k.add(good, -amount);
-        Item item = switch (good) {
-            case FOOD -> Items.BREAD;
-            case WOOD -> Items.OAK_LOG;
-            case STONE -> Items.COBBLESTONE;
-            case IRON -> Items.IRON_INGOT;
-            case WEAPONS -> Items.IRON_SWORD;
-        };
-        give(player, item, amount);
+        int amount = Storage.take(player.getServer().overworld(), k, good, good == Kingdom.Good.WEAPONS ? 1 : 64);
+        if (amount > 0) give(player, ModContent.itemFor(good), amount);
     }
 
     private static void ennoble(Player player, Kingdom k, Title title) {
