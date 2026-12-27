@@ -52,5 +52,7 @@
   "msg.miejercito.orden.libre": "%s soldados: ¡Descansad!",
   "msg.miejercito.sigueme": "%s te sigue",
   "msg.miejercito.descansa": "%s queda libre por aquí",
-  "item.miejercito.plano_urbano": "Plano urbano"
+  "item.miejercito.plano_urbano": "Plano urbano",
+  "key.miejercito.girar": "Girar edificio",
+  "key.categories.miejercito": "Mi Ejército y Reino"
 }

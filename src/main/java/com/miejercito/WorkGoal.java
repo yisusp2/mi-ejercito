@@ -42,10 +42,11 @@ class WorkGoal extends Goal {
             return true;
         }
         if (hour >= 11000) return false;
-        if (citizen.getJob() == CitizenEntity.Job.BUILDER && kingdom != null && kingdom.town != null
+        if (citizen.getJob() == CitizenEntity.Job.BUILDER && kingdom != null
                 && Town.hasProject(level, kingdom)) {
             building = true;
-            target = kingdom.projectPos.offset(3, 0, 3);
+            Blueprints.Layout layout = Blueprints.get(Building.valueOf(kingdom.project), kingdom.projectRotation);
+            target = kingdom.projectPos.offset(layout.width() / 2, 0, layout.depth() / 2);
             return true;
         }
         target = citizen.workplace();
@@ -74,7 +75,10 @@ class WorkGoal extends Goal {
         if (target == null || !(citizen.level() instanceof ServerLevel level)) return;
         time--;
         double dx = citizen.getX() - target.getX() - 0.5D, dz = citizen.getZ() - target.getZ() - 0.5D;
-        if (dx * dx + dz * dz > (building ? 30.0D : 6.0D)) {
+        double distance = dx * dx + dz * dz;
+        // Si no encuentra camino hasta la obra, al cabo de un rato trabaja desde donde esta
+        boolean farButBuilding = building && time < 1000 && distance < 16384.0D;
+        if (distance > (building ? 100.0D : 6.0D) && !farButBuilding) {
             if (time % 20 == 0) {
                 citizen.getNavigation().moveTo(target.getX() + 0.5D, target.getY(), target.getZ() + 0.5D, 0.9D);
             }
@@ -83,7 +87,7 @@ class WorkGoal extends Goal {
         citizen.getNavigation().stop();
         if (resting) return;
         if (building) {
-            if (time % 8 != 0) return;
+            if (time % 3 != 0) return;
             Realm realm = Realm.get(level.getServer());
             Kingdom kingdom = realm.byId(citizen.getRealmId());
             BlockPos placed = kingdom == null ? null : Town.step(level, kingdom);

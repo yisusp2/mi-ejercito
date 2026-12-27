@@ -149,10 +149,15 @@ Dale su herramienta a un subdito (sin gastarla) o usa "Otro oficio". Cada uno ne
 Se comercia con esmeraldas desde el boton "Comerciar". Las ofertas se reponen cada dia.
 
 ## Construir el pueblo
-Con un reino fundado, usa el **Plano urbano** (papel + tinte azul + tablones) sobre el suelo.
-Los constructores levantan plaza, casas, talleres, taberna y torres de dia, en parcelas llanas y naturales.
-No sustituyen lo que hayas puesto. Usan madera y piedra del almacen y compran lo que falte con el tesoro.
-Agachado, el plano detiene las obras.
+1. Funda el reino con la corona y trae vecinos (hace falta al menos un Constructor).
+2. Usa el **Plano urbano** (papel + tinte azul + tablones): abre el catalogo con una maqueta de cada edificio.
+3. Pulsa "Elegir sitio": veras el holograma donde mires. **R** gira, clic derecho construye, izquierdo sale.
+4. Los constructores trabajan de dia, en orden de encargo (hasta 12 en cola).
+
+Usan madera y piedra del almacen; lo que falte se compra con el tesoro (2 monedas por unidad).
+No sustituyen bloques tuyos; para allanar solo quitan tierra, arena y hojas dentro del edificio.
+"Auto: SI" deja que levanten el pueblo por su cuenta. Cada edificio indica en el catalogo para que sirve.
+Los efectos de cercania (enfermeria, cuartel, torre) necesitan que estes conectado y la zona cargada.
 
 ## Peligros
 Los zombis atacan a civiles y soldados. Los soldados no pasivos atacan a cualquier monstruo que vean,

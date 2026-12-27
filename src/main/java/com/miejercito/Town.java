@@ -2,68 +2,33 @@ package com.miejercito;
 
 import com.miejercito.reino.*;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.world.level.block.BedBlock;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.DoorBlock;
-import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.horse.Horse;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BedPart;
-import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 
 import javax.annotation.Nullable;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
- * El pueblo crece en parcelas de 7x7 alrededor de la plaza. Solo se construye sobre terreno
- * natural y despejado, y nunca se sustituye un bloque puesto por el jugador.
+ * El pueblo: encargos del monarca, obras automaticas y lo que aporta cada edificio.
+ * Nunca se sustituye un bloque puesto por el jugador; solo se allanan tierra, arena y hojas.
  */
 final class Town {
     private Town() {}
 
-    private static final int SPACING = 10, MAX_PLOTS = 120;
-
-    enum Building {
-        WELL("la plaza y el pozo", 0, 16, null),
-        HOUSE("una casa", 24, 8, null),
-        FARM("una granja", 4, 0, CitizenEntity.Job.FARMER),
-        SAWMILL("un aserradero", 8, 4, CitizenEntity.Job.LUMBERJACK),
-        QUARRY("una cantera", 6, 8, CitizenEntity.Job.MINER),
-        FOUNDRY("una fundición", 6, 14, CitizenEntity.Job.SMELTER),
-        FORGE("una armería", 8, 14, CitizenEntity.Job.SMITH),
-        MARKET("un mercado", 14, 4, CitizenEntity.Job.MERCHANT),
-        FISHERY("una lonja", 12, 4, CitizenEntity.Job.FISHER),
-        PASTURE("un redil", 16, 0, CitizenEntity.Job.SHEPHERD),
-        SMOKERY("una carnicería", 8, 8, CitizenEntity.Job.BUTCHER),
-        BAKERY("una panadería", 8, 10, CitizenEntity.Job.BAKER),
-        WORKSHOP("un taller de obras", 10, 4, CitizenEntity.Job.BUILDER),
-        INFIRMARY("una enfermería", 10, 6, CitizenEntity.Job.HEALER),
-        LIBRARY("una biblioteca", 20, 4, CitizenEntity.Job.LIBRARIAN),
-        TAILORY("una sastrería", 12, 4, CitizenEntity.Job.TAILOR),
-        ALCHEMY("un laboratorio", 8, 10, CitizenEntity.Job.ALCHEMIST),
-        LODGE("un refugio de caza", 12, 4, CitizenEntity.Job.HUNTER),
-        TAVERN("una taberna", 30, 10, null),
-        TOWER("una torre de vigía", 6, 40, null);
-
-        final String label;
-        final int wood, stone;
-        @Nullable final CitizenEntity.Job job;
-
-        Building(String label, int wood, int stone, @Nullable CitizenEntity.Job job) {
-            this.label = label;
-            this.wood = wood;
-            this.stone = stone;
-            this.job = job;
-        }
-    }
+    private static final int SPACING = 12, MAX_PLOTS = 120, MAX_QUEUE = 12;
 
     /** Orden en el que se reparten los oficios a los vecinos sin trabajo. */
     private static final CitizenEntity.Job[] PRIORITY = {CitizenEntity.Job.BUILDER, CitizenEntity.Job.LUMBERJACK,
@@ -72,8 +37,6 @@ final class Town {
             CitizenEntity.Job.BUTCHER, CitizenEntity.Job.SHEPHERD, CitizenEntity.Job.TAILOR,
             CitizenEntity.Job.LIBRARIAN, CitizenEntity.Job.HUNTER, CitizenEntity.Job.ALCHEMIST};
 
-    record Piece(BlockPos offset, BlockState state) {}
-
     private static List<CitizenEntity> citizens(ServerLevel level, Kingdom k) {
         return level.getEntitiesOfClass(CitizenEntity.class, new AABB(k.town).inflate(96.0D),
                 c -> k.id.equals(c.getRealmId()));
@@ -81,6 +44,7 @@ final class Town {
 
     /** Devuelve cuantos vecinos adultos hay. */
     static int assignJobs(ServerLevel level, Kingdom k) {
+        if (k.town == null) return 0;
         List<CitizenEntity> all = citizens(level, k);
         int adults = 0;
         for (CitizenEntity citizen : all) {
@@ -101,14 +65,33 @@ final class Town {
         return adults;
     }
 
-    /** Cada dia: oficios para los ociosos y, si hay buen ambiente y sitio, llega un colono. */
+    private static int count(Kingdom k, Building b) { return k.built.getOrDefault(b.name(), 0); }
+
+    static int warehouses(Kingdom k) { return Math.min(3, count(k, Building.WAREHOUSE)); }
+
+    static boolean hasTownHall(Kingdom k) { return count(k, Building.TOWN_HALL) > 0; }
+
+    /** Cada dia: lo que aportan los edificios y, si hay sitio y buen ambiente, un colono nuevo. */
     static void daily(ServerLevel level, ServerPlayer monarch, Kingdom k) {
-        if (k.town == null || level.dimension() != net.minecraft.world.level.Level.OVERWORLD
-                || !level.hasChunkAt(k.town) || monarch.level() != level
+        if (k.town == null) return;
+        int joy = count(k, Building.WELL) + count(k, Building.FOUNTAIN) + 2 * count(k, Building.GARDEN)
+                + 2 * count(k, Building.MANOR) + 3 * count(k, Building.TAVERN) + 3 * count(k, Building.TEMPLE)
+                + 2 * count(k, Building.SCHOOL);
+        k.happiness = Math.min(100, k.happiness + Math.min(15, joy));
+        k.treasury += 8 * count(k, Building.MARKET) + 15 * count(k, Building.BANK);
+        k.add(Kingdom.Good.FOOD, 10 * count(k, Building.MILL));
+        k.add(Kingdom.Good.WEAPONS, count(k, Building.ARTILLERY));
+
+        if (level.dimension() != Level.OVERWORLD || !level.hasChunkAt(k.town) || monarch.level() != level
                 || monarch.blockPosition().distSqr(k.town) > 96 * 96) return;
+        for (Kingdom.Site site : k.sites) {
+            if (!site.type().equals(Building.TRAINING.name())) continue;
+            level.getEntitiesOfClass(SoldierEntity.class, new AABB(site.pos()).inflate(24.0D),
+                    s -> !s.isRaider() && s.isOwnedBy(monarch.getUUID())).forEach(SoldierEntity::addKill);
+        }
         assignJobs(level, k);
         int count = citizens(level, k).size();
-        if (k.happiness < 50 || count >= Math.min(30, 4 + k.houses.size() * 2)) return;
+        if (k.happiness < 50 || count >= Math.min(40, 4 + k.houses.size() * 2)) return;
         CitizenEntity newcomer = MiEjercito.CITIZEN.get().create(level);
         if (newcomer == null) return;
         BlockPos pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, k.town.offset(3, 0, 3));
@@ -119,27 +102,77 @@ final class Town {
         monarch.sendSystemMessage(Component.literal(person.fullName() + " se ha mudado a " + k.name + "."));
     }
 
-    // ---------- Obras ----------
+    /** Cada pocos segundos: enfermerias, cuarteles y torres actuan sobre quien este cerca. */
+    static void pulse(ServerLevel level, Kingdom k) {
+        for (Kingdom.Site site : k.sites) {
+            if (!level.hasChunkAt(site.pos())) continue;
+            AABB area = new AABB(site.pos());
+            if (site.type().equals(Building.INFIRMARY.name())) {
+                level.getEntitiesOfClass(LivingEntity.class, area.inflate(12.0D), e -> e instanceof Identified
+                                && !(e instanceof SoldierEntity s && s.isRaider()) && e.getHealth() < e.getMaxHealth())
+                        .forEach(e -> e.heal(2.0F));
+            } else if (site.type().equals(Building.BARRACKS.name())) {
+                level.getEntitiesOfClass(SoldierEntity.class, area.inflate(20.0D), s -> !s.isRaider())
+                        .forEach(s -> s.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 120, 0, true, false)));
+            } else if (site.type().equals(Building.TOWER.name())) {
+                level.getEntitiesOfClass(Monster.class, area.inflate(32.0D))
+                        .forEach(m -> m.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0, true, false)));
+            }
+        }
+    }
 
-    private static int count(Kingdom k, Building b) { return k.built.getOrDefault(b.name(), 0); }
+    // ---------- Encargos ----------
+
+    /** Devuelve el motivo del rechazo, o null si se ha anotado el encargo. */
+    @Nullable
+    static String order(ServerLevel level, Kingdom k, Building building, BlockPos origin, Rotation rotation) {
+        if (k.queue.size() >= MAX_QUEUE) return "Ya hay " + MAX_QUEUE + " encargos pendientes.";
+        Blueprints.Layout layout = Blueprints.get(building, rotation);
+        if (Blueprints.blocked(level, origin, layout) > layout.pieces().size() / 10) {
+            return "Hay demasiadas cosas en medio: elige un sitio más despejado.";
+        }
+        AABB box = footprint(building, origin, rotation);
+        boolean overlaps = k.sites.stream().anyMatch(s -> box.intersects(footprint(s)))
+                || k.queue.stream().anyMatch(s -> box.intersects(footprint(s)));
+        if (!k.project.isEmpty()) {
+            overlaps |= box.intersects(footprint(Building.valueOf(k.project), k.projectPos, k.projectRotation));
+        }
+        if (overlaps) return "Se solapa con otro edificio.";
+        if (k.town == null) k.town = origin.offset(layout.width() / 2, 0, -1);
+        k.queue.add(new Kingdom.Site(building.name(), origin.immutable(), rotation.ordinal()));
+        return null;
+    }
+
+    private static AABB footprint(Building building, BlockPos origin, Rotation rotation) {
+        Blueprints.Layout layout = Blueprints.get(building, rotation);
+        return new AABB(origin.getX(), origin.getY() - 1, origin.getZ(),
+                origin.getX() + layout.width(), origin.getY() + layout.height(), origin.getZ() + layout.depth());
+    }
+
+    private static AABB footprint(Kingdom.Site site) {
+        return footprint(Building.valueOf(site.type()), site.pos(), Rotation.values()[site.rotation()]);
+    }
+
+    // ---------- Obras automaticas ----------
 
     private static Building next(ServerLevel level, Kingdom k) {
         if (count(k, Building.WELL) == 0) return Building.WELL;
-        if (count(k, Building.HOUSE) < 2) return Building.HOUSE;
+        if (k.houses.size() < 2) return Building.HOUSE;
         List<CitizenEntity> all = citizens(level, k);
         for (CitizenEntity.Job job : PRIORITY) {
             for (Building b : Building.values()) {
-                if (b.job == job && count(k, b) == 0 && all.stream().anyMatch(c -> c.getJob() == job)) return b;
+                if (b.auto && b.job == job && count(k, b) == 0 && all.stream().anyMatch(c -> c.getJob() == job)) {
+                    return b;
+                }
             }
         }
-        if (all.size() > count(k, Building.HOUSE) * 2) return Building.HOUSE;
-        if (count(k, Building.TAVERN) == 0) return Building.TAVERN;
+        if (all.size() > k.houses.size() * 2) return Building.HOUSE;
         if (count(k, Building.TOWER) < 2) return Building.TOWER;
-        return count(k, Building.FARM) < count(k, Building.HOUSE) / 2 ? Building.FARM : Building.HOUSE;
+        return count(k, Building.FARM) < k.houses.size() / 2 ? Building.FARM : Building.HOUSE;
     }
 
     /** Espiral de parcelas: la 0 es el centro. */
-    static int[] plotAt(int index) {
+    private static int[] plotAt(int index) {
         int x = 0, z = 0, dx = 1, dz = 0, leg = 1, walked = 0, turns = 0;
         for (int i = 0; i < index; i++) {
             x += dx;
@@ -155,56 +188,96 @@ final class Town {
         return new int[] {x, z};
     }
 
-    private static boolean natural(BlockState state) {
-        return state.is(BlockTags.DIRT) || state.is(BlockTags.SAND) || state.is(BlockTags.BASE_STONE_OVERWORLD)
-                || state.is(Blocks.GRAVEL);
-    }
-
-    /** Altura del suelo de la parcela, o null si no es llana, natural y despejada. */
+    /** Suelo de una parcela automatica, o null si no es llana, natural y despejada. */
     @Nullable
-    private static BlockPos site(ServerLevel level, BlockPos corner) {
+    private static BlockPos site(ServerLevel level, BlockPos corner, Blueprints.Layout layout) {
         int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int x = 0; x < 7; x++) {
-            for (int z = 0; z < 7; z++) {
+        for (int x = 0; x < layout.width(); x++) {
+            for (int z = 0; z < layout.depth(); z++) {
                 int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, corner.getX() + x, corner.getZ() + z);
-                BlockState ground = level.getBlockState(pos.set(corner.getX() + x, y - 1, corner.getZ() + z));
-                if (!natural(ground)) return null;
+                if (!Blueprints.natural(level.getBlockState(new BlockPos(corner.getX() + x, y - 1, corner.getZ() + z)))) {
+                    return null;
+                }
                 low = Math.min(low, y);
                 high = Math.max(high, y);
             }
         }
         if (high - low > 2) return null;
-        for (BlockPos p : BlockPos.betweenClosed(corner.getX(), high, corner.getZ(),
-                corner.getX() + 6, high + 6, corner.getZ() + 6)) {
+        BlockPos origin = new BlockPos(corner.getX(), high, corner.getZ());
+        for (BlockPos p : BlockPos.betweenClosed(origin, origin.offset(layout.width() - 1, 6, layout.depth() - 1))) {
             BlockState state = level.getBlockState(p);
-            if (!state.getFluidState().isEmpty() || !(state.canBeReplaced() || state.is(BlockTags.LEAVES))) return null;
+            if (!state.getFluidState().isEmpty() || !(state.canBeReplaced() || Blueprints.clearable(state))) return null;
         }
-        return new BlockPos(corner.getX(), high, corner.getZ());
+        return origin;
     }
 
-    /** Hay obra en marcha, o se puede empezar una pagando los materiales. */
-    static boolean hasProject(ServerLevel level, Kingdom k) {
-        if (k.town == null) return false;
-        if (!k.project.isEmpty()) return true;
-        Building building = next(level, k);
+    /** Lo que falta para empezar, pagado con el tesoro; false si no alcanza. */
+    private static boolean pay(Kingdom k, Building building) {
         int missing = Math.max(0, building.wood - k.stock(Kingdom.Good.WOOD))
                 + Math.max(0, building.stone - k.stock(Kingdom.Good.STONE));
-        // Lo que falte se compra fuera con el tesoro
         if (k.treasury < missing * 2) return false;
+        k.treasury -= missing * 2;
+        k.add(Kingdom.Good.WOOD, -building.wood);
+        k.add(Kingdom.Good.STONE, -building.stone);
+        return true;
+    }
+
+    private static void start(ServerLevel level, Kingdom k, Building building, BlockPos origin, Rotation rotation) {
+        k.project = building.name();
+        k.projectPos = origin;
+        k.projectRotation = rotation;
+        k.projectStep = 0;
+        clear(level, building, origin, rotation);
+        tell(level, k, "Comienzan las obras: " + building.label + ".");
+    }
+
+    /** Allana el solar: quita plantas, hojas, tierra y arena que asomen dentro. */
+    private static void clear(ServerLevel level, Building building, BlockPos origin, Rotation rotation) {
+        Blueprints.Layout layout = Blueprints.get(building, rotation);
+        for (BlockPos pos : BlockPos.betweenClosed(origin,
+                origin.offset(layout.width() - 1, layout.height() - 1, layout.depth() - 1))) {
+            BlockState state = level.getBlockState(pos);
+            if (state.isAir() || !state.getFluidState().isEmpty()) continue;
+            if (Blueprints.clearable(state) || state.canBeReplaced()) level.removeBlock(pos, false);
+        }
+    }
+
+    static boolean hasBuilder(ServerLevel level, Kingdom k) {
+        return k.town != null && citizens(level, k).stream()
+                .anyMatch(c -> !c.isBaby() && c.getJob() == CitizenEntity.Job.BUILDER);
+    }
+
+    /** Hay obra en marcha, o se puede empezar una: primero los encargos, luego las automaticas. */
+    static boolean hasProject(ServerLevel level, Kingdom k) {
+        if (!k.project.isEmpty()) return true;
+        if (!k.queue.isEmpty()) {
+            Kingdom.Site order = k.queue.get(0);
+            Building building = Building.valueOf(order.type());
+            if (!level.hasChunkAt(order.pos()) || !pay(k, building)) return false;
+            k.queue.remove(0);
+            start(level, k, building, order.pos(), Rotation.values()[order.rotation()]);
+            Realm.get(level.getServer()).setDirty();
+            return true;
+        }
+        if (!k.auto || k.town == null) return false;
+        Building building = next(level, k);
         for (int tries = 0; tries < 8 && k.plot < MAX_PLOTS; tries++) {
             int[] plot = plotAt(k.plot);
-            BlockPos corner = k.town.offset(plot[0] * SPACING - 3, 0, plot[1] * SPACING - 3);
-            if (!level.hasChunkAt(corner) || !level.hasChunkAt(corner.offset(6, 0, 6))) return false;
+            BlockPos middle = k.town.offset(plot[0] * SPACING, 0, plot[1] * SPACING);
+            Blueprints.Layout layout = Blueprints.get(building, Rotation.NONE);
+            BlockPos corner = Blueprints.originFor(middle, layout);
+            if (!level.hasChunkAt(corner) || !level.hasChunkAt(corner.offset(layout.width(), 0, layout.depth()))) {
+                return false;
+            }
+            BlockPos origin = site(level, corner, layout);
+            AABB box = origin == null ? null : footprint(building, origin, Rotation.NONE);
+            if (box == null || k.sites.stream().anyMatch(s -> box.intersects(footprint(s)))) {
+                k.plot++;
+                continue;
+            }
+            if (!pay(k, building)) return false;
             k.plot++;
-            BlockPos origin = site(level, corner);
-            if (origin == null) continue;
-            k.treasury -= missing * 2;
-            k.add(Kingdom.Good.WOOD, -building.wood);
-            k.add(Kingdom.Good.STONE, -building.stone);
-            k.project = building.name();
-            k.projectPos = origin;
-            k.projectStep = 0;
+            start(level, k, building, origin, Rotation.NONE);
             Realm.get(level.getServer()).setDirty();
             return true;
         }
@@ -217,12 +290,13 @@ final class Town {
     static BlockPos step(ServerLevel level, Kingdom k) {
         if (k.project.isEmpty()) return null;
         Building building = Building.valueOf(k.project);
-        List<Piece> pieces = blueprint(building);
+        List<Blueprints.Piece> pieces = Blueprints.get(building, k.projectRotation).pieces();
         while (k.projectStep < pieces.size()) {
-            Piece piece = pieces.get(k.projectStep++);
+            Blueprints.Piece piece = pieces.get(k.projectStep++);
             BlockPos pos = k.projectPos.offset(piece.offset());
             BlockState there = level.getBlockState(pos);
-            if (!there.canBeReplaced() && !(piece.offset().getY() < 0 && natural(there))) continue;
+            if (!there.canBeReplaced() && !Blueprints.clearable(there)
+                    && !(piece.offset().getY() < 0 && Blueprints.natural(there))) continue;
             place(level, pos, piece.state());
             if (k.projectStep >= pieces.size()) finish(level, k, building);
             return pos;
@@ -232,241 +306,39 @@ final class Town {
     }
 
     private static void place(ServerLevel level, BlockPos pos, BlockState state) {
-        if (state.getBlock() instanceof FenceBlock) {
+        Block block = state.getBlock();
+        if (block instanceof FenceBlock || block instanceof IronBarsBlock || block instanceof WallBlock) {
             level.setBlock(pos, Block.updateFromNeighbourShapes(state, level, pos), 3);
         } else {
-            // Sin avisar a los vecinos: puertas y camas se colocan en dos pasos
+            // Sin avisar a los vecinos: puertas, camas y escaleras se colocan tal cual
             level.setBlock(pos, state, 18);
         }
     }
 
     private static void finish(ServerLevel level, Kingdom k, Building building) {
+        Blueprints.Layout layout = Blueprints.get(building, k.projectRotation);
+        BlockPos middle = k.projectPos.offset(layout.width() / 2, 0, layout.depth() / 2);
         k.built.merge(building.name(), 1, Integer::sum);
-        if (building == Building.HOUSE) k.houses.add(k.projectPos.offset(3, 0, 3));
+        k.sites.add(new Kingdom.Site(building.name(), k.projectPos, k.projectRotation.ordinal()));
+        for (int i = 0; i < building.capacity() / 2; i++) k.houses.add(middle);
         k.project = "";
+        if (building == Building.STABLES) horse(level, k, middle);
+        tell(level, k, "Tus constructores han terminado: " + building.label + ".");
+    }
+
+    private static void horse(ServerLevel level, Kingdom k, BlockPos pos) {
+        Horse horse = EntityType.HORSE.create(level);
+        if (horse == null) return;
+        horse.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, 0.0F, 0.0F);
+        horse.setTamed(true);
+        horse.setOwnerUUID(k.monarch);
+        horse.setPersistenceRequired();
+        horse.equipSaddle(SoundSource.NEUTRAL);
+        level.addFreshEntity(horse);
+    }
+
+    private static void tell(ServerLevel level, Kingdom k, String text) {
         ServerPlayer monarch = level.getServer().getPlayerList().getPlayer(k.monarch);
-        if (monarch != null) {
-            monarch.sendSystemMessage(Component.literal("Tus constructores han terminado " + building.label + "."));
-        }
-    }
-
-    // ---------- Planos ----------
-
-    private static final class Plan {
-        final List<Piece> pieces = new ArrayList<>();
-
-        void put(int x, int y, int z, BlockState state) { pieces.add(new Piece(new BlockPos(x, y, z), state)); }
-
-        void put(int x, int y, int z, Block block) { put(x, y, z, block.defaultBlockState()); }
-
-        void fill(int x1, int y1, int z1, int x2, int y2, int z2, Block block) {
-            for (int y = y1; y <= y2; y++) {
-                for (int x = x1; x <= x2; x++) {
-                    for (int z = z1; z <= z2; z++) put(x, y, z, block);
-                }
-            }
-        }
-
-        /** Suelo, rellenando los desniveles por debajo. */
-        void floor(int x1, int z1, int x2, int z2, Block block) {
-            fill(x1, -3, z1, x2, -2, z2, Blocks.COBBLESTONE);
-            fill(x1, -1, z1, x2, -1, z2, block);
-        }
-
-        /** Casa cerrada con puerta al norte y ventanas. */
-        void cabin(Block wall, Block floor, Block roof) {
-            floor(1, 1, 5, 5, floor);
-            for (int y = 0; y <= 2; y++) {
-                for (int x = 1; x <= 5; x++) {
-                    for (int z = 1; z <= 5; z++) {
-                        if (x != 1 && x != 5 && z != 1 && z != 5) continue;
-                        if (x == 3 && z == 1 && y < 2) continue;
-                        boolean corner = (x == 1 || x == 5) && (z == 1 || z == 5);
-                        boolean window = y == 1 && (x == 3 || z == 3);
-                        put(x, y, z, corner ? Blocks.OAK_LOG : window ? Blocks.GLASS : wall);
-                    }
-                }
-            }
-            BlockState door = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.SOUTH);
-            put(3, 0, 1, door.setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER));
-            put(3, 1, 1, door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
-            fill(1, 3, 1, 5, 3, 5, roof);
-            fill(2, 4, 2, 4, 4, 4, roof);
-        }
-
-        /** Cobertizo abierto para trabajar. */
-        void shed(Block floor, Block roof) {
-            floor(1, 1, 5, 5, floor);
-            for (int x = 1; x <= 5; x += 4) {
-                for (int z = 1; z <= 5; z += 4) fill(x, 0, z, x, 2, z, Blocks.OAK_LOG);
-            }
-            fill(2, 0, 5, 4, 0, 5, Blocks.COBBLESTONE);
-            fill(1, 3, 1, 5, 3, 5, roof);
-        }
-    }
-
-    static List<Piece> blueprint(Building building) {
-        Plan p = new Plan();
-        switch (building) {
-            case WELL -> {
-                p.floor(1, 1, 5, 2, Blocks.COBBLESTONE);
-                p.floor(1, 4, 5, 5, Blocks.COBBLESTONE);
-                p.floor(1, 3, 2, 3, Blocks.COBBLESTONE);
-                p.floor(4, 3, 5, 3, Blocks.COBBLESTONE);
-                p.put(3, -2, 3, Blocks.COBBLESTONE);
-                p.put(3, -1, 3, Blocks.WATER);
-                for (int x = 2; x <= 4; x++) {
-                    for (int z = 2; z <= 4; z++) {
-                        if (x != 3 || z != 3) p.put(x, 0, z, Blocks.STONE_BRICKS);
-                    }
-                }
-                for (int x = 1; x <= 5; x += 4) {
-                    for (int z = 1; z <= 5; z += 4) {
-                        p.put(x, 0, z, Blocks.COBBLESTONE_WALL);
-                        p.put(x, 1, z, Blocks.LANTERN);
-                    }
-                }
-            }
-            case HOUSE -> {
-                p.cabin(Blocks.OAK_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.DARK_OAK_PLANKS);
-                BlockState bed = Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.SOUTH);
-                p.put(2, 0, 3, bed.setValue(BedBlock.PART, BedPart.FOOT));
-                p.put(2, 0, 4, bed.setValue(BedBlock.PART, BedPart.HEAD));
-                p.put(4, 0, 4, Blocks.CHEST);
-                p.put(4, 0, 2, Blocks.LANTERN);
-            }
-            case FARM -> {
-                p.fill(0, -2, 0, 6, -2, 6, Blocks.DIRT);
-                for (int x = 1; x <= 5; x++) {
-                    for (int z = 1; z <= 5; z++) {
-                        if (x == 3 && z == 3) {
-                            p.put(x, -1, z, Blocks.WATER);
-                        } else {
-                            p.put(x, -1, z, Blocks.FARMLAND);
-                            p.put(x, 0, z, Blocks.WHEAT);
-                        }
-                    }
-                }
-                p.put(0, 0, 0, Blocks.COMPOSTER);
-                p.put(6, 0, 6, Blocks.LANTERN);
-            }
-            case SAWMILL -> {
-                p.shed(Blocks.COARSE_DIRT, Blocks.SPRUCE_PLANKS);
-                p.fill(2, 0, 4, 4, 1, 4, Blocks.OAK_LOG);
-                p.put(2, 0, 2, Blocks.CRAFTING_TABLE);
-            }
-            case QUARRY -> {
-                p.shed(Blocks.STONE, Blocks.COBBLESTONE);
-                p.put(3, 0, 4, Blocks.STONECUTTER);
-                p.put(2, 0, 4, Blocks.COBBLESTONE);
-                p.put(4, 0, 4, Blocks.BARREL);
-            }
-            case FOUNDRY -> {
-                p.shed(Blocks.COBBLESTONE, Blocks.STONE_BRICKS);
-                p.put(2, 0, 4, Blocks.BLAST_FURNACE);
-                p.put(4, 0, 4, Blocks.FURNACE);
-            }
-            case FORGE -> {
-                p.shed(Blocks.STONE_BRICKS, Blocks.DARK_OAK_PLANKS);
-                p.put(2, 0, 4, Blocks.ANVIL);
-                p.put(4, 0, 4, Blocks.SMITHING_TABLE);
-                p.put(4, 0, 2, Blocks.GRINDSTONE);
-            }
-            case MARKET -> {
-                p.shed(Blocks.OAK_PLANKS, Blocks.RED_WOOL);
-                p.fill(2, 0, 4, 4, 0, 4, Blocks.BARREL);
-                p.put(2, 1, 4, Blocks.LANTERN);
-            }
-            case FISHERY -> {
-                p.shed(Blocks.OAK_PLANKS, Blocks.BLUE_WOOL);
-                p.put(2, 0, 4, Blocks.BARREL);
-                p.put(4, 0, 4, Blocks.BARREL);
-                p.put(3, 0, 4, Blocks.CAULDRON);
-            }
-            case PASTURE -> {
-                p.floor(0, 0, 6, 6, Blocks.GRASS_BLOCK);
-                for (int i = 0; i <= 6; i++) {
-                    if (i != 3) p.put(i, 0, 0, Blocks.OAK_FENCE);
-                    p.put(i, 0, 6, Blocks.OAK_FENCE);
-                }
-                for (int i = 1; i <= 5; i++) {
-                    p.put(0, 0, i, Blocks.OAK_FENCE);
-                    p.put(6, 0, i, Blocks.OAK_FENCE);
-                }
-                p.put(3, 0, 0, Blocks.OAK_FENCE_GATE);
-                p.put(5, 0, 5, Blocks.HAY_BLOCK);
-                p.put(4, 0, 5, Blocks.HAY_BLOCK);
-            }
-            case SMOKERY -> {
-                p.shed(Blocks.COBBLESTONE, Blocks.DARK_OAK_PLANKS);
-                p.put(3, 0, 4, Blocks.SMOKER);
-                p.put(2, 0, 4, Blocks.BARREL);
-            }
-            case BAKERY -> {
-                p.cabin(Blocks.BRICKS, Blocks.STONE_BRICKS, Blocks.SPRUCE_PLANKS);
-                p.put(2, 0, 4, Blocks.FURNACE);
-                p.put(3, 0, 4, Blocks.CRAFTING_TABLE);
-                p.put(4, 0, 4, Blocks.HAY_BLOCK);
-            }
-            case WORKSHOP -> {
-                p.shed(Blocks.COBBLESTONE, Blocks.OAK_PLANKS);
-                p.put(3, 0, 4, Blocks.CRAFTING_TABLE);
-                p.put(2, 0, 4, Blocks.STONE_BRICKS);
-            }
-            case INFIRMARY -> {
-                p.cabin(Blocks.BIRCH_PLANKS, Blocks.OAK_PLANKS, Blocks.RED_TERRACOTTA);
-                p.put(2, 0, 4, Blocks.CAULDRON);
-                p.put(4, 0, 4, Blocks.CHEST);
-                p.put(4, 0, 2, Blocks.LANTERN);
-            }
-            case LIBRARY -> {
-                p.cabin(Blocks.STONE_BRICKS, Blocks.DARK_OAK_PLANKS, Blocks.DARK_OAK_PLANKS);
-                p.fill(2, 0, 4, 4, 1, 4, Blocks.BOOKSHELF);
-                p.put(3, 0, 3, Blocks.LECTERN);
-                p.put(4, 0, 2, Blocks.LANTERN);
-            }
-            case TAILORY -> {
-                p.cabin(Blocks.OAK_PLANKS, Blocks.BIRCH_PLANKS, Blocks.CYAN_TERRACOTTA);
-                p.put(2, 0, 4, Blocks.LOOM);
-                p.put(3, 0, 4, Blocks.WHITE_WOOL);
-                p.put(4, 0, 4, Blocks.BLUE_WOOL);
-                p.put(4, 0, 2, Blocks.LANTERN);
-            }
-            case ALCHEMY -> {
-                p.cabin(Blocks.COBBLESTONE, Blocks.STONE_BRICKS, Blocks.PURPLE_TERRACOTTA);
-                p.put(2, 0, 4, Blocks.BREWING_STAND);
-                p.put(3, 0, 4, Blocks.CAULDRON);
-                p.put(4, 0, 2, Blocks.LANTERN);
-            }
-            case LODGE -> {
-                p.cabin(Blocks.SPRUCE_PLANKS, Blocks.OAK_PLANKS, Blocks.MOSSY_COBBLESTONE);
-                p.put(2, 0, 4, Blocks.FLETCHING_TABLE);
-                p.put(4, 0, 4, Blocks.TARGET);
-                p.put(4, 0, 2, Blocks.LANTERN);
-            }
-            case TAVERN -> {
-                p.cabin(Blocks.SPRUCE_PLANKS, Blocks.OAK_PLANKS, Blocks.DARK_OAK_PLANKS);
-                p.put(2, 0, 4, Blocks.BARREL);
-                p.put(2, 1, 4, Blocks.BARREL);
-                p.put(4, 0, 3, Blocks.OAK_FENCE);
-                p.put(4, 1, 3, Blocks.OAK_PRESSURE_PLATE);
-                p.put(4, 0, 4, Blocks.LANTERN);
-            }
-            case TOWER -> {
-                p.floor(2, 2, 4, 4, Blocks.STONE_BRICKS);
-                for (int y = 0; y <= 4; y++) {
-                    for (int x = 2; x <= 4; x++) {
-                        for (int z = 2; z <= 4; z++) {
-                            if (x != 3 || z != 3) p.put(x, y, z, Blocks.COBBLESTONE);
-                        }
-                    }
-                }
-                p.fill(1, 5, 1, 5, 5, 5, Blocks.STONE_BRICKS);
-                for (int x = 1; x <= 5; x += 4) {
-                    for (int z = 1; z <= 5; z += 4) p.put(x, 6, z, Blocks.LANTERN);
-                }
-            }
-        }
-        return p.pieces;
+        if (monarch != null) monarch.sendSystemMessage(Component.literal(text));
     }
 }

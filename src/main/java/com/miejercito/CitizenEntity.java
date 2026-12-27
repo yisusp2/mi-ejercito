@@ -339,7 +339,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
                 kingdom.add(Kingdom.Good.WEAPONS, 1);
             }
             default -> {
-                if (job.product != null) kingdom.add(job.product, job.amount);
+                if (job.product != null) kingdom.add(job.product, job.amount + Town.warehouses(kingdom));
             }
         }
         realm.setDirty();

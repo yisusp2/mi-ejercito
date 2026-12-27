@@ -136,6 +136,7 @@ public final class ReinoEvents {
         long today = Census.today(server);
         for (Kingdom k : realm.all()) {
             ServerPlayer monarch = server.getPlayerList().getPlayer(k.monarch);
+            if (monarch != null) Town.pulse(level, k);
             // Sin el monarca conectado el tiempo no corre para su reino
             if (monarch == null || k.lastDay == today) continue;
             k.lastDay = today;
@@ -161,6 +162,7 @@ public final class ReinoEvents {
             if (r.stance == Kingdom.Stance.TRADE) income += 15;
             if (r.stance == Kingdom.Stance.ALLIANCE) income += 25;
         }
+        if (Town.hasTownHall(k)) income += income / 5;
         k.treasury += income - upkeep - army.size();
         if (k.treasury < 0) {
             k.treasury = 0;
