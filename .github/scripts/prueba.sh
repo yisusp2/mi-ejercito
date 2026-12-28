@@ -33,12 +33,34 @@ echo "say GUARDIAS" >&3
 echo "execute if entity @e[type=miejercito:soldado]" >&3
 echo "data get entity @e[type=miejercito:ciudadano,limit=1]" >&3
 sleep 60
+# La capital del primer territorio esta en la celda (1,1): chunks 40 a 63
+antes=$(grep -c 'nearest miejercito:reino is at' servidor.log)
+echo "execute positioned 832 70 832 run locate structure miejercito:reino" >&3
+sleep 30
+linea=$(grep 'nearest miejercito:reino is at' servidor.log | tail -1)
+echo "$linea"
+x=$(echo "$linea" | sed -E 's/.*at \[(-?[0-9]+), [^,]+, (-?[0-9]+)\].*/\1/')
+z=$(echo "$linea" | sed -E 's/.*at \[(-?[0-9]+), [^,]+, (-?[0-9]+)\].*/\2/')
+echo "forceload remove all" >&3
+echo "forceload add $((x-120)) $((z-120)) $((x+120)) $((z+120))" >&3
+sleep 100
+echo "say REY" >&3
+echo 'execute if entity @e[type=miejercito:ciudadano,nbt={NobleTitle:"Rey"}]' >&3
+echo "say REINA" >&3
+echo 'execute if entity @e[type=miejercito:ciudadano,nbt={NobleTitle:"Reina"}]' >&3
+echo "say CACIQUE" >&3
+echo 'execute if entity @e[type=miejercito:ciudadano,nbt={NobleTitle:"Cacique"}]' >&3
+echo 'execute if entity @e[type=miejercito:ciudadano,nbt={NobleTitle:"Cacica"}]' >&3
+echo "say TOTAL" >&3
+echo "execute if entity @e[type=miejercito:ciudadano]" >&3
+echo "execute if entity @e[type=miejercito:soldado]" >&3
+sleep 10
 echo "save-all" >&3
 echo "stop" >&3
 esperar 'BUILD SUCCESSFUL' 300 || fallo "el servidor no se cierra bien"
 
 echo "===== RESULTADO ====="
-grep -E "nearest miejercito|CIUDADANOS|GUARDIAS|Test passed|Test failed|has the following entity data" servidor.log | cut -c1-600
+grep -E "nearest miejercito|CIUDADANOS|GUARDIAS|REY|REINA|CACIQUE|TOTAL|Can.t keep up|Test passed|Test failed|has the following entity data" servidor.log | cut -c1-600
 echo "===== ERRORES ====="
 grep -nE "ERROR|Exception|Parsing error|Couldn't (parse|load)|miejercito.*(WARN|rror)" servidor.log | head -60
 grep -A12 -m5 -E "Exception" servidor.log | head -80
