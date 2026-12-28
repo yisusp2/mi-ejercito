@@ -106,6 +106,9 @@ public class SoldierEntity extends PathfinderMob implements Identified {
 
     private final SimpleContainer backpack = new SimpleContainer(BACKPACK_SIZE);
     @Nullable private UUID ownerId;
+    /** Guardia de un reino del mundo (su duenio es el reino). */
+    private boolean nationGuard;
+    @Nullable private CompoundTag origin;
     private Order order = Order.FREE;
     private CombatMode mode = CombatMode.DEFENSIVE;
     private BlockPos guardPos = BlockPos.ZERO;
@@ -168,6 +171,13 @@ public class SoldierEntity extends PathfinderMob implements Identified {
                 return !isRaider() && mode != CombatMode.PASSIVE && !hasForcedTarget() && super.canUse();
             }
         });
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false,
+                e -> Diplomacy.hostile(this, e)) {
+            @Override
+            public boolean canUse() {
+                return mode != CombatMode.PASSIVE && !hasForcedTarget() && super.canUse();
+            }
+        });
         targetSelector.addGoal(1, new SoldierGoals.DefendOwner(this));
         targetSelector.addGoal(2, new SoldierGoals.AssistOwner(this));
         targetSelector.addGoal(3, new HurtByTargetGoal(this) {
@@ -228,11 +238,26 @@ public class SoldierEntity extends PathfinderMob implements Identified {
         guardPos = target.immutable();
     }
 
+    /** El reino del mundo al que sirve, o null si es de un jugador o un asaltante. */
+    @Nullable
+    UUID nation() { return nationGuard ? ownerId : null; }
+
+    @Nullable
+    UUID owner() { return ownerId; }
+
+    /** Guardia generado con una ciudad: vigila su puesto. */
+    void enlist(CompoundTag data) {
+        origin = data;
+        ownerId = data.getUUID("Nation");
+        nationGuard = true;
+        guard(BlockPos.of(data.getLong("Home")));
+    }
+
     /** Crea la ficha del censo la primera vez y la mantiene al dia. */
     private void updateIdentity() {
         Census census = Census.get(level().getServer());
         Kingdom kingdom = Realm.get(level().getServer()).of(ownerId);
-        realmId = kingdom != null ? kingdom.id : (isRaider() ? ownerId : null);
+        realmId = kingdom != null ? kingdom.id : (isRaider() || nationGuard ? ownerId : null);
         Person person = census.find(personId);
         if (person == null) {
             person = census.newcomer(realmId, Census.today(level().getServer()));
@@ -602,6 +627,10 @@ public class SoldierEntity extends PathfinderMob implements Identified {
         super.aiStep();
         if (level().isClientSide || !isAlive()) return;
 
+        if (origin != null) {
+            personId = Population.register(level().getServer(), origin).id;
+            origin = null;
+        }
         if (forcedTarget != null && !forcedTarget.isAlive()) forcedTarget = null;
         if (personId == null || genes() == 0L || tickCount % 100 == 0) updateIdentity();
         if (order == Order.FREE) {
@@ -835,12 +864,16 @@ public class SoldierEntity extends PathfinderMob implements Identified {
             items.add(entry);
         }
         tag.put("Backpack", items);
+        tag.putBoolean("NationGuard", nationGuard);
+        if (origin != null) tag.put("Origin", origin);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.hasUUID("Owner")) ownerId = tag.getUUID("Owner");
+        nationGuard = tag.getBoolean("NationGuard");
+        if (tag.contains("Origin")) origin = tag.getCompound("Origin");
         entityData.set(SQUAD, tag.getInt("Squad"));
         entityData.set(KILLS, tag.getInt("Kills"));
         entityData.set(LEADER, tag.getBoolean("Leader"));

@@ -43,16 +43,15 @@ class WorkGoal extends Goal {
                 || citizen.getRandom().nextInt(5) != 0 || !(citizen.level() instanceof ServerLevel level)) return false;
         long hour = level.getDayTime() % 24000L;
         Kingdom kingdom = Realm.get(level.getServer()).byId(citizen.getRealmId());
-        if (kingdom == null) return false;
         if (hour >= 11000 && hour < 12500 && citizen.getInventory().isEmpty()) {
-            if (kingdom.town == null) return false;
+            if (kingdom == null || kingdom.town == null) return false;
             mode = Mode.REST;
             target = kingdom.town.offset(citizen.getRandom().nextInt(7) - 3, 0, citizen.getRandom().nextInt(7) - 3);
             return true;
         }
         BlockPos station = citizen.getJobSite();
         if (hour >= 12500 || station == null) return false;
-        if (!citizen.getInventory().isEmpty() && citizen.tickCount >= retryDeposit) {
+        if (kingdom != null && !citizen.getInventory().isEmpty() && citizen.tickCount >= retryDeposit) {
             List<BlockPos> chests = Storage.chestsFor(level, kingdom, station);
             if (chests.isEmpty()) {
                 citizen.warn("No tengo ningún cofre donde guardar lo mío.");
@@ -64,7 +63,7 @@ class WorkGoal extends Goal {
             }
         }
         if (hour >= 11000) return false;
-        if (citizen.getJob() == CitizenEntity.Job.BUILDER && Town.hasProject(level, kingdom)) {
+        if (kingdom != null && citizen.getJob() == CitizenEntity.Job.BUILDER && Town.hasProject(level, kingdom)) {
             mode = Mode.BUILD;
             Blueprints.Layout layout = Blueprints.get(Building.valueOf(kingdom.project), kingdom.projectRotation);
             target = kingdom.projectPos.offset(layout.width() / 2, 0, layout.depth() / 2);

@@ -115,6 +115,8 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
     @Nullable private BlockPos leftSite;
     private final SimpleContainer inventory = new SimpleContainer(18);
     private long warnedAt = -100000L;
+    /** Datos de quien se ha generado con una ciudad y aun no esta en el censo. */
+    @Nullable private CompoundTag origin;
 
     public CitizenEntity(EntityType<? extends CitizenEntity> type, Level level) {
         super(type, level);
@@ -122,6 +124,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
         setCustomNameVisible(true);
         ((GroundPathNavigation) getNavigation()).setCanOpenDoors(true);
         setDropChance(EquipmentSlot.MAINHAND, 0.0F);
+        setDropChance(EquipmentSlot.HEAD, 0.0F);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -196,6 +199,8 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
         entityData.define(TITLE, "");
         entityData.define(FULL_NAME, "");
     }
+
+    void arrive(CompoundTag data) { origin = data; }
 
     public void settle(Person person, UUID kingdom, BlockPos home) {
         personId = person.id;
@@ -328,8 +333,16 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
     public void aiStep() {
         updateSwingTime();
         super.aiStep();
-        if (level().isClientSide || !isAlive() || personId == null) return;
+        if (level().isClientSide || !isAlive()) return;
         MinecraftServer server = level().getServer();
+        if (origin != null) {
+            Person person = Population.register(server, origin);
+            settle(person, person.realm, BlockPos.of(origin.getLong("Home")));
+            // La realeza no se aleja de palacio ni los nobles de su casa
+            restrictTo(getRestrictCenter(), person.title == Title.KING ? 12 : person.title == Title.NONE ? 40 : 18);
+            origin = null;
+        }
+        if (personId == null) return;
         if (tickCount % 100 == 0 || genes() == 0L) {
             Person person = Census.get(server).find(personId);
             if (person != null) {
@@ -337,7 +350,10 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
                 moveIn(server, person);
             }
         }
-        if (!isBaby() && tickCount % (getJob() == Job.NONE ? 100 : 40) == 20) updateJob();
+        // Los nobles no tienen oficio
+        if (!isBaby() && entityData.get(TITLE).isEmpty() && tickCount % (getJob() == Job.NONE ? 200 : 40) == 20) {
+            updateJob();
+        }
     }
 
     /** En un pueblo construido, cada familia ocupa una casa. */
@@ -503,6 +519,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
         if (leaderId != null) tag.putUUID("Leader", leaderId);
         if (jobSite != null) tag.putLong("JobSite", jobSite.asLong());
         tag.put("Inventory", inventory.createTag());
+        if (origin != null) tag.put("Origin", origin);
         if (offers != null) {
             tag.put("Offers", offers.createTag());
             tag.putLong("OffersDay", offersDay);
@@ -523,6 +540,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
         if (tag.hasUUID("Leader")) leaderId = tag.getUUID("Leader");
         if (tag.contains("JobSite")) jobSite = BlockPos.of(tag.getLong("JobSite"));
         inventory.fromTag(tag.getList("Inventory", 10));
+        if (tag.contains("Origin")) origin = tag.getCompound("Origin");
         // Las partidas anteriores llevaban una herramienta en la mano
         setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         if (tag.contains("Offers")) {

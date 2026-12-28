@@ -60,16 +60,19 @@ public final class KingdomCommands {
                     .executes(c -> run(c, (p, k) -> take(p, k, good)))));
         }
         for (Title title : Title.values()) {
-            if (title == Title.NONE) continue;
+            if (title.cost == 0) continue;
             root.then(Commands.literal("nombrar").then(Commands.literal(title.name().toLowerCase())
                     .executes(c -> run(c, (p, k) -> ennoble(p, k, title)))));
         }
         root.then(Commands.literal("diplomacia").executes(c -> run(c, KingdomCommands::diplomacy)));
-        for (Foreign other : Foreign.values()) {
-            for (String action : List.of("regalo", "comercio", "alianza", "guerra", "paz")) {
-                root.then(Commands.literal(action).then(Commands.literal(other.name().toLowerCase())
-                        .executes(c -> run(c, (p, k) -> Diplomacy.act(p, k, other, action)))));
-            }
+        for (String action : List.of("regalo", "comercio", "alianza", "guerra", "paz")) {
+            root.then(Commands.literal(action).then(Commands.argument("reino", IntegerArgumentType.integer(1))
+                    .executes(c -> run(c, (p, k) -> {
+                        List<NationData.Nation> nations = NationData.get(p.getServer()).list();
+                        int index = IntegerArgumentType.getInteger(c, "reino") - 1;
+                        if (index < nations.size()) Diplomacy.act(p, k, nations.get(index), action);
+                        else say(p, "No conoces ese reino");
+                    }))));
         }
         event.getDispatcher().register(root);
     }
@@ -197,16 +200,24 @@ public final class KingdomCommands {
     }
 
     private static void diplomacy(Player player, Kingdom k) {
-        for (Foreign other : Foreign.values()) {
-            Kingdom.Relation relation = k.relations[other.ordinal()];
-            String stance = switch (relation.stance) {
-                case PEACE -> "paz";
-                case TRADE -> "pacto comercial";
-                case ALLIANCE -> "alianza";
-                case WAR -> "GUERRA";
-            };
-            say(player, other.label + " (" + other.ruler + "): " + stance + ", relación " + relation.score);
-            String id = other.name().toLowerCase();
+        List<NationData.Nation> nations = NationData.get(player.getServer()).list();
+        if (nations.isEmpty()) {
+            say(player, "Aún no has descubierto ningún reino. Explora en busca de sus ciudades.");
+        }
+        for (int i = 0; i < nations.size(); i++) {
+            NationData.Nation other = nations.get(i);
+            Kingdom.Relation relation = k.relation(other.id);
+            String people = other.race < 0 ? "mixto" : Race.values()[other.race].label(false);
+            player.sendSystemMessage(Component.literal((i + 1) + ". " + other.name + " (" + people + ")")
+                    .withStyle(ChatFormatting.GOLD));
+            say(player, "Gobierna: " + (other.rulerName.isEmpty() ? "desconocido" : other.rulerName) + ". "
+                    + Diplomacy.stance(relation.stance) + ", relación " + relation.score);
+            for (NationData.City city : other.cities.values()) {
+                say(player, "  " + com.miejercito.mundo.CityPlan.Size.values()[city.size].label + " " + city.name
+                        + " (" + city.center.getX() + ", " + city.center.getZ() + ")"
+                        + (city.lordName.isEmpty() ? "" : " · cacique " + city.lordName));
+            }
+            int id = i + 1;
             MutableComponent row = button("Regalo (50)", "/reino regalo " + id);
             if (relation.stance == Kingdom.Stance.WAR) row.append(button("Paz (200)", "/reino paz " + id));
             else row.append(button("Comercio", "/reino comercio " + id)).append(button("Alianza", "/reino alianza " + id))

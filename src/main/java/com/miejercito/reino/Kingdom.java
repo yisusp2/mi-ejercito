@@ -45,7 +45,10 @@ public class Kingdom {
     public final Map<Good, Integer> stores = new EnumMap<>(Good.class);
     /** Cofres y barriles donde los vecinos guardan las mercancias. */
     public final Set<BlockPos> storage = new LinkedHashSet<>();
-    public final Relation[] relations = {new Relation(), new Relation(), new Relation()};
+    /** Relaciones con los reinos del mundo. */
+    public final Map<UUID, Relation> relations = new HashMap<>();
+
+    public Relation relation(UUID nation) { return relations.computeIfAbsent(nation, id -> new Relation()); }
 
     /** Centro del pueblo que construyen los vecinos; null si no se ha activado. */
     @Nullable public BlockPos town;
@@ -102,10 +105,14 @@ public class Kingdom {
         tag.putLong("LastDay", lastDay);
         stores.forEach((good, amount) -> tag.putInt("Good" + good.name(), amount));
         tag.putLongArray("Storage", storage.stream().mapToLong(BlockPos::asLong).toArray());
-        for (int i = 0; i < relations.length; i++) {
-            tag.putInt("Score" + i, relations[i].score);
-            tag.putString("Stance" + i, relations[i].stance.name());
-        }
+        CompoundTag diplomacy = new CompoundTag();
+        relations.forEach((nation, relation) -> {
+            CompoundTag entry = new CompoundTag();
+            entry.putInt("Score", relation.score);
+            entry.putString("Stance", relation.stance.name());
+            diplomacy.put(nation.toString(), entry);
+        });
+        tag.put("Diplomacy", diplomacy);
         if (town != null) tag.putLong("Town", town.asLong());
         tag.putInt("Plot", plot);
         tag.putBoolean("Auto", auto);
@@ -134,9 +141,11 @@ public class Kingdom {
         k.lastDay = tag.getLong("LastDay");
         for (Good good : Good.values()) k.stores.put(good, tag.getInt("Good" + good.name()));
         for (long pos : tag.getLongArray("Storage")) k.storage.add(BlockPos.of(pos));
-        for (int i = 0; i < k.relations.length; i++) {
-            k.relations[i].score = tag.getInt("Score" + i);
-            k.relations[i].stance = Stance.valueOf(tag.getString("Stance" + i));
+        CompoundTag diplomacy = tag.getCompound("Diplomacy");
+        for (String key : diplomacy.getAllKeys()) {
+            Relation relation = k.relation(UUID.fromString(key));
+            relation.score = diplomacy.getCompound(key).getInt("Score");
+            relation.stance = Stance.valueOf(diplomacy.getCompound(key).getString("Stance"));
         }
         if (tag.contains("Town")) k.town = BlockPos.of(tag.getLong("Town"));
         k.plot = tag.getInt("Plot");

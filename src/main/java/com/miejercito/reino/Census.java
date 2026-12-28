@@ -68,6 +68,14 @@ public class Census extends SavedData {
 
     private int adultAge() { return 18 + random.nextInt(25); }
 
+    /** Un habitante de un reino del mundo; el apellido es opcional. */
+    public Person resident(UUID realm, boolean female, Race race, @Nullable String surname, int age, long today) {
+        Person person = create(Genome.random(random).withSex(female).withRace(race),
+                surname != null ? surname : Stories.surname(surnames(), random), realm, today - age);
+        setDirty();
+        return person;
+    }
+
     /** Un bebe nacido en el mundo. */
     public Person baby(Person mother, Person father, @Nullable UUID realm, long today) {
         Person child = born(mother, father, realm, today);

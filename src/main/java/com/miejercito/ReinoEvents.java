@@ -119,6 +119,7 @@ public final class ReinoEvents {
         if (person == null) return;
         Person heir = census.died(person, Census.today(server),
                 event.getSource().getLocalizedDeathMessage(event.getEntity()).getString());
+        Population.succession(server, person, heir);
         Kingdom kingdom = Realm.get(server).byId(person.realm);
         ServerPlayer monarch = kingdom == null ? null : server.getPlayerList().getPlayer(kingdom.monarch);
         if (monarch != null) {
@@ -159,7 +160,7 @@ public final class ReinoEvents {
         // Sueldo de los soldados cargados: 1 moneda cada uno
         List<SoldierEntity> army = level.getEntitiesOfClass(SoldierEntity.class,
                 monarch.getBoundingBox().inflate(128.0D), s -> !s.isRaider() && s.isOwnedBy(monarch.getUUID()));
-        for (Kingdom.Relation r : k.relations) {
+        for (Kingdom.Relation r : k.relations.values()) {
             if (r.stance == Kingdom.Stance.TRADE) income += 15;
             if (r.stance == Kingdom.Stance.ALLIANCE) income += 25;
         }
@@ -180,11 +181,14 @@ public final class ReinoEvents {
         family(level, k, census, subjects, today);
         Town.daily(level, monarch, k);
 
-        for (Foreign other : Foreign.values()) {
-            Kingdom.Relation r = k.relations[other.ordinal()];
+        NationData nations = NationData.get(server);
+        for (Map.Entry<UUID, Kingdom.Relation> entry : k.relations.entrySet()) {
+            Kingdom.Relation r = entry.getValue();
+            NationData.Nation other = nations.byId(entry.getKey());
+            if (other == null) continue;
             if (r.stance == Kingdom.Stance.WAR) {
-                if (Diplomacy.raid(level, k, other, 3 + level.random.nextInt(3))) {
-                    say(monarch, "¡Tropas de " + other.label + " atacan tu capital!");
+                if (Diplomacy.raid(level, k, other.id, 3 + level.random.nextInt(3))) {
+                    say(monarch, "¡Tropas de " + other.name + " atacan tu capital!");
                 }
             } else {
                 r.score = Math.max(-100, Math.min(100, r.score + level.random.nextInt(7) - 3));

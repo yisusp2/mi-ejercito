@@ -84,6 +84,19 @@ public final class Conversations {
             actions.addAll(List.of(TalkAction.FOLLOW, TalkAction.STAY, TalkAction.GUARD, TalkAction.REST,
                     TalkAction.INVENTORY, TalkAction.CHEER, TalkAction.REPORT));
         }
+        NationData nations = NationData.get(player.server);
+        boolean ruler = nations.ruledBy(person.id) != null;
+        NationData.Nation nation = ruler ? nations.ruledBy(person.id) : nations.lordedBy(person.id);
+        if (nation != null) {
+            actions.addAll(List.of(TalkAction.NATION, TalkAction.PRESENT, TalkAction.PACT));
+            // Las alianzas y las guerras solo las decide la casa real
+            if (ruler) {
+                Kingdom k = Realm.get(player.server).of(player.getUUID());
+                boolean war = k != null && k.relation(nation.id).stance == Kingdom.Stance.WAR;
+                if (war) actions.add(TalkAction.PEACE);
+                else actions.addAll(List.of(TalkAction.ALLY, TalkAction.WAR));
+            }
+        }
         long age = person.age(Census.today(player.server));
         Net.send(player, new Net.Open(npc.getId(), person.fullName(),
                 race(person) + " · " + job(npc) + ", " + age + " años · " + Persona.of(person).trait().label,
@@ -175,10 +188,25 @@ public final class Conversations {
             case GIFT -> gift(player, person, npc, persona);
             case TRADE -> {
                 if (npc instanceof CitizenEntity trader && trader.canTrade()) {
-                    SESSIONS.remove(player.getUUID());
-                    trader.trade(player, affinity(player, person));
+                    Kingdom k = Realm.get(player.server).of(player.getUUID());
+                    Kingdom.Relation r = k == null || trader.getRealmId() == null ? null
+                            : k.relations.get(trader.getRealmId());
+                    if (r != null && r.stance == Kingdom.Stance.WAR) {
+                        speak(player, npc, person, "No comercio con el enemigo.");
+                    } else {
+                        SESSIONS.remove(player.getUUID());
+                        // Con pacto o alianza se consiguen precios de amigo
+                        boolean pact = r != null && r.stance != Kingdom.Stance.PEACE;
+                        trader.trade(player, pact ? Math.max(40, affinity(player, person)) : affinity(player, person));
+                    }
                 }
             }
+            case NATION -> diplomacy(player, npc, person, null);
+            case PRESENT -> diplomacy(player, npc, person, "regalo");
+            case PACT -> diplomacy(player, npc, person, "comercio");
+            case ALLY -> diplomacy(player, npc, person, "alianza");
+            case WAR -> diplomacy(player, npc, person, "guerra");
+            case PEACE -> diplomacy(player, npc, person, "paz");
             case FOLLOW -> {
                 if (soldier != null) soldier.follow();
                 else if (citizen != null) citizen.follow(player);
@@ -241,6 +269,29 @@ public final class Conversations {
     private static void ask(ServerPlayer player, Session session, Person person, String question) {
         Net.send(player, new Net.Line(session.npc.getId(), "Tú", question, affinity(player, person)));
         answer(player, session, person, question);
+    }
+
+    /** Trato con el rey, la reina o un cacique de un reino del mundo. */
+    private static void diplomacy(ServerPlayer player, Mob npc, Person person, String action) {
+        NationData nations = NationData.get(player.server);
+        NationData.Nation ruled = nations.ruledBy(person.id);
+        NationData.Nation nation = ruled != null ? ruled : nations.lordedBy(person.id);
+        if (nation == null) return;
+        if (action == null) {
+            speak(player, npc, person, "Esto es " + nation.name + ", bajo la casa " + nation.house + ". Gobierna "
+                    + (nation.rulerName.isEmpty() ? "la corona" : nation.rulerName) + " y conocerás "
+                    + nation.cities.size() + " de nuestras ciudades.");
+            return;
+        }
+        if (ruled == null && (action.equals("alianza") || action.equals("guerra") || action.equals("paz"))) return;
+        Kingdom k = Realm.get(player.server).of(player.getUUID());
+        if (k == null) {
+            note(player, npc, person, "(Funda tu reino con la corona para tratar con otros)");
+            return;
+        }
+        Diplomacy.act(player, k, nation, action);
+        Kingdom.Relation r = k.relation(nation.id);
+        speak(player, npc, person, "Entre nosotros: " + Diplomacy.stance(r.stance) + ", relación " + r.score + ".");
     }
 
     /** Se regala una unidad de lo que se lleve en la mano secundaria. */

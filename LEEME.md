@@ -96,8 +96,22 @@ Mira de cerca a un soldado o ciudadano y pulsa Caballero (100), Baron (250), Con
 Los nobles aumentan los impuestos. Al morir, el titulo pasa a su hijo mayor, hermano o conyuge.
 
 ### Diplomacia
-Hay tres reinos vecinos. Regalos para mejorar la relacion, comercio (desde 20), alianza (desde 60),
-guerra (envian tropas cada dia a tu capital) o paz (200 monedas).
+Ver "Reinos del mundo".
+
+## Reinos del mundo
+El mundo genera ciudades amuralladas, villas y aldeas. Cada territorio (unos 2500 x 2500 bloques) es un reino,
+de una sola raza o mixto, con su casa real. La **capital** tiene el palacio con el rey, la reina y los principes;
+cada ciudad tiene un **cacique** que la manda, ademas de nobles, guardias y vecinos con sus oficios.
+
+- Solo aparecen en **zonas del mundo sin explorar** (crea un mundo nuevo o aléjate).
+- Con trucos activados: `/locate structure miejercito:reino`.
+- Un reino aparece en `/reino diplomacia` cuando te acercas a una de sus ciudades.
+- Habla (agachado + clic) con el **rey o la reina**: obsequio, pacto comercial, alianza, guerra o paz.
+  El cacique admite obsequios y pactos comerciales.
+- Obsequios (50 monedas) suben la relacion. Comercio desde 20: +15 al dia y mejores precios. Alianza desde 60:
+  +25 al dia y sus soldados te refuerzan cuando entras en guerra con otro.
+- En guerra sus soldados te atacan, envian tropas cada dia a tu capital y no comercian contigo. La paz cuesta 200.
+- Atacar a su gente empeora la relacion y puede declarar la guerra.
 
 ## Vida propia (2.1)
 Los soldados empiezan **libres**: pasean cerca de su casa, charlan y vuelven de noche.

@@ -69,6 +69,7 @@ public class MiEjercito {
         ENTITIES.register(bus);
         MENUS.register(bus);
         ModContent.register(bus);
+        ModWorld.register(bus);
         Net.register();
         bus.addListener(this::attributes);
     }
