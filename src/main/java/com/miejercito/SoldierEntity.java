@@ -665,6 +665,13 @@ public class SoldierEntity extends PathfinderMob implements Identified {
         updateSwingTime();
         super.aiStep();
         if (level().isClientSide || !isAlive()) return;
+        if (getTags().contains("pergamino") && tickCount % 100 == 1) {
+            com.mojang.logging.LogUtils.getLogger().info("PRUEBA estado: tick {}, pos {}, vida {}, objetivo {}, metas {}, hostiles {}",
+                    tickCount, blockPosition().toShortString(), getHealth(), getTarget(),
+                    goalSelector.getRunningGoals().map(g -> g.getGoal().getClass().getName()).toList(),
+                    level().getEntitiesOfClass(Mob.class, getBoundingBox().inflate(20.0D), e -> e instanceof Enemy)
+                            .stream().map(e -> e.getType().toShortString() + " " + e.blockPosition().toShortString()).toList());
+        }
 
         if (origin != null) {
             personId = Population.register(level().getServer(), origin).id;
