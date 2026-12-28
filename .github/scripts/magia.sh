@@ -51,6 +51,7 @@ esperar 'PRUEBA MAGIA' 300 || fallo "la prueba de magia no termina"
 # Deja que proyectiles, invocaciones y objetos hagan sus ticks
 sleep 120
 echo "execute if entity @e[type=miejercito:soldado]" >&3
+echo 'data get entity @e[type=miejercito:soldado,tag=pergamino,limit=1] HandItems' >&3
 sleep 10
 echo "stop" >&3
 for _ in $(seq 120); do kill -0 $pid 2>/dev/null || break; sleep 1; done
@@ -58,7 +59,7 @@ ls crash-reports 2>/dev/null && fallo "hubo un crasheo"
 grep -q 'Stopping the server' servidor.log || fallo "el servidor no llego a cerrarse"
 
 echo "===== RESULTADO ====="
-grep -E "PRUEBA|Test passed|Test failed" servidor.log | sed -E 's/^.*\]: //' | cut -c1-200
+grep -E "PRUEBA|Test passed|Test failed|entity data|No entity was found" servidor.log | sed -E 's/^.*\]: //' | cut -c1-200
 echo "===== AVISOS DE MAGIA ====="
 grep -A8 -m6 "Error al usar Iron\|No se pudo leer Curios" servidor.log | head -80
 echo "===== ERRORES ====="

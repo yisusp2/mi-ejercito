@@ -33,7 +33,7 @@ public final class CuriosCompat {
                 result.put(id, (IItemHandlerModifiable) Reflect.call(
                         API + "type.inventory.ICurioStacksHandler", handler, "getStacks"));
             }
-        } catch (ReflectiveOperationException e) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
             com.mojang.logging.LogUtils.getLogger().warn("No se pudo leer Curios", e);
         }
         return result;

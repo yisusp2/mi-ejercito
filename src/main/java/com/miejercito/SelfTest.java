@@ -70,6 +70,20 @@ final class SelfTest {
             }
         }
 
+        // Un mago con un pergamino lo tiene que leer y gastar el solo, con su propia IA
+        SpellCompat.all().stream().filter(s -> s.id().equals("magic_missile") || s.id().equals("firebolt"))
+                .findFirst().ifPresent(spell -> {
+                    SoldierEntity reader = soldier(level, at.getX() - 32, at.getZ() - 32);
+                    while (reader.getSquad() != Squad.MAGES) reader.cycleSquad();
+                    reader.addTag("pergamino");
+                    reader.setItemSlot(EquipmentSlot.MAINHAND, SpellCompat.scroll(spell));
+                    var target = net.minecraft.world.entity.EntityType.HUSK.create(level);
+                    target.moveTo(reader.getX(), reader.getY(), reader.getZ() + 8, 180, 0);
+                    target.setNoAi(true);
+                    level.addFreshEntity(target);
+                    LOG.info("PRUEBA pergamino: hechizos leidos {}", reader.knownSpells().size());
+                });
+
         int items = 0, i = 0;
         for (Item item : ForgeRegistries.ITEMS) {
             var key = ForgeRegistries.ITEMS.getKey(item);

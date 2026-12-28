@@ -34,17 +34,31 @@ public final class SpellCompat {
             String container = API + "spells.ISpellContainer";
             if (!(Boolean) Reflect.call(container, null, "isSpellContainer", stack)) return result;
             Object spells = Reflect.call(container, null, "get", stack);
+            if (spells == null) return result;
             for (Object data : (List<?>) Reflect.call(container, spells, "getActiveSpells")) {
-                Object spell = Reflect.call(API + "spells.SpellData", data, "getSpell");
-                int level = (Integer) Reflect.call(API + "spells.SpellData", data, "getLevel");
+                // Segun la version es un SpellData o un SpellSlot: los dos tienen estos metodos
+                Object spell = Reflect.call(data.getClass().getName(), data, "getSpell");
+                int level = (Integer) Reflect.call(data.getClass().getName(), data, "getLevel");
                 String id = (String) Reflect.call(API + "spells.AbstractSpell", spell, "getSpellId");
                 int cooldown = (Integer) Reflect.call(API + "spells.AbstractSpell", spell, "getSpellCooldown");
                 result.add(new Spell(spell, id.substring(id.indexOf(':') + 1), level, cooldown, stack));
             }
-        } catch (ReflectiveOperationException e) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
             warn(e);
         }
         return result;
+    }
+
+    /** Un pergamino con ese hechizo (para la prueba de compatibilidad). */
+    public static ItemStack scroll(Spell spell) {
+        var item = ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation("irons_spellbooks", "scroll"));
+        ItemStack stack = new ItemStack(item);
+        try {
+            Reflect.call(API + "spells.ISpellContainer", null, "createScrollContainer", spell.handle(), 1, stack);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            warn(e);
+        }
+        return stack;
     }
 
     /** Todos los hechizos activados, a nivel 1 (para la prueba de compatibilidad). */
@@ -56,7 +70,7 @@ public final class SpellCompat {
                 String id = (String) Reflect.call(API + "spells.AbstractSpell", spell, "getSpellId");
                 result.add(new Spell(spell, id.substring(id.indexOf(':') + 1), 1, 20, ItemStack.EMPTY));
             }
-        } catch (ReflectiveOperationException e) {
+        } catch (ReflectiveOperationException | RuntimeException e) {
             warn(e);
         }
         return result;
@@ -83,6 +97,10 @@ public final class SpellCompat {
                 String data = API + "magic.MagicData";
                 Level level = caster.level();
                 Object magic = Reflect.call(data, null, "getPlayerMagicData", caster);
+                // Desde la 3.x los datos de una criatura llegan sin su parte sincronizada: hay que ponerla
+                String synced = "io.redspace.ironsspellbooks.capabilities.magic.SyncedSpellData";
+                Reflect.call(data, magic, "setSyncedData",
+                        Class.forName(synced).getConstructor(LivingEntity.class).newInstance(caster));
                 if (!(Boolean) Reflect.call(type, spell.handle(), "checkPreCastConditions",
                         level, spell.level(), caster, magic)) return null;
                 Object castType = Reflect.call(type, spell.handle(), "getCastType");
@@ -136,7 +154,12 @@ public final class SpellCompat {
         }
     }
 
+    private static final java.util.Set<String> WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Cada fallo distinto se anota una sola vez: el juego nunca se detiene por la magia. */
     private static void warn(Exception e) {
+        Throwable cause = e.getCause() == null ? e : e.getCause();
+        if (!WARNED.add(cause.toString())) return;
         com.mojang.logging.LogUtils.getLogger().warn("Error al usar Iron's Spells", e);
     }
 }
