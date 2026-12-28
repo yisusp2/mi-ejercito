@@ -15,6 +15,10 @@ minecraft {
             workingDirectory project.file('run')
             mods { miejercito { source sourceSets.main } }
         }
+        server {
+            workingDirectory project.file('run')
+            mods { miejercito { source sourceSets.main } }
+        }
     }
 }
 
@@ -24,6 +28,9 @@ dependencies {
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 jar.finalizedBy 'reobfJar'
+
+// La prueba del servidor escribe comandos por la entrada estandar
+tasks.matching { it.name == 'runServer' }.configureEach { standardInput = System.in }
 
 // La licencia y los creditos viajan dentro del jar
 jar { from('LICENSE'); from('CREDITOS.md') }

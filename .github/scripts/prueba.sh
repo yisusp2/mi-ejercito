@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Arranca un servidor, genera una ciudad y comprueba que no haya errores.
+set -u
+mkdir -p run
+echo "eula=true" > run/eula.txt
+printf 'level-seed=12345\nonline-mode=false\nmax-tick-time=-1\nspawn-protection=0\n' > run/server.properties
+mkfifo entrada
+sh gradlew runServer --no-daemon --args="nogui" < entrada > servidor.log 2>&1 &
+exec 3> entrada
+
+esperar() { # texto segundos
+  for _ in $(seq "$2"); do
+    grep -q "$1" servidor.log && return 0
+    grep -qE "BUILD FAILED|This crash report has been saved" servidor.log && return 1
+    sleep 1
+  done
+  return 1
+}
+fallo() { echo "FALLO: $1"; tail -150 servidor.log; exit 1; }
+
+esperar 'Done (' 600 || fallo "el servidor no arranca"
+echo "locate structure miejercito:reino" >&3
+esperar 'nearest miejercito:reino is at' 300 || fallo "no se encuentra ninguna ciudad"
+linea=$(grep 'nearest miejercito:reino is at' servidor.log | head -1)
+echo "$linea"
+x=$(echo "$linea" | sed -E 's/.*at \[(-?[0-9]+), [^,]+, (-?[0-9]+)\].*/\1/')
+z=$(echo "$linea" | sed -E 's/.*at \[(-?[0-9]+), [^,]+, (-?[0-9]+)\].*/\2/')
+echo "forceload add $((x-112)) $((z-112)) $((x+112)) $((z+112))" >&3
+sleep 90
+echo "say CIUDADANOS" >&3
+echo "execute if entity @e[type=miejercito:ciudadano]" >&3
+echo "say GUARDIAS" >&3
+echo "execute if entity @e[type=miejercito:soldado]" >&3
+echo "data get entity @e[type=miejercito:ciudadano,limit=1]" >&3
+sleep 60
+echo "save-all" >&3
+echo "stop" >&3
+esperar 'BUILD SUCCESSFUL' 300 || fallo "el servidor no se cierra bien"
+
+echo "===== RESULTADO ====="
+grep -E "nearest miejercito|CIUDADANOS|GUARDIAS|Test passed|Test failed|has the following entity data" servidor.log | cut -c1-600
+echo "===== ERRORES ====="
+grep -nE "ERROR|Exception|Parsing error|Couldn't (parse|load)|miejercito.*(WARN|rror)" servidor.log | head -60
+grep -A12 -m5 -E "Exception" servidor.log | head -80
