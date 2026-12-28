@@ -1,8 +1,6 @@
 package com.miejercito;
 
-import com.miejercito.client.ClientPlanning;
 import com.miejercito.client.ClientTalk;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,30 +33,7 @@ public final class Net {
 
     public record Close(int entity) {}
 
-    public record Catalog(boolean auto, int treasury, int wood, int stone, String project, String queue) {}
-
-    public record Order(int building, BlockPos origin, int rotation) {}
-
-    public record Plan(int command) {}
-
     static void register() {
-        CHANNEL.registerMessage(6, Catalog.class, (m, b) -> {
-            b.writeBoolean(m.auto());
-            b.writeInt(m.treasury());
-            b.writeInt(m.wood());
-            b.writeInt(m.stone());
-            b.writeUtf(m.project());
-            b.writeUtf(m.queue());
-        }, b -> new Catalog(b.readBoolean(), b.readInt(), b.readInt(), b.readInt(), b.readUtf(), b.readUtf()),
-                (m, c) -> client(c, () -> ClientPlanning.open(m)));
-        CHANNEL.registerMessage(7, Order.class, (m, b) -> {
-            b.writeVarInt(m.building());
-            b.writeBlockPos(m.origin());
-            b.writeVarInt(m.rotation());
-        }, b -> new Order(b.readVarInt(), b.readBlockPos(), b.readVarInt()),
-                (m, c) -> server(c, p -> Planning.order(p, m.building(), m.origin(), m.rotation())));
-        CHANNEL.registerMessage(8, Plan.class, (m, b) -> b.writeVarInt(m.command()), b -> new Plan(b.readVarInt()),
-                (m, c) -> server(c, p -> Planning.command(p, m.command())));
         CHANNEL.registerMessage(0, Open.class, (m, b) -> {
             b.writeVarInt(m.entity());
             b.writeUtf(m.name());

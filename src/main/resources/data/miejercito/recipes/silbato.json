@@ -3,10 +3,13 @@
   "category": "misc",
   "ingredients": [
     {
-      "item": "miejercito:lingote_reino"
+      "item": "minecraft:gold_ingot"
     },
     {
-      "item": "miejercito:moneda"
+      "item": "minecraft:iron_ingot"
+    },
+    {
+      "item": "minecraft:emerald"
     }
   ],
   "result": {

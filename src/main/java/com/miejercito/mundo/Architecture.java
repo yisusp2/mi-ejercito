@@ -6,9 +6,14 @@ import java.util.Random;
 public final class Architecture {
     private Architecture() {}
 
-    public static final String[] JOBS = {"campesino", "lenador", "minero", "fundidor", "armero", "mercader", "pescador",
-            "pastor", "carnicero", "panadero", "constructor", "curandero", "bibliotecario", "sastre", "alquimista",
-            "cazador"};
+    /** Cada taller: el oficio de quien lo lleva y su bloque de trabajo vanilla. */
+    public static final String[][] JOBS = {
+            {"FARMER", "composter"}, {"FISHER", "barrel[facing=up]"}, {"SHEPHERD", "loom[facing=north]"},
+            {"FLETCHER", "fletching_table"}, {"LIBRARIAN", "lectern[facing=north]"},
+            {"CARTOGRAPHER", "cartography_table"}, {"CLERIC", "brewing_stand"},
+            {"ARMORER", "blast_furnace[facing=north]"}, {"WEAPONSMITH", "grindstone[face=floor,facing=north]"},
+            {"TOOLSMITH", "smithing_table"}, {"BUTCHER", "smoker[facing=north]"}, {"LEATHERWORKER", "cauldron"},
+            {"MASON", "stonecutter[facing=north]"}};
 
     /** Ancho y fondo de cada tipo. */
     public static int[] size(String type, long seed) {
@@ -21,7 +26,10 @@ public final class Architecture {
             case "barracks" -> new int[] {19, 13};
             case "manor" -> new int[] {29, 27};
             case "mansion" -> new int[] {41, 35};
-            case "palace" -> new int[] {69, 59};
+            case "palace" -> new int[] {Castle.WIDTH, Castle.DEPTH};
+            case "bench", "cart" -> new int[] {5, 3};
+            case "statue", "flowerbed" -> new int[] {5, 5};
+            case "crates" -> new int[] {3, 2};
             case "stall" -> new int[] {7, 7};
             case "well" -> new int[] {9, 9};
             case "fountain" -> new int[] {13, 13};
@@ -34,7 +42,7 @@ public final class Architecture {
     public static Canvas build(String type, long seed, Palette palette) {
         int[] size = size(type, seed);
         Canvas c = new Canvas(size[0], size[1], palette, new Random(seed));
-        if (type.startsWith("shop_")) return build(type.substring(5), seed, palette, "shop");
+        if (type.startsWith("shop_")) return shop(Integer.parseInt(type.substring(5)), seed, palette);
         switch (type) {
             case "house" -> house(c);
             case "tavern" -> tavern(c);
@@ -42,7 +50,12 @@ public final class Architecture {
             case "barracks" -> barracks(c);
             case "manor" -> manor(c);
             case "mansion" -> mansion(c);
-            case "palace" -> palace(c);
+            case "palace" -> Castle.build(c);
+            case "bench" -> Decor.bench(c);
+            case "cart" -> Decor.cart(c);
+            case "statue" -> Decor.statue(c);
+            case "flowerbed" -> Decor.flowerbed(c);
+            case "crates" -> Decor.crates(c);
             case "stall" -> stall(c);
             case "well" -> well(c);
             case "fountain" -> fountain(c);
@@ -55,17 +68,17 @@ public final class Architecture {
         return c;
     }
 
-    private static Canvas build(String job, long seed, Palette palette, String base) {
-        int[] size = size(base, seed);
+    private static Canvas shop(int job, long seed, Palette palette) {
+        int[] size = size("shop", seed);
         Canvas c = new Canvas(size[0], size[1], palette, new Random(seed));
-        shop(c, job);
+        shop(c, JOBS[job][0], JOBS[job][1]);
         c.settle();
         return c;
     }
 
     // ---------- Habitaciones ----------
 
-    private static void bedroom(Canvas c, int x1, int z1, int x2, int z2, int y, String loot) {
+    static void bedroom(Canvas c, int x1, int z1, int x2, int z2, int y, String loot) {
         for (int x = x1; x <= x2; x += 3) {
             c.bed(x, y, z2 - 1);
             if (x + 1 <= x2) c.set(x + 1, y, z2, "bookshelf");
@@ -77,7 +90,7 @@ public final class Architecture {
         }
     }
 
-    private static void dining(Canvas c, int x1, int z1, int x2, int z2, int y) {
+    static void dining(Canvas c, int x1, int z1, int x2, int z2, int y) {
         int mz = (z1 + z2) / 2;
         for (int x = x1 + 2; x <= x2 - 2; x++) {
             c.table(x, y, mz);
@@ -87,7 +100,7 @@ public final class Architecture {
         }
     }
 
-    private static void library(Canvas c, int x1, int z1, int x2, int z2, int y) {
+    static void library(Canvas c, int x1, int z1, int x2, int z2, int y) {
         for (int x = x1; x <= x2; x++) c.fill(x, y, z2, x, y + 2, z2, "bookshelf");
         for (int z = z1 + 2; z <= z2 - 2; z += 3) {
             c.fill(x1, y, z, x1, y + 2, z, "bookshelf");
@@ -97,7 +110,7 @@ public final class Architecture {
         c.table((x1 + x2) / 2 + 2, y, (z1 + z2) / 2);
     }
 
-    private static void storeroom(Canvas c, int x1, int z1, int x2, int z2, int y, String loot) {
+    static void storeroom(Canvas c, int x1, int z1, int x2, int z2, int y, String loot) {
         for (int x = x1; x <= x2; x += 2) {
             c.set(x, y, z2, "barrel[facing=up]");
             if (c.random.nextBoolean()) c.set(x, y + 1, z2, "barrel[facing=up]");
@@ -120,7 +133,7 @@ public final class Architecture {
      * Cuerpo de un gran edificio: varios pisos con ventanales, habitaciones separadas,
      * lamparas de arana y tejado. Los muros exteriores van de (x1,z1) a (x2,z2).
      */
-    private static void wing(Canvas c, int x1, int z1, int x2, int z2, int floors, int h, String wall, String loot) {
+    static void wing(Canvas c, int x1, int z1, int x2, int z2, int floors, int h, String wall, String loot) {
         for (int f = 0; f < floors; f++) {
             int y = f * h;
             c.fill(x1, y, z1, x2, y, z2, c.p.planks());
@@ -201,6 +214,8 @@ public final class Architecture {
         else c.hip(x1, z1, x2, z2, top);
         c.door(mx, 1, z1, "south", "left");
         c.set(mx, 1, z1 + 1, "air");
+        for (int f = 0; f < floors; f++) Decor.facade(c, x1, z1, x2, z2, f * h + 2);
+        c.set(mx - 1, 3, z1 - 1, "wall_torch[facing=north]");
         // Flores y farol en la fachada
         c.set(mx - 2, 0, 0, "grass_block");
         c.set(mx - 2, 1, 0, c.random.nextBoolean() ? "poppy" : "dandelion");
@@ -224,7 +239,7 @@ public final class Architecture {
         if (c.random.nextInt(5) < 3) c.spawn(mx, 1, (z1 + z2) / 2, "citizen");
     }
 
-    private static void shop(Canvas c, String job) {
+    private static void shop(Canvas c, String job, String station) {
         int x1 = 1, z1 = 3, x2 = c.width - 2, z2 = c.depth - 2, mx = c.width / 2;
         String wall = c.random.nextBoolean() ? c.p.wall() : c.p.wall2();
         c.fill(x1, 0, 0, x2, 0, z2, c.p.planks());
@@ -241,16 +256,17 @@ public final class Architecture {
         }
         c.fill(x1, 1, 1, x1, 3, 1, c.p.fence());
         c.fill(x2, 1, 1, x2, 3, 1, c.p.fence());
-        c.set(x1 + 1, 1, 1, "barrel[facing=up]");
-        c.set(x2 - 1, 1, 1, "barrel[facing=up]");
+        c.set(x1 + 1, 1, 1, "hay_block");
+        c.set(x2 - 1, 1, 1, "hay_block[axis=x]");
         // Mesa del oficio, cofre y ajuar
-        c.set(mx, 1, z2 - 1, "miejercito:mesa_" + job);
+        c.set(mx, 1, z2 - 1, station);
         c.chest(mx + 1, 1, z2 - 1, "north", "taller");
         c.table(x1 + 1, 1, z2 - 1);
         c.set(x1 + 1, 2, z2 - 1, "flower_pot");
         c.fill(x2 - 1, 1, z2 - 1, x2 - 1, 2, z2 - 1, "bookshelf");
         c.lantern(mx, 4, (z1 + z2) / 2);
-        c.spawn(mx, 1, z1 + 2, "citizen");
+        c.spawn(mx, 1, z1 + 2, "work:" + job);
+        Decor.facade(c, x1, z1, x2, z2, 2);
     }
 
     private static void tavern(Canvas c) {
@@ -261,6 +277,8 @@ public final class Architecture {
         c.walls(x1, z1, x2, z2, 6, 4, c.p.wall(), false, 2);
         c.fill(x1, 10, z1, x2, 10, z2, c.p.planks());
         c.gable(x1, z1, x2, z2, 10, true, c.p.wall());
+        Decor.facade(c, x1, z1, x2, z2, 2);
+        Decor.facade(c, x1, z1, x2, z2, 7);
         c.door(mx - 1, 1, z1, "south", "left");
         c.door(mx, 1, z1, "south", "right");
         // Barra y toneles
@@ -460,7 +478,7 @@ public final class Architecture {
         c.spawn(mx + 2, 1, 3, "guard");
     }
 
-    private static void throneRoom(Canvas c, int x1, int z1, int x2, int z2, int h) {
+    static void throneRoom(Canvas c, int x1, int z1, int x2, int z2, int h) {
         int mx = c.width / 2;
         c.fill(mx - 1, 1, z1 + 1, mx + 1, 1, z2 - 5, "red_carpet");
         for (int z = z1 + 3; z < z2 - 4; z += 4) {
@@ -483,93 +501,6 @@ public final class Architecture {
             c.set(x, 3, z2 - 2, "lantern");
         }
         for (int x = mx - 3; x <= mx + 3; x += 2) c.set(x, 6, z2 - 1, c.p.color() + "_wall_banner[facing=north]");
-    }
-
-    private static void palace(Canvas c) {
-        int mx = c.width / 2;
-        String wall = grandWall(c);
-        int wingRoof = c.random.nextInt(3), mainRoof = c.random.nextInt(3), tall = c.random.nextInt(3) * 3;
-        boolean spires = c.random.nextInt(3) != 0, frontSpires = c.random.nextBoolean();
-        // Recinto amurallado con jardines
-        fence(c, 4);
-        int back = c.depth - 3;
-        // Alas laterales y cuerpo de poniente y levante
-        wing(c, 4, 14, 17, back - 4, 3, 6, wall, "real");
-        wing(c, c.width - 18, 14, c.width - 5, back - 4, 3, 6, wall, "real");
-        cover(c, 4, 14, 17, back - 4, 18, wingRoof, wall);
-        cover(c, c.width - 18, 14, c.width - 5, back - 4, 18, wingRoof, wall);
-        // Cuerpo central: salon del trono de doble altura y aposentos encima
-        int x1 = 17, x2 = c.width - 18, z1 = 20, z2 = back;
-        c.fill(x1, 0, z1, x2, 0, z2, c.p.stone());
-        c.walls(x1, z1, x2, z2, 1, 11, c.p.stone(), true, 6);
-        c.fill(x1 + 1, 1, z1 + 1, x2 - 1, 11, z2 - 1, "air");
-        throneRoom(c, x1, z1, x2, z2, 12);
-        wing(c, x1, z1, x2, z2, 0, 6, wall, "real");
-        c.fill(x1, 12, z1, x2, 12, z2, c.p.planks());
-        for (int f = 0; f < 2; f++) {
-            int y = 12 + f * 6;
-            c.fill(x1, y, z1, x2, y, z2, c.p.planks());
-            c.walls(x1, z1, x2, z2, y + 1, 5, wall, false, 3);
-            c.ring(x1, y, z1, x2, z2, c.p.stone());
-            int third = (x2 - x1) / 3;
-            for (int cut : new int[] {x1 + third, x2 - third}) {
-                c.fill(cut, y + 1, z1 + 1, cut, y + 5, z2 - 1, wall);
-                c.fill(cut, y + 1, (z1 + z2) / 2 - 1, cut, y + 3, (z1 + z2) / 2 + 1, "air");
-            }
-            bedroom(c, x1 + 1, z1 + 1, x1 + third - 1, z2 - 1, y + 1, "real");
-            if (f == 0) dining(c, x1 + third + 1, z1 + 1, x2 - third - 1, z2 - 1, y + 1);
-            else library(c, x1 + third + 1, z1 + 1, x2 - third - 1, z2 - 1, y + 1);
-            storeroom(c, x2 - third + 1, z1 + 1, x2 - 1, z2 - 1, y + 1, "real");
-            for (int x = x1 + 6; x < x2; x += 9) c.chandelier(x, y + 6, (z1 + z2) / 2, 2);
-        }
-        c.fill(x1, 24, z1, x2, 24, z2, c.p.planks());
-        cover(c, x1, z1, x2, z2, 24, mainRoof, wall);
-        // Escaleras a los aposentos
-        c.staircase(x1 + 2, z1 + 3, 0, 12);
-        c.staircase(x2 - 3, z1 + 3, 12, 6);
-        // Cuatro torres y dos mas flanqueando la puerta
-        keepTower(c, 2, 9, 9, 24 + tall, frontSpires);
-        keepTower(c, c.width - 11, 9, 9, 24 + tall, frontSpires);
-        keepTower(c, 2, c.depth - 11, 9, 28 + tall, spires);
-        keepTower(c, c.width - 11, c.depth - 11, 9, 28 + tall, spires);
-        keepTower(c, x1, z1 - 4, 7, 24 + tall / 2, spires);
-        keepTower(c, x2 - 6, z1 - 4, 7, 24 + tall / 2, spires);
-        // En algunos, un torreon central sobre el tejado
-        if (mainRoof == 2 && c.random.nextBoolean()) keepTower(c, mx - 4, (z1 + z2) / 2 - 4, 9, 40, true);
-        // Portada principal
-        c.fill(mx - 2, 1, z1, mx + 2, 6, z1, "air");
-        for (int x = mx - 3; x <= mx + 3; x++) c.set(x, 7, z1, c.p.stone());
-        c.fill(mx - 3, 1, z1, mx - 3, 6, z1, c.p.log() + "[axis=y]");
-        c.fill(mx + 3, 1, z1, mx + 3, 6, z1, c.p.log() + "[axis=y]");
-        for (int x : new int[] {mx - 5, mx + 5}) {
-            c.set(x, 6, z1 - 1, c.p.color() + "_wall_banner[facing=north]");
-            c.set(x, 3, z1 - 1, "wall_torch[facing=north]");
-        }
-        c.door(17, 1, 30, "west", "left");
-        c.door(c.width - 18, 1, 30, "east", "left");
-        // Patio de honor
-        c.fill(mx - 3, 0, 0, mx + 3, 0, z1 - 1, c.p.plaza());
-        c.fill(mx - 1, 0, 1, mx + 1, 0, z1 - 1, c.p.stone());
-        garden(c, 20, 3, mx - 7, z1 - 6);
-        garden(c, mx + 7, 3, c.width - 21, z1 - 6);
-        for (int z = 3; z < z1 - 2; z += 5) {
-            for (int x : new int[] {mx - 4, mx + 4}) {
-                c.set(x, 1, z, c.p.stoneWall());
-                c.set(x, 2, z, "lantern");
-            }
-        }
-        c.spawn(mx, 2, z2 - 3, "king");
-        c.spawn(mx + 2, 2, z2 - 3, "queen");
-        c.spawn(mx - 3, 1, z2 - 6, "prince");
-        c.spawn(mx + 3, 1, z2 - 6, "prince");
-        for (int z = z1 + 3; z < z2 - 6; z += 6) {
-            c.spawn(mx - 3, 1, z, "guard");
-            c.spawn(mx + 3, 1, z, "guard");
-        }
-        c.spawn(mx - 3, 1, 2, "guard");
-        c.spawn(mx + 3, 1, 2, "guard");
-        c.spawn(mx - 9, 1, z1 + 6, "noble");
-        c.spawn(mx + 9, 1, z1 + 6, "citizen");
     }
 
     // ---------- Plazas y adornos ----------

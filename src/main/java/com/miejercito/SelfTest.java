@@ -1,0 +1,96 @@
+package com.miejercito;
+
+import com.miejercito.compat.CuriosCompat;
+import com.miejercito.compat.SpellCompat;
+import com.mojang.logging.LogUtils;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraftforge.items.IItemHandlerModifiable;
+import net.minecraftforge.registries.ForgeRegistries;
+import org.slf4j.Logger;
+
+/** Comprobaciones que se ejecutan con comandos de operador en un servidor real. */
+final class SelfTest {
+    private SelfTest() {}
+
+    private static final Logger LOG = LogUtils.getLogger();
+
+    static int roads(CommandSourceStack source) {
+        String text = Roads.check(source.getServer().overworld(),
+                new net.minecraft.world.level.ChunkPos(BlockPos.containing(source.getPosition())));
+        source.sendSuccess(() -> Component.literal(text), true);
+        return 1;
+    }
+
+    private static SoldierEntity soldier(ServerLevel level, int x, int z) {
+        SoldierEntity soldier = MiEjercito.SOLDIER.get().create(level);
+        soldier.moveTo(x + 0.5D, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5D, 0, 0);
+        level.addFreshEntity(soldier);
+        return soldier;
+    }
+
+    /** Lanza todos los hechizos y equipa todos los objetos de Iron's Spells en soldados. */
+    static int magic(CommandSourceStack source) {
+        if (!SpellCompat.loaded()) {
+            source.sendFailure(Component.literal("Iron's Spells no esta instalado"));
+            return 0;
+        }
+        ServerLevel level = source.getLevel();
+        BlockPos at = BlockPos.containing(source.getPosition());
+        SoldierEntity mage = soldier(level, at.getX(), at.getZ());
+        while (mage.getSquad() != Squad.MAGES) mage.cycleSquad();
+
+        int ok = 0, refused = 0;
+        for (SpellCompat.Spell spell : SpellCompat.all()) {
+            if (CastGoal.IGNORED.contains(spell.id())) continue;
+            var target = net.minecraft.world.entity.EntityType.HUSK.create(level);
+            target.moveTo(mage.getX(), mage.getY(), mage.getZ() + 5, 180, 0);
+            level.addFreshEntity(target);
+            mage.setTarget(target);
+            mage.setYRot(0);
+            mage.setYHeadRot(0);
+            mage.setXRot(0);
+            SpellCompat.Cast cast = SpellCompat.Cast.start(mage, spell);
+            if (cast == null) {
+                refused++;
+                LOG.info("PRUEBA hechizo {}: no se pudo lanzar", spell.id());
+            } else {
+                int ticks = 0;
+                while (!cast.tick() && ++ticks < 600) { /* avanza el lanzamiento */ }
+                ok++;
+                LOG.info("PRUEBA hechizo {}: lanzado", spell.id());
+            }
+        }
+
+        int items = 0, i = 0;
+        for (Item item : ForgeRegistries.ITEMS) {
+            var key = ForgeRegistries.ITEMS.getKey(item);
+            if (key == null || !key.getNamespace().equals("irons_spellbooks")) continue;
+            SoldierEntity carrier = soldier(level, at.getX() + 4 + i % 16 * 2, at.getZ() + 4 + i / 16 * 2);
+            i++;
+            while (carrier.getSquad() != Squad.MAGES) carrier.cycleSquad();
+            ItemStack stack = item.getDefaultInstance();
+            EquipmentSlot slot = Mob.getEquipmentSlotForItem(stack);
+            carrier.setItemSlot(slot, stack.copy());
+            carrier.setItemSlot(EquipmentSlot.OFFHAND, stack.copy());
+            carrier.getBackpack().setItem(0, stack.copy());
+            for (IItemHandlerModifiable handler : CuriosCompat.slots(carrier).values()) {
+                for (int n = 0; n < handler.getSlots(); n++) handler.setStackInSlot(n, stack.copy());
+            }
+            carrier.knownSpells();
+            items++;
+        }
+        String text = "PRUEBA MAGIA: hechizos lanzados " + ok + ", rechazados " + refused + ", objetos equipados " + items;
+        source.sendSuccess(() -> Component.literal(text), true);
+        LOG.info(text);
+        return 1;
+    }
+}

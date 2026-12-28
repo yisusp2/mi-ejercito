@@ -11,7 +11,7 @@ import java.util.Random;
 public final class CityPlan {
     /** El orden se guarda en la partida. */
     public enum Size {
-        VILLAGE("Aldea", 40), TOWN("Villa", 56), CITY("Ciudad", 72), CAPITAL("Capital", 104);
+        VILLAGE("Aldea", 40), TOWN("Villa", 56), CITY("Ciudad", 72), CAPITAL("Capital", 116);
 
         public final String label;
         public final int radius;
@@ -59,25 +59,18 @@ public final class CityPlan {
         if (size == Size.CAPITAL) {
             seed = random.nextLong();
             s = Architecture.size("palace", seed);
-            lots.add(new Lot("palace", -s[0] / 2, -(plaza + 6 + s[1]), 2, seed, s[0], s[1]));
-        }
-        if (size != Size.VILLAGE) {
-            for (int cx : new int[] {-r + 3, r - 11}) {
-                for (int cz : new int[] {-r + 3, r - 11}) {
-                    seed = random.nextLong();
-                    lots.add(new Lot("tower", cx, cz, cz < 0 ? 2 : 0, seed, 9, 9));
-                }
-            }
+            lots.add(new Lot("palace", -s[0] / 2, -(plaza + 4 + s[1]), 2, seed, s[0], s[1]));
         }
         int[] plan = switch (size) {
             //             mansion, manor, temple, tavern, barracks, shop, stall, house
             case VILLAGE -> new int[] {0, 1, 0, 1, 0, 4, 2, 10};
             case TOWN -> new int[] {0, 2, 1, 1, 1, 8, 4, 18};
             case CITY -> new int[] {1, 3, 1, 2, 1, 12, 6, 28};
-            case CAPITAL -> new int[] {3, 4, 2, 2, 2, 16, 6, 36};
+            case CAPITAL -> new int[] {3, 5, 2, 3, 3, 20, 8, 44};
         };
         String[] types = {"mansion", "manor", "temple", "tavern", "barracks", "shop", "stall", "house"};
-        List<String> jobs = new ArrayList<>(List.of(Architecture.JOBS));
+        List<Integer> jobs = new ArrayList<>();
+        for (int i = 0; i < Architecture.JOBS.length; i++) jobs.add(i);
         java.util.Collections.shuffle(jobs, random);
         int job = 0;
         for (int i = 0; i < types.length; i++) {
@@ -93,7 +86,7 @@ public final class CityPlan {
     }
 
     private boolean free(int x, int z, int w, int d, int gap, int limit) {
-        int r = Math.min(limit, size.radius) - 3;
+        int r = Math.min(limit, size.radius) - 5;
         if (x < -r || z < -r || x + w > r || z + d > r) return false;
         // La plaza y las avenidas quedan despejadas
         if (x < plaza && x + w > -plaza && z < plaza && z + d > -plaza) return false;
@@ -132,6 +125,16 @@ public final class CityPlan {
             for (int[] p : new int[][] {{4, a}, {-4, a}, {4, -a}, {-4, -a}, {a, 4}, {a, -4}, {-a, 4}, {-a, -4}}) {
                 if (clearOf(p[0], p[1], 1, 1)) lots.add(new Lot("lamp", p[0], p[1], 0, 1L, 1, 1));
             }
+        }
+        String[] street = {"statue", "bench", "cart", "flowerbed", "crates"};
+        for (int tries = 0, placed = 0; tries < r * 12 && placed < r / 2; tries++) {
+            String type = street[random.nextInt(street.length)];
+            long seed = random.nextLong();
+            int[] s = Architecture.size(type, seed);
+            int x = random.nextInt(r * 2 - 20) - r + 8, z = random.nextInt(r * 2 - 20) - r + 8;
+            if (Math.abs(x + 2) < 8 || Math.abs(z + 2) < 8 || !clearOf(x - 1, z - 1, s[0] + 2, s[1] + 2)) continue;
+            lots.add(new Lot(type, x, z, 0, seed, s[0], s[1]));
+            placed++;
         }
         for (int tries = 0; tries < r * 6; tries++) {
             int x = random.nextInt(r * 2 - 12) - r + 4, z = random.nextInt(r * 2 - 12) - r + 4;

@@ -22,7 +22,7 @@ class CastGoal extends Goal {
             "fortify", "haste", "charge", "oakskin", "evasion", "shield", "heat_surge", "frostbite",
             "spider_aspect", "echoing_strikes", "abyssal_shroud", "invisibility");
     /** Utilidad, movimiento o invocaciones: los soldados no los usan. */
-    private static final Set<String> IGNORED = Set.of(
+    static final Set<String> IGNORED = Set.of(
             "recall", "portal", "pocket_dimension", "summon_ender_chest", "summon_horse", "touch_dig",
             "planar_sight", "telekinesis", "wololo", "angel_wing", "angel_wings", "ascension", "teleport",
             "frost_step", "blood_step", "thunder_step", "burning_dash", "raise_dead", "summon_vex",

@@ -2,19 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "  L",
+    "  G",
     " S ",
-    "M  "
+    "E  "
   ],
   "key": {
-    "L": {
-      "item": "miejercito:lingote_reino"
+    "G": {
+      "item": "minecraft:gold_ingot"
     },
     "S": {
       "item": "minecraft:stick"
     },
-    "M": {
-      "item": "miejercito:moneda"
+    "E": {
+      "item": "minecraft:emerald"
     }
   },
   "result": {

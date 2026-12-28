@@ -243,4 +243,61 @@ public final class SoldierGoals {
             super.start();
         }
     }
+
+    /** La guardia de las ciudades recorre su zona en vez de quedarse plantada. */
+    static class Patrol extends Goal {
+        private final SoldierEntity soldier;
+        private int wait;
+
+        Patrol(SoldierEntity soldier) {
+            this.soldier = soldier;
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (!soldier.patrols() || soldier.getTarget() != null || !soldier.getNavigation().isDone()) return false;
+            if (wait > 0) {
+                wait--;
+                return false;
+            }
+            return true;
+        }
+
+        @Override
+        public void start() {
+            wait = 10 + soldier.getRandom().nextInt(40);
+            net.minecraft.world.phys.Vec3 to = net.minecraft.world.entity.ai.util.LandRandomPos.getPos(soldier, 14, 4);
+            if (to != null) soldier.getNavigation().moveTo(to.x, to.y, to.z, 0.7D);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return soldier.patrols() && soldier.getTarget() == null && !soldier.getNavigation().isDone();
+        }
+    }
+
+    /** El centinela barre el horizonte con la mirada. */
+    static class Watch extends Goal {
+        private final SoldierEntity soldier;
+
+        Watch(SoldierEntity soldier) {
+            this.soldier = soldier;
+            setFlags(EnumSet.of(Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() { return soldier.isSentry() && soldier.getTarget() == null; }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void tick() {
+            float yaw = soldier.watchYaw() + net.minecraft.util.Mth.sin((soldier.tickCount + soldier.getId() * 17) / 60.0F) * 60.0F;
+            double x = soldier.getX() - net.minecraft.util.Mth.sin(yaw * net.minecraft.util.Mth.DEG_TO_RAD) * 12.0D;
+            double z = soldier.getZ() + net.minecraft.util.Mth.cos(yaw * net.minecraft.util.Mth.DEG_TO_RAD) * 12.0D;
+            soldier.getLookControl().setLookAt(x, soldier.getEyeY() - 2.0D, z);
+        }
+    }
 }

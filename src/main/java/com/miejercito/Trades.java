@@ -1,11 +1,19 @@
 package com.miejercito;
 
+import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 
-/** Lo que compra y vende cada oficio. Todo se paga con la moneda del reino. */
+import static net.minecraft.world.item.Items.*;
+
+/**
+ * Lo que compra y vende cada oficio. Se paga con esmeraldas, con oro y trocando materiales
+ * comunes y raros.
+ */
 final class Trades {
     private Trades() {}
 
@@ -14,96 +22,115 @@ final class Trades {
         switch (job) {
             case NONE -> {}
             case FARMER -> {
-                buy(list, ModContent.GRAIN.get(), 16);
-                sell(list, 1, ModContent.GRAIN.get(), 8);
-                sell(list, 1, ModContent.BREAD.get(), 4);
-            }
-            case LUMBERJACK -> {
-                buy(list, ModContent.WOOD.get(), 16);
-                sell(list, 1, ModContent.WOOD.get(), 8);
-            }
-            case MINER -> {
-                buy(list, ModContent.STONE.get(), 16);
-                sell(list, 1, ModContent.STONE.get(), 8);
-            }
-            case SMELTER -> {
-                buy(list, ModContent.INGOT.get(), 6);
-                sell(list, 2, ModContent.INGOT.get(), 2);
-            }
-            case SMITH -> {
-                buy(list, ModContent.INGOT.get(), 5);
-                sell(list, 5, ModContent.SWORD.get(), 1);
-                sell(list, 5, ModContent.HELMET.get(), 1);
-                sell(list, 9, ModContent.CHESTPLATE.get(), 1);
-                sell(list, 7, ModContent.LEGGINGS.get(), 1);
-                sell(list, 4, ModContent.BOOTS.get(), 1);
-                sell(list, 1, MiEjercito.CANNONBALL.get(), 4);
-                sell(list, 24, MiEjercito.HAND_CANNON.get(), 1);
-                sell(list, 48, MiEjercito.MORTAR.get(), 1);
-            }
-            case MERCHANT -> {
-                buy(list, ModContent.CLOTH.get(), 8);
-                buy(list, ModContent.HIDES.get(), 8);
-                sell(list, 3, MiEjercito.CITIZENSHIP.get(), 1);
-                sell(list, 5, MiEjercito.CONTRACT.get(), 1);
-                sell(list, 6, MiEjercito.BATON.get(), 1);
-                sell(list, 4, MiEjercito.WHISTLE.get(), 1);
+                trade(list, WHEAT, 20, EMERALD, 1);
+                trade(list, EMERALD, 1, BREAD, 6);
+                trade(list, GOLD_INGOT, 1, APPLE, 12);
+                trade(list, IRON_INGOT, 2, CAKE, 1);
+                trade(list, DIAMOND, 1, GOLDEN_CARROT, 12);
             }
             case FISHER -> {
-                buy(list, ModContent.FISH.get(), 14);
-                sell(list, 1, ModContent.FISH.get(), 6);
+                trade(list, STRING, 16, EMERALD, 1);
+                trade(list, EMERALD, 1, COOKED_COD, 6);
+                trade(list, COAL, 10, COOKED_SALMON, 5);
+                trade(list, EMERALD, 4, FISHING_ROD, 1);
+                trade(list, PRISMARINE_SHARD, 8, EMERALD, 3);
             }
             case SHEPHERD -> {
-                buy(list, ModContent.GRAIN.get(), 18);
-                sell(list, 1, ModContent.CHEESE.get(), 5);
-                sell(list, 2, ModContent.CLOTH.get(), 4);
+                trade(list, WHITE_WOOL, 16, EMERALD, 1);
+                trade(list, EMERALD, 1, WHITE_WOOL, 8);
+                trade(list, WHEAT, 12, LEAD, 2);
+                trade(list, GOLD_INGOT, 2, SADDLE, 1);
+                trade(list, EMERALD, 2, SHEARS, 1);
             }
-            case BUTCHER -> {
-                buy(list, ModContent.GRAIN.get(), 18);
-                sell(list, 1, ModContent.SAUSAGE.get(), 5);
-            }
-            case BAKER -> {
-                buy(list, ModContent.GRAIN.get(), 14);
-                sell(list, 1, ModContent.BREAD.get(), 6);
-            }
-            case BUILDER -> {
-                buy(list, ModContent.STONE.get(), 18);
-                sell(list, 1, ModContent.WOOD.get(), 6);
-                sell(list, 1, ModContent.STONE.get(), 6);
-                sell(list, 4, MiEjercito.TOWN_PLAN.get(), 1);
-            }
-            case HEALER -> {
-                buy(list, ModContent.CLOTH.get(), 8);
-                sell(list, 1, ModContent.BANDAGE.get(), 4);
-                sell(list, 5, ModContent.ELIXIR.get(), 1);
+            case FLETCHER -> {
+                trade(list, STICK, 32, EMERALD, 1);
+                trade(list, EMERALD, 1, ARROW, 16);
+                trade(list, FLINT, 16, BOW, 1);
+                trade(list, EMERALD, 5, CROSSBOW, 1);
+                trade(list, GOLD_INGOT, 4, SPECTRAL_ARROW, 16);
             }
             case LIBRARIAN -> {
-                buy(list, ModContent.SCROLL.get(), 12);
-                sell(list, 1, ModContent.SCROLL.get(), 4);
-                sell(list, 3, MiEjercito.REGISTRY_BOOK.get(), 1);
+                trade(list, PAPER, 24, EMERALD, 1);
+                trade(list, EMERALD, 1, BOOK, 2);
+                trade(list, GOLD_INGOT, 3, NAME_TAG, 1);
+                enchanted(list, 16, DIAMOND, 1, new EnchantmentInstance(Enchantments.ALL_DAMAGE_PROTECTION, 3));
+                enchanted(list, 20, DIAMOND, 2, new EnchantmentInstance(Enchantments.MENDING, 1));
             }
-            case TAILOR -> {
-                buy(list, ModContent.HIDES.get(), 10);
-                sell(list, 1, ModContent.CLOTH.get(), 3);
+            case CARTOGRAPHER -> {
+                trade(list, PAPER, 24, EMERALD, 1);
+                trade(list, EMERALD, 2, MAP, 1);
+                trade(list, GOLD_INGOT, 1, COMPASS, 1);
+                trade(list, EMERALD, 3, MiEjercito.CONTRACT.get(), 1);
+                trade(list, EMERALD, 5, MiEjercito.BATON.get(), 1);
+                trade(list, GOLD_INGOT, 3, MiEjercito.WHISTLE.get(), 1);
             }
-            case ALCHEMIST -> {
-                buy(list, ModContent.GRAIN.get(), 20);
-                sell(list, 5, ModContent.ELIXIR.get(), 1);
+            case CLERIC -> {
+                trade(list, ROTTEN_FLESH, 32, EMERALD, 1);
+                trade(list, EMERALD, 1, REDSTONE, 4);
+                trade(list, GOLD_INGOT, 2, GLOWSTONE, 3);
+                trade(list, EMERALD, 5, ENDER_PEARL, 1);
+                trade(list, NETHERITE_SCRAP, 1, ENCHANTED_GOLDEN_APPLE, 1);
             }
-            case HUNTER -> {
-                buy(list, ModContent.GRAIN.get(), 20);
-                sell(list, 1, ModContent.HIDES.get(), 4);
+            case ARMORER -> {
+                trade(list, IRON_INGOT, 6, EMERALD, 1);
+                trade(list, EMERALD, 6, IRON_HELMET, 1);
+                trade(list, EMERALD, 10, IRON_CHESTPLATE, 1);
+                trade(list, EMERALD, 8, IRON_LEGGINGS, 1);
+                trade(list, EMERALD, 5, IRON_BOOTS, 1);
+                trade(list, DIAMOND, 6, EMERALD, 12, DIAMOND_CHESTPLATE);
+            }
+            case WEAPONSMITH -> {
+                trade(list, COAL, 16, EMERALD, 1);
+                trade(list, EMERALD, 5, IRON_SWORD, 1);
+                trade(list, EMERALD, 5, IRON_AXE, 1);
+                trade(list, DIAMOND, 2, EMERALD, 8, DIAMOND_SWORD);
+                trade(list, GOLD_INGOT, 1, MiEjercito.CANNONBALL.get(), 4);
+                trade(list, EMERALD, 24, MiEjercito.HAND_CANNON.get(), 1);
+                trade(list, EMERALD, 40, MiEjercito.MORTAR.get(), 1);
+            }
+            case TOOLSMITH -> {
+                trade(list, IRON_INGOT, 6, EMERALD, 1);
+                trade(list, EMERALD, 4, IRON_PICKAXE, 1);
+                trade(list, EMERALD, 3, IRON_SHOVEL, 1);
+                trade(list, DIAMOND, 3, EMERALD, 8, DIAMOND_PICKAXE);
+                trade(list, NETHERITE_SCRAP, 1, EMERALD, 24);
+            }
+            case BUTCHER -> {
+                trade(list, PORKCHOP, 14, EMERALD, 1);
+                trade(list, BEEF, 10, EMERALD, 1);
+                trade(list, EMERALD, 1, COOKED_PORKCHOP, 5);
+                trade(list, COAL, 12, COOKED_BEEF, 6);
+                trade(list, GOLD_INGOT, 1, COOKED_MUTTON, 8);
+            }
+            case LEATHERWORKER -> {
+                trade(list, LEATHER, 8, EMERALD, 1);
+                trade(list, EMERALD, 3, LEATHER_CHESTPLATE, 1);
+                trade(list, IRON_INGOT, 3, LEATHER_HORSE_ARMOR, 1);
+                trade(list, GOLD_INGOT, 6, IRON_HORSE_ARMOR, 1);
+                trade(list, DIAMOND, 3, DIAMOND_HORSE_ARMOR, 1);
+            }
+            case MASON -> {
+                trade(list, CLAY_BALL, 12, EMERALD, 1);
+                trade(list, EMERALD, 1, STONE_BRICKS, 16);
+                trade(list, COAL, 8, BRICKS, 8);
+                trade(list, GOLD_INGOT, 1, QUARTZ_BLOCK, 8);
+                trade(list, AMETHYST_SHARD, 8, EMERALD, 2);
             }
         }
         return list;
     }
 
-    private static void buy(MerchantOffers list, Item item, int count) {
-        list.add(new MerchantOffer(new ItemStack(item, count), new ItemStack(MiEjercito.COIN.get()), 12, 1, 0.05F));
+    private static void trade(MerchantOffers list, Item cost, int count, Item result, int amount) {
+        list.add(new MerchantOffer(new ItemStack(cost, count), new ItemStack(result, amount), 12, 1, 0.05F));
     }
 
-    private static void sell(MerchantOffers list, int price, Item item, int count) {
-        list.add(new MerchantOffer(new ItemStack(MiEjercito.COIN.get(), price), new ItemStack(item, count),
-                12, 1, 0.05F));
+    private static void trade(MerchantOffers list, Item cost, int count, Item second, int more, Item result) {
+        list.add(new MerchantOffer(new ItemStack(cost, count), new ItemStack(second, more), new ItemStack(result),
+                3, 1, 0.05F));
+    }
+
+    private static void enchanted(MerchantOffers list, int emeralds, Item rare, int count, EnchantmentInstance what) {
+        list.add(new MerchantOffer(new ItemStack(EMERALD, emeralds), new ItemStack(rare, count),
+                EnchantedBookItem.createForEnchantment(what), 3, 1, 0.05F));
     }
 }

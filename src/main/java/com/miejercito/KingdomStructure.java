@@ -4,6 +4,11 @@ import com.miejercito.mundo.CityPlan;
 import com.miejercito.mundo.Names;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -14,7 +19,9 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStruct
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -69,6 +76,40 @@ public class KingdomStructure extends Structure {
         return found;
     }
 
+    private static CityPlan.Size sizeOf(long worldSeed, ChunkPos chunk, boolean capital) {
+        int roll = new Random(worldSeed ^ chunk.x * 341873128712L ^ chunk.z * 132897987541L).nextInt(100);
+        return capital ? CityPlan.Size.CAPITAL : roll < 40 ? CityPlan.Size.VILLAGE
+                : roll < 80 ? CityPlan.Size.TOWN : CityPlan.Size.CITY;
+    }
+
+    /** Todas las ciudades que se generaran en un territorio, con la capital la primera. */
+    static List<Roads.City> cities(GenerationContext context, int regionX, int regionZ) {
+        Optional<ChunkPos> capital = capital(context, regionX, regionZ);
+        List<Roads.City> found = new ArrayList<>();
+        for (int i = 0; i < TERRITORY; i++) {
+            for (int j = 0; j < TERRITORY; j++) {
+                ChunkPos chunk = CITIES.getPotentialStructureChunk(context.seed(),
+                        (regionX * TERRITORY + i) * SPACING, (regionZ * TERRITORY + j) * SPACING);
+                boolean isCapital = capital.map(chunk::equals).orElse(false);
+                CityPlan.Size size = sizeOf(context.seed(), chunk, isCapital);
+                OptionalInt y = ground(context, chunk, size);
+                if (y.isEmpty()) continue;
+                found.add(isCapital ? 0 : found.size(), new Roads.City(chunk.getMiddleBlockX(), y.getAsInt(),
+                        chunk.getMiddleBlockZ(), size.radius));
+            }
+        }
+        return found;
+    }
+
+    /** El mismo contexto con el que el juego genera las ciudades, para calcularlas desde fuera. */
+    static GenerationContext context(ServerLevel level, ChunkPos chunk) {
+        var chunks = level.getChunkSource();
+        TagKey<Biome> biomes = TagKey.create(Registries.BIOME, new ResourceLocation(MiEjercito.ID, "has_structure/reino"));
+        return new GenerationContext(level.registryAccess(), chunks.getGenerator(),
+                chunks.getGenerator().getBiomeSource(), chunks.randomState(), level.getStructureManager(),
+                level.getSeed(), chunk, level, biome -> biome.is(biomes));
+    }
+
     public static int region(int chunk) { return Math.floorDiv(chunk, SPACING * TERRITORY); }
 
     /** Altura a la que se asienta una ciudad en ese chunk, o vacio si el sitio no sirve. */
@@ -101,7 +142,7 @@ public class KingdomStructure extends Structure {
         // Se ignoran las dos muestras mas extremas de cada lado
         if (water > (capital ? 8 : 4) || heights[22] - heights[2] > (capital ? 40 : 22)) return OptionalInt.empty();
         int y = Math.max(heights[12], context.chunkGenerator().getSeaLevel());
-        if (y > context.heightAccessor().getMaxBuildHeight() - 80) return OptionalInt.empty();
+        if (y > context.heightAccessor().getMaxBuildHeight() - 100) return OptionalInt.empty();
         boolean biome = context.validBiome().test(context.chunkGenerator().getBiomeSource()
                 .getNoiseBiome(x >> 2, y >> 2, z >> 2, context.randomState().sampler()));
         return biome ? OptionalInt.of(y) : OptionalInt.empty();
@@ -115,9 +156,8 @@ public class KingdomStructure extends Structure {
 
         long seed = context.seed() ^ chunk.x * 341873128712L ^ chunk.z * 132897987541L;
         Random random = new Random(seed);
-        int roll = random.nextInt(100);
-        CityPlan.Size size = capital ? CityPlan.Size.CAPITAL : roll < 40 ? CityPlan.Size.VILLAGE
-                : roll < 80 ? CityPlan.Size.TOWN : CityPlan.Size.CITY;
+        random.nextInt(100);
+        CityPlan.Size size = sizeOf(context.seed(), chunk, capital);
 
         OptionalInt height = ground(context, chunk, size);
         if (height.isEmpty()) return Optional.empty();

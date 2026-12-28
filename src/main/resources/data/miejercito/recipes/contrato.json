@@ -3,10 +3,10 @@
   "category": "misc",
   "ingredients": [
     {
-      "item": "miejercito:pergamino"
+      "item": "minecraft:paper"
     },
     {
-      "item": "miejercito:moneda"
+      "item": "minecraft:emerald"
     }
   ],
   "result": {

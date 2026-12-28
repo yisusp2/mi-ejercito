@@ -45,9 +45,9 @@ public class CityPiece extends StructurePiece {
             return new BoundingBox(b[0], b[1], b[2], b[3], b[4], b[5]);
         }
         BlockPos c = BlockPos.of(info.getLong("Center"));
-        int r = CityPlan.Size.values()[info.getInt("Size")].radius + 2;
+        int r = CityPlan.Size.values()[info.getInt("Size")].radius + Walls.MARGIN;
         // La base de la caja es el primer bloque sobre el suelo: asi el terreno se adapta a ella
-        return new BoundingBox(c.getX() - r, c.getY() + 1, c.getZ() - r, c.getX() + r, c.getY() + 60, c.getZ() + r);
+        return new BoundingBox(c.getX() - r, c.getY() + 1, c.getZ() - r, c.getX() + r, c.getY() + 90, c.getZ() + r);
     }
 
     @Override
@@ -98,12 +98,17 @@ public class CityPiece extends StructurePiece {
             building(level, box, random, lot, canvases.computeIfAbsent(lot,
                     l -> Architecture.build(l.type(), l.seed(), palette)));
         }
+        // La muralla, con sus torres y arqueros, envuelve la ciudad entera
+        int o = size.radius + Walls.MARGIN;
+        CityPlan.Lot ring = new CityPlan.Lot("walls", -o, -o, 0, info.getLong("Seed"), o * 2 + 1, o * 2 + 1);
+        building(level, box, random, ring, canvases.computeIfAbsent(ring,
+                l -> Walls.build(size, l.seed(), palette)));
     }
 
     private void ground(WorldGenLevel level, BoundingBox box, CityPlan city, Palette palette) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         int y = center.getY(), r = city.size.radius;
-        BlockState wall = state(palette.stone()), dirt = Blocks.DIRT.defaultBlockState();
+        BlockState dirt = Blocks.DIRT.defaultBlockState();
         for (int x = box.minX(); x <= box.maxX(); x++) {
             for (int z = box.minZ(); z <= box.maxZ(); z++) {
                 int dx = x - center.getX(), dz = z - center.getZ();
@@ -127,19 +132,6 @@ public class CityPiece extends StructurePiece {
                     case LANE -> state(palette.lane());
                     default -> Blocks.GRASS_BLOCK.defaultBlockState();
                 }, 2);
-                int edge = Math.max(Math.abs(dx), Math.abs(dz));
-                if (ground == CityPlan.Ground.WALL) {
-                    for (int up = 1; up <= 6; up++) place(level, pos.set(x, y + up, z).immutable(), wall);
-                    // Almenas en la cara exterior y faroles de vez en cuando
-                    if (edge == r + 1 && (dx + dz & 1) == 0) place(level, new BlockPos(x, y + 7, z), wall);
-                    if (edge == r && (dx + dz) % 12 == 0) {
-                        place(level, new BlockPos(x, y + 7, z), Blocks.LANTERN.defaultBlockState());
-                    }
-                } else if (ground == CityPlan.Ground.GATE) {
-                    // Arco sobre cada puerta
-                    for (int up = 5; up <= 6; up++) place(level, new BlockPos(x, y + up, z), wall);
-                    if (edge == r + 1) place(level, new BlockPos(x, y + 7, z), wall);
-                }
             }
         }
     }

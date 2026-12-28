@@ -47,6 +47,21 @@ public final class SpellCompat {
         return result;
     }
 
+    /** Todos los hechizos activados, a nivel 1 (para la prueba de compatibilidad). */
+    public static List<Spell> all() {
+        List<Spell> result = new ArrayList<>();
+        if (!loaded()) return result;
+        try {
+            for (Object spell : (List<?>) Reflect.call(API + "registry.SpellRegistry", null, "getEnabledSpells")) {
+                String id = (String) Reflect.call(API + "spells.AbstractSpell", spell, "getSpellId");
+                result.add(new Spell(spell, id.substring(id.indexOf(':') + 1), 1, 20, ItemStack.EMPTY));
+            }
+        } catch (ReflectiveOperationException e) {
+            warn(e);
+        }
+        return result;
+    }
+
     /** Lanzamiento en curso: replica los pasos que siguen los magos de Iron's Spells. */
     public static final class Cast {
         private final LivingEntity caster;

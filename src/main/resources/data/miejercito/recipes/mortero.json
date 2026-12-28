@@ -2,19 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "L L",
-    "LGL",
-    "WLW"
+    "I I",
+    "IGI",
+    "LIL"
   ],
   "key": {
-    "L": {
-      "item": "miejercito:lingote_reino"
+    "I": {
+      "item": "minecraft:iron_ingot"
     },
     "G": {
       "item": "minecraft:gunpowder"
     },
-    "W": {
-      "item": "miejercito:fardo_madera"
+    "L": {
+      "tag": "minecraft:logs"
     }
   },
   "result": {

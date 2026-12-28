@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.WorldGenLevel;
 
 import java.util.Random;
@@ -20,16 +21,18 @@ final class Population {
         CompoundTag origin = info.copy();
         origin.putString("Role", role);
         origin.putLong("Home", pos.asLong());
-        if (role.equals("guard")) {
+        if (role.startsWith("work:")) {
+            origin.putString("Role", "citizen");
+            origin.putString("Job", role.substring(5));
+        }
+        if (role.equals("guard") || role.startsWith("archer")) {
             SoldierEntity guard = MiEjercito.SOLDIER.get().create(level.getLevel());
             if (guard == null) return;
             guard.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, 0.0F, 0.0F);
             guard.enlist(origin);
-            guard.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModContent.SWORD.get()));
-            guard.setItemSlot(EquipmentSlot.HEAD, new ItemStack(ModContent.HELMET.get()));
-            guard.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModContent.CHESTPLATE.get()));
-            guard.setItemSlot(EquipmentSlot.LEGS, new ItemStack(ModContent.LEGGINGS.get()));
-            guard.setItemSlot(EquipmentSlot.FEET, new ItemStack(ModContent.BOOTS.get()));
+            arm(guard);
+            // Los arqueros de muralla miran hacia fuera: "archer:<giro>"
+            if (role.startsWith("archer")) guard.post(Float.parseFloat(role.substring(7)));
             level.addFreshEntity(guard);
             return;
         }
@@ -38,9 +41,18 @@ final class Population {
         citizen.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, 0.0F, 0.0F);
         citizen.arrive(origin);
         if (role.equals("king") || role.equals("queen")) {
-            citizen.setItemSlot(EquipmentSlot.HEAD, new ItemStack(MiEjercito.CROWN.get()));
+            citizen.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.GOLDEN_HELMET));
         }
         level.addFreshEntity(citizen);
+    }
+
+    /** Equipo de serie de la guardia: armadura y espada de hierro. */
+    static void arm(SoldierEntity guard) {
+        guard.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+        guard.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        guard.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+        guard.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
+        guard.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
     }
 
     /** Anota en el censo a un habitante recien generado y le da su sitio en el reino. */
@@ -56,7 +68,6 @@ final class Population {
         boolean female = switch (role) {
             case "king" -> false;
             case "queen" -> true;
-            case "guard" -> random.nextInt(5) == 0;
             default -> random.nextBoolean();
         };
         Race race = nation.race >= 0 ? Race.values()[nation.race]

@@ -14,6 +14,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -75,11 +76,6 @@ public final class Conversations {
                 TalkAction.WORK, TalkAction.COMPLIMENT, TalkAction.JOKE, TalkAction.GIFT));
         if (npc instanceof CitizenEntity c) {
             if (!c.isBaby() && c.getJob() != CitizenEntity.Job.NONE) actions.add(TalkAction.TRADE);
-            if (c.isSubjectOf(player)) {
-                actions.add(c.isFollowing() ? TalkAction.STAY : TalkAction.FOLLOW);
-                actions.add(TalkAction.HOME);
-                if (!c.isBaby() && c.getJob() != CitizenEntity.Job.NONE) actions.add(TalkAction.JOB);
-            }
         } else if (npc instanceof SoldierEntity s && s.isOwnedBy(player)) {
             actions.addAll(List.of(TalkAction.FOLLOW, TalkAction.STAY, TalkAction.GUARD, TalkAction.REST,
                     TalkAction.INVENTORY, TalkAction.CHEER, TalkAction.REPORT));
@@ -91,8 +87,7 @@ public final class Conversations {
             actions.addAll(List.of(TalkAction.NATION, TalkAction.PRESENT, TalkAction.PACT));
             // Las alianzas y las guerras solo las decide la casa real
             if (ruler) {
-                Kingdom k = Realm.get(player.server).of(player.getUUID());
-                boolean war = k != null && k.relation(nation.id).stance == Kingdom.Stance.WAR;
+                boolean war = Embassy.get(player.server).stance(player.getUUID(), nation.id) == Embassy.Stance.WAR;
                 if (war) actions.add(TalkAction.PEACE);
                 else actions.addAll(List.of(TalkAction.ALLY, TalkAction.WAR));
             }
@@ -166,7 +161,6 @@ public final class Conversations {
         if (person == null) return;
         Persona persona = Persona.of(person);
         SoldierEntity soldier = npc instanceof SoldierEntity s && s.isOwnedBy(player) ? s : null;
-        CitizenEntity citizen = npc instanceof CitizenEntity c && c.isSubjectOf(player) ? c : null;
         TalkAction action = TalkAction.values()[ordinal];
         switch (action) {
             case CHAT -> ask(player, session, person, "¿Qué tal estás?");
@@ -188,15 +182,13 @@ public final class Conversations {
             case GIFT -> gift(player, person, npc, persona);
             case TRADE -> {
                 if (npc instanceof CitizenEntity trader && trader.canTrade()) {
-                    Kingdom k = Realm.get(player.server).of(player.getUUID());
-                    Kingdom.Relation r = k == null || trader.getRealmId() == null ? null
-                            : k.relations.get(trader.getRealmId());
-                    if (r != null && r.stance == Kingdom.Stance.WAR) {
+                    Embassy.Stance stance = Embassy.get(player.server).stance(player.getUUID(), trader.getRealmId());
+                    if (stance == Embassy.Stance.WAR) {
                         speak(player, npc, person, "No comercio con el enemigo.");
                     } else {
                         SESSIONS.remove(player.getUUID());
                         // Con pacto o alianza se consiguen precios de amigo
-                        boolean pact = r != null && r.stance != Kingdom.Stance.PEACE;
+                        boolean pact = stance != Embassy.Stance.PEACE;
                         trader.trade(player, pact ? Math.max(40, affinity(player, person)) : affinity(player, person));
                     }
                 }
@@ -208,27 +200,14 @@ public final class Conversations {
             case WAR -> diplomacy(player, npc, person, "guerra");
             case PEACE -> diplomacy(player, npc, person, "paz");
             case FOLLOW -> {
-                if (soldier != null) soldier.follow();
-                else if (citizen != null) citizen.follow(player);
-                else return;
+                if (soldier == null) return;
+                soldier.follow();
                 speak(player, npc, person, "Voy contigo.");
             }
             case STAY -> {
-                if (soldier != null) soldier.stay();
-                else if (citizen != null) citizen.follow(null);
-                else return;
+                if (soldier == null) return;
+                soldier.stay();
                 speak(player, npc, person, "Aquí me quedo.");
-            }
-            case HOME -> {
-                if (citizen == null) return;
-                citizen.follow(null);
-                citizen.restrictTo(citizen.blockPosition(), 16);
-                speak(player, npc, person, "Este será mi sitio.");
-            }
-            case JOB -> {
-                if (citizen == null || citizen.isBaby() || citizen.getJob() == CitizenEntity.Job.NONE) return;
-                citizen.quitJob();
-                speak(player, npc, person, "Dejo mi mesa. Buscaré otra cosa.");
             }
             case GUARD -> {
                 if (soldier == null) return;
@@ -284,13 +263,8 @@ public final class Conversations {
             return;
         }
         if (ruled == null && (action.equals("alianza") || action.equals("guerra") || action.equals("paz"))) return;
-        Kingdom k = Realm.get(player.server).of(player.getUUID());
-        if (k == null) {
-            note(player, npc, person, "(Funda tu reino con la corona para tratar con otros)");
-            return;
-        }
-        Diplomacy.act(player, k, nation, action);
-        Kingdom.Relation r = k.relation(nation.id);
+        Diplomacy.act(player, nation, action);
+        Embassy.Relation r = Embassy.get(player.server).of(player.getUUID()).relation(nation.id);
         speak(player, npc, person, "Entre nosotros: " + Diplomacy.stance(r.stance) + ", relación " + r.score + ".");
     }
 
@@ -301,12 +275,12 @@ public final class Conversations {
             note(player, npc, person, "(Pon el regalo en la mano secundaria, tecla F)");
             return;
         }
-        boolean favourite = stack.is(ModContent.BREAD.get()) && persona.likes().contains("pan")
-                || stack.is(ModContent.CHEESE.get()) && persona.likes().contains("tartas")
-                || stack.is(ModContent.FISH.get()) && persona.likes().contains("pescar")
-                || stack.is(ModContent.HIDES.get()) && persona.likes().contains("caballos")
-                || stack.is(ModContent.WOOD.get()) && persona.likes().contains("madera");
-        boolean precious = stack.is(MiEjercito.COIN.get()) || stack.is(ModContent.ELIXIR.get());
+        boolean favourite = stack.is(Items.BREAD) && persona.likes().contains("pan")
+                || (stack.is(Items.CAKE) || stack.is(Items.PUMPKIN_PIE)) && persona.likes().contains("tartas")
+                || (stack.is(Items.COD) || stack.is(Items.SALMON)) && persona.likes().contains("pescar")
+                || (stack.is(Items.SADDLE) || stack.is(Items.LEATHER)) && persona.likes().contains("caballos")
+                || stack.is(net.minecraft.tags.ItemTags.LOGS) && persona.likes().contains("madera");
+        boolean precious = stack.is(Items.EMERALD) || stack.is(Items.DIAMOND) || stack.is(Items.GOLD_INGOT);
         int gain = favourite ? 12 : precious ? 8 : stack.isEdible() ? 5 : 2;
         String what = stack.getHoverName().getString();
         boolean fresh = bond(player, person, npc, "regalo", gain);
@@ -352,7 +326,7 @@ public final class Conversations {
     private static String prompt(ServerPlayer player, Person p, Census census, String job) {
         Persona persona = Persona.of(p);
         long age = p.age(Census.today(player.server));
-        Kingdom kingdom = Realm.get(player.server).byId(p.realm);
+        NationData.Nation home = NationData.get(player.server).byId(p.realm);
         Person spouse = census.find(p.spouse);
         StringBuilder s = new StringBuilder("Interpretas a un personaje de un mundo medieval de Minecraft. ")
                 .append("Te llamas ").append(p.fullName()).append(", ").append(p.genome.female() ? "mujer" : "hombre")
@@ -363,11 +337,7 @@ public final class Conversations {
         census.siblings(p).stream().limit(4).forEach(o -> s.append("Hermano o hermana: ").append(o.fullName()).append(". "));
         census.children(p).stream().limit(4).forEach(o -> s.append("Hijo o hija: ").append(o.fullName()).append(". "));
         p.history.stream().skip(Math.max(0, p.history.size() - 6)).forEach(h -> s.append(h).append(' '));
-        if (kingdom != null) {
-            s.append("Vives en ").append(kingdom.name).append(" (felicidad ").append(kingdom.happiness)
-                    .append("/100, impuestos ").append(kingdom.taxes).append("%). Quien te habla ")
-                    .append(kingdom.monarch.equals(player.getUUID()) ? "es tu monarca. " : "es un extranjero. ");
-        }
+        if (home != null) s.append("Vives en ").append(home.name).append(". Quien te habla es un extranjero. ");
         s.append("Tu confianza con quien te habla es ").append(affinity(player, p)).append(" sobre 100. ");
         s.append("Responde en el idioma del jugador, en primera persona, con tu carácter y en 3 frases como mucho. ")
                 .append("Puedes hablar de cualquier tema desde tu punto de vista. ")

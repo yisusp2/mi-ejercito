@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/cube_bottom_top",
-  "textures": {
-    "top": "miejercito:block/mesa_lenador_top",
-    "side": "miejercito:block/mesa_lenador_side",
-    "bottom": "miejercito:block/mesa_lenador_bottom"
-  }
-}

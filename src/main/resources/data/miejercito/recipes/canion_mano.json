@@ -2,15 +2,15 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "LLL",
-    "WF "
+    "III",
+    "LF "
   ],
   "key": {
-    "L": {
-      "item": "miejercito:lingote_reino"
+    "I": {
+      "item": "minecraft:iron_ingot"
     },
-    "W": {
-      "item": "miejercito:fardo_madera"
+    "L": {
+      "tag": "minecraft:logs"
     },
     "F": {
       "item": "minecraft:flint"

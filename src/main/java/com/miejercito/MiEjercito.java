@@ -1,9 +1,13 @@
 package com.miejercito;
 
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.extensions.IForgeMenuType;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -20,6 +24,17 @@ public class MiEjercito {
     static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ID);
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(ForgeRegistries.MENU_TYPES, ID);
+
+    private static final DeferredRegister<CreativeModeTab> TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
+
+    static {
+        TABS.register("reino", () -> CreativeModeTab.builder()
+                .title(Component.translatable("itemGroup.miejercito"))
+                .icon(() -> new ItemStack(MiEjercito.BATON.get()))
+                .displayItems((parameters, output) -> ITEMS.getEntries().forEach(entry -> output.accept(entry.get())))
+                .build());
+    }
 
     public static final RegistryObject<EntityType<SoldierEntity>> SOLDIER = ENTITIES.register("soldado",
             () -> EntityType.Builder.of(SoldierEntity::new, MobCategory.MISC)
@@ -44,18 +59,6 @@ public class MiEjercito {
             () -> EntityType.Builder.<CannonballEntity>of(CannonballEntity::new, MobCategory.MISC)
                     .sized(0.25F, 0.25F).clientTrackingRange(6).updateInterval(10).build("bala_canion"));
 
-    public static final RegistryObject<Item> COIN = ITEMS.register("moneda",
-            () -> new Item(new Item.Properties()));
-    public static final RegistryObject<Item> CROWN = ITEMS.register("corona",
-            () -> new CrownItem(new Item.Properties()));
-    public static final RegistryObject<Item> CITIZENSHIP = ITEMS.register("carta_ciudadania",
-            () -> new CitizenshipItem(new Item.Properties().stacksTo(16)));
-    public static final RegistryObject<Item> REGISTRY_BOOK = ITEMS.register("libro_censo",
-            () -> new RegistryBookItem(new Item.Properties().stacksTo(1)));
-
-    public static final RegistryObject<Item> TOWN_PLAN = ITEMS.register("plano_urbano",
-            () -> new TownPlanItem(new Item.Properties().stacksTo(1)));
-
     public static final RegistryObject<EntityType<CitizenEntity>> CITIZEN = ENTITIES.register("ciudadano",
             () -> EntityType.Builder.of(CitizenEntity::new, MobCategory.MISC)
                     .sized(0.6F, 1.95F).clientTrackingRange(10).build("ciudadano"));
@@ -68,7 +71,7 @@ public class MiEjercito {
         ITEMS.register(bus);
         ENTITIES.register(bus);
         MENUS.register(bus);
-        ModContent.register(bus);
+        TABS.register(bus);
         ModWorld.register(bus);
         Net.register();
         bus.addListener(this::attributes);

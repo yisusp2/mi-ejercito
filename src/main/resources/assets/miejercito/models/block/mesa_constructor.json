@@ -1,8 +1,0 @@
-{
-  "parent": "minecraft:block/cube_bottom_top",
-  "textures": {
-    "top": "miejercito:block/mesa_constructor_top",
-    "side": "miejercito:block/mesa_constructor_side",
-    "bottom": "miejercito:block/mesa_constructor_bottom"
-  }
-}

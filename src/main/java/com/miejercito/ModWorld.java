@@ -1,10 +1,13 @@
 package com.miejercito;
 
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
 /** Registro de las estructuras que genera el mod en el mundo. */
@@ -21,7 +24,13 @@ public final class ModWorld {
     static final RegistryObject<StructurePieceType> CITY =
             PIECES.register("ciudad", () -> (context, tag) -> new CityPiece(tag));
 
+    private static final DeferredRegister<Feature<?>> FEATURES =
+            DeferredRegister.create(ForgeRegistries.FEATURES, MiEjercito.ID);
+    static final RegistryObject<Roads> ROADS =
+            FEATURES.register("carreteras", () -> new Roads(NoneFeatureConfiguration.CODEC));
+
     static void register(IEventBus bus) {
+        FEATURES.register(bus);
         STRUCTURES.register(bus);
         PIECES.register(bus);
     }

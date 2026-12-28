@@ -2,9 +2,7 @@ package com.miejercito;
 
 import com.miejercito.compat.CuriosCompat;
 import com.miejercito.reino.Census;
-import com.miejercito.reino.Kingdom;
 import com.miejercito.reino.Person;
-import com.miejercito.reino.Realm;
 import com.miejercito.compat.SpellCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
@@ -143,7 +141,7 @@ public class SoldierEntity extends PathfinderMob implements Identified {
         goalSelector.addGoal(4, new SoldierGoals.FollowOwner(this));
         goalSelector.addGoal(5, new SoldierGoals.ReturnToPost(this));
         goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 1.0D));
-        goalSelector.addGoal(6, new NpcGoals.HomeAtNight(this, () -> order == Order.FREE));
+        goalSelector.addGoal(6, new NpcGoals.HomeAtNight(this, () -> order == Order.FREE && !nationGuard));
         goalSelector.addGoal(6, new NpcGoals.Chat(this, () -> order == Order.FREE));
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.7D) {
             @Override
@@ -151,6 +149,8 @@ public class SoldierEntity extends PathfinderMob implements Identified {
                 return order == Order.FREE && getTarget() == null && super.canUse();
             }
         });
+        goalSelector.addGoal(7, new SoldierGoals.Patrol(this));
+        goalSelector.addGoal(7, new SoldierGoals.Watch(this));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
 
@@ -176,6 +176,20 @@ public class SoldierEntity extends PathfinderMob implements Identified {
             @Override
             public boolean canUse() {
                 return mode != CombatMode.PASSIVE && !hasForcedTarget() && super.canUse();
+            }
+        });
+        // Desde la muralla se ve mucho mas abajo de lo normal
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false,
+                e -> e instanceof Enemy && !(e instanceof NeutralMob neutral && !neutral.isAngry())
+                        || Diplomacy.hostile(this, e)) {
+            @Override
+            public boolean canUse() {
+                return sentry && super.canUse();
+            }
+
+            @Override
+            protected net.minecraft.world.phys.AABB getTargetSearchArea(double distance) {
+                return getBoundingBox().inflate(distance, 16.0D, distance);
             }
         });
         targetSelector.addGoal(1, new SoldierGoals.DefendOwner(this));
@@ -242,28 +256,53 @@ public class SoldierEntity extends PathfinderMob implements Identified {
     @Nullable
     UUID nation() { return nationGuard ? ownerId : null; }
 
+    boolean isSentry() { return sentry; }
+
+    float watchYaw() { return watchYaw; }
+
+    /** Guardia de ciudad sin ordenes de un jugador: puede pasear. */
+    boolean patrols() { return nationGuard && order == Order.FREE; }
+
     @Nullable
     UUID owner() { return ownerId; }
 
-    /** Guardia generado con una ciudad: vigila su puesto. */
+    /** Arquero de muralla: no se mueve de su puesto y vigila hacia fuera. */
+    private boolean sentry;
+    private float watchYaw;
+
+    /** Guardia generado con una ciudad: patrulla alrededor de su puesto. */
     void enlist(CompoundTag data) {
         origin = data;
         ownerId = data.getUUID("Nation");
         nationGuard = true;
-        guard(BlockPos.of(data.getLong("Home")));
+        free(BlockPos.of(data.getLong("Home")));
+    }
+
+    /** Le da arco y lo deja de centinela mirando hacia ese giro. */
+    void post(float yaw) {
+        sentry = true;
+        watchYaw = yaw;
+        entityData.set(SQUAD, Squad.ARCHERS.ordinal());
+        ItemStack bow = new ItemStack(Items.BOW);
+        bow.enchant(Enchantments.INFINITY_ARROWS, 1);
+        setItemSlot(EquipmentSlot.MAINHAND, bow);
+        backpack.setItem(0, new ItemStack(Items.ARROW, 1));
+        order = Order.STAY;
+        setYRot(yaw);
+        setYHeadRot(yaw);
+        yBodyRot = yaw;
     }
 
     /** Crea la ficha del censo la primera vez y la mantiene al dia. */
     private void updateIdentity() {
         Census census = Census.get(level().getServer());
-        Kingdom kingdom = Realm.get(level().getServer()).of(ownerId);
-        realmId = kingdom != null ? kingdom.id : (isRaider() || nationGuard ? ownerId : null);
+        realmId = isRaider() || nationGuard ? ownerId : null;
         Person person = census.find(personId);
         if (person == null) {
             person = census.newcomer(realmId, Census.today(level().getServer()));
             personId = person.id;
         }
-        if (person.realm == null && realmId != null) {
+        if (!java.util.Objects.equals(person.realm, realmId) && (realmId != null || person.realm != null)) {
             person.realm = realmId;
             census.setDirty();
         }
@@ -631,11 +670,13 @@ public class SoldierEntity extends PathfinderMob implements Identified {
             personId = Population.register(level().getServer(), origin).id;
             origin = null;
         }
+        // Los guardias de partidas anteriores estaban clavados en su sitio
+        if (nationGuard && !sentry && order == Order.GUARD) order = Order.FREE;
         if (forcedTarget != null && !forcedTarget.isAlive()) forcedTarget = null;
         if (personId == null || genes() == 0L || tickCount % 100 == 0) updateIdentity();
         if (order == Order.FREE) {
             if (guardPos.equals(BlockPos.ZERO)) guardPos = blockPosition();
-            restrictTo(guardPos, 20);
+            restrictTo(guardPos, nationGuard ? 28 : 20);
         } else if (hasRestriction()) {
             restrictTo(BlockPos.ZERO, -1); // sin limite
         }
@@ -828,7 +869,9 @@ public class SoldierEntity extends PathfinderMob implements Identified {
         super.dropEquipment();
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             ItemStack stack = getItemBySlot(slot);
-            if (!stack.isEmpty() && !EnchantmentHelper.hasVanishingCurse(stack)) spawnAtLocation(stack);
+            // La guardia de las ciudades casi nunca deja su equipo
+            if (!stack.isEmpty() && !EnchantmentHelper.hasVanishingCurse(stack)
+                    && (!nationGuard || random.nextInt(12) == 0)) spawnAtLocation(stack);
             setItemSlot(slot, ItemStack.EMPTY);
         }
         for (ItemStack stack : backpack.removeAllItems()) {
@@ -865,6 +908,8 @@ public class SoldierEntity extends PathfinderMob implements Identified {
         }
         tag.put("Backpack", items);
         tag.putBoolean("NationGuard", nationGuard);
+        tag.putBoolean("Sentry", sentry);
+        tag.putFloat("WatchYaw", watchYaw);
         if (origin != null) tag.put("Origin", origin);
     }
 
@@ -873,6 +918,8 @@ public class SoldierEntity extends PathfinderMob implements Identified {
         super.readAdditionalSaveData(tag);
         if (tag.hasUUID("Owner")) ownerId = tag.getUUID("Owner");
         nationGuard = tag.getBoolean("NationGuard");
+        sentry = tag.getBoolean("Sentry");
+        watchYaw = tag.getFloat("WatchYaw");
         if (tag.contains("Origin")) origin = tag.getCompound("Origin");
         entityData.set(SQUAD, tag.getInt("Squad"));
         entityData.set(KILLS, tag.getInt("Kills"));

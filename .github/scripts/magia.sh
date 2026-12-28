@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Servidor Forge de produccion con el jar del mod, Iron's Spells y sus dependencias.
+set -u
+jar=$(ls jar/*.jar | head -1); jar=$(realpath "$jar")
+mkdir -p servidor/mods && cd servidor
+forge=1.20.1-47.4.0
+curl -fsSL -o instalador.jar "https://maven.minecraftforge.net/net/minecraftforge/forge/$forge/forge-$forge-installer.jar" || exit 1
+java -jar instalador.jar --installServer > instalar.log 2>&1 || { tail -50 instalar.log; exit 1; }
+cp "$jar" mods/
+python3 - <<'PY' || exit 1
+import json, urllib.parse, urllib.request
+def get(url):
+    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "yisusp2/mi-ejercito CI"}))
+query = urllib.parse.urlencode({"loaders": '["forge"]', "game_versions": '["1.20.1"]'})
+pending, seen = ["irons-spells-n-spellbooks", "geckolib", "curios", "caelus", "playeranimator"], set()
+while pending:
+    project = pending.pop(0)
+    info = json.load(get("https://api.modrinth.com/v2/project/" + project))
+    if info["id"] in seen:
+        continue
+    seen.add(info["id"])
+    version = json.load(get(f"https://api.modrinth.com/v2/project/{info['id']}/version?{query}"))[0]
+    file = next((f for f in version["files"] if f["primary"]), version["files"][0])
+    print("descargado", file["filename"])
+    open("mods/" + file["filename"], "wb").write(get(file["url"]).read())
+    pending += [d["project_id"] for d in version["dependencies"] if d["dependency_type"] == "required" and d["project_id"]]
+PY
+echo "eula=true" > eula.txt
+printf 'level-seed=12345\nonline-mode=false\nmax-tick-time=-1\nspawn-protection=0\n' > server.properties
+mkfifo entrada
+bash run.sh nogui < entrada > servidor.log 2>&1 &
+pid=$!
+exec 3> entrada
+
+esperar() { # texto segundos
+  for _ in $(seq "$2"); do
+    grep -q "$1" servidor.log && return 0
+    grep -q "This crash report has been saved" servidor.log && return 1
+    kill -0 $pid 2>/dev/null || return 1
+    sleep 1
+  done
+  return 1
+}
+fallo() { echo "FALLO: $1"; grep -m3 -B5 -A60 -E "Exception|Missing or unsupported" servidor.log; tail -80 servidor.log; exit 1; }
+
+esperar 'Done (' 600 || fallo "el servidor no arranca"
+echo "forceload add -48 -48 80 80" >&3
+sleep 20
+echo "execute positioned 0 100 0 run reino prueba_magia" >&3
+esperar 'PRUEBA MAGIA' 300 || fallo "la prueba de magia no termina"
+# Deja que proyectiles, invocaciones y objetos hagan sus ticks
+sleep 120
+echo "execute if entity @e[type=miejercito:soldado]" >&3
+sleep 10
+echo "stop" >&3
+for _ in $(seq 120); do kill -0 $pid 2>/dev/null || break; sleep 1; done
+ls crash-reports 2>/dev/null && fallo "hubo un crasheo"
+grep -q 'Stopping the server' servidor.log || fallo "el servidor no llego a cerrarse"
+
+echo "===== RESULTADO ====="
+grep -E "PRUEBA|Test passed|Test failed" servidor.log | sed -E 's/^.*\]: //' | cut -c1-200
+echo "===== AVISOS DE MAGIA ====="
+grep -A8 -m6 "Error al usar Iron\|No se pudo leer Curios" servidor.log | head -80
+echo "===== ERRORES ====="
+grep -nE "/ERROR\]|Exception" servidor.log | head -40
