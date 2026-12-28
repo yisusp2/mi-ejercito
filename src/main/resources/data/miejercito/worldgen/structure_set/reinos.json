@@ -1,10 +1,14 @@
 {
-  "structures": [{"structure": "miejercito:reino", "weight": 1}],
+  "structures": [
+    {
+      "structure": "miejercito:reino",
+      "weight": 1
+    }
+  ],
   "placement": {
     "type": "minecraft:random_spread",
     "spacing": 40,
     "separation": 16,
-    "salt": 741236589,
-    "exclusion_zone": {"other_set": "minecraft:villages", "chunk_count": 10}
+    "salt": 741236589
   }
 }

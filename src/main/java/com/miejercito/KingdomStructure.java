@@ -6,15 +6,21 @@ import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Random;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Las ciudades de los reinos. El mundo se divide en territorios de 4x4 celdas: cada uno es un
@@ -30,19 +36,52 @@ public class KingdomStructure extends Structure {
     @Override
     public StructureType<?> type() { return ModWorld.KINGDOM.get(); }
 
-    @Override
-    public Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
-        ChunkPos chunk = context.chunkPos();
-        int cellX = Math.floorDiv(chunk.x, SPACING), cellZ = Math.floorDiv(chunk.z, SPACING);
-        int regionX = Math.floorDiv(cellX, TERRITORY), regionZ = Math.floorDiv(cellZ, TERRITORY);
-        boolean capital = Math.floorMod(cellX, TERRITORY) == 1 && Math.floorMod(cellZ, TERRITORY) == 1;
+    /** Los mismos valores que structure_set/reinos.json y la distribucion vanilla de las aldeas. */
+    private static final RandomSpreadStructurePlacement CITIES =
+            new RandomSpreadStructurePlacement(SPACING, 16, RandomSpreadType.LINEAR, 741236589);
+    private static final RandomSpreadStructurePlacement VILLAGES =
+            new RandomSpreadStructurePlacement(34, 8, RandomSpreadType.LINEAR, 10387312);
 
-        long seed = context.seed() ^ chunk.x * 341873128712L ^ chunk.z * 132897987541L;
-        Random random = new Random(seed);
-        int roll = random.nextInt(100);
-        CityPlan.Size size = capital ? CityPlan.Size.CAPITAL : roll < 40 ? CityPlan.Size.VILLAGE
-                : roll < 80 ? CityPlan.Size.TOWN : CityPlan.Size.CITY;
+    private record Region(ChunkGenerator generator, long seed, int x, int z) {}
 
+    private static final Map<Region, Optional<ChunkPos>> CAPITALS = new ConcurrentHashMap<>();
+
+    /**
+     * La capital de un territorio: el primer sitio valido empezando por el centro. Asi todo reino
+     * con algo de tierra firme tiene palacio y reyes.
+     */
+    public static Optional<ChunkPos> capital(GenerationContext context, int regionX, int regionZ) {
+        Region key = new Region(context.chunkGenerator(), context.seed(), regionX, regionZ);
+        Optional<ChunkPos> known = CAPITALS.get(key);
+        if (known != null) return known;
+        Optional<ChunkPos> found = Optional.empty();
+        int[][] order = {{1, 1}, {2, 1}, {1, 2}, {2, 2}, {0, 1}, {1, 0}, {3, 1}, {2, 0}, {0, 2}, {1, 3}, {3, 2}, {2, 3},
+                {0, 0}, {3, 0}, {0, 3}, {3, 3}};
+        for (int[] cell : order) {
+            ChunkPos candidate = CITIES.getPotentialStructureChunk(context.seed(),
+                    (regionX * TERRITORY + cell[0]) * SPACING, (regionZ * TERRITORY + cell[1]) * SPACING);
+            if (ground(context, candidate, CityPlan.Size.CAPITAL).isPresent()) {
+                found = Optional.of(candidate);
+                break;
+            }
+        }
+        CAPITALS.put(key, found);
+        return found;
+    }
+
+    public static int region(int chunk) { return Math.floorDiv(chunk, SPACING * TERRITORY); }
+
+    /** Altura a la que se asienta una ciudad en ese chunk, o vacio si el sitio no sirve. */
+    private static OptionalInt ground(GenerationContext context, ChunkPos chunk, CityPlan.Size size) {
+        boolean capital = size == CityPlan.Size.CAPITAL;
+        // Lejos de las aldeas vanilla
+        int near = capital ? 7 : 9;
+        for (int i = -1; i <= 1; i++) {
+            for (int j = -1; j <= 1; j++) {
+                ChunkPos village = VILLAGES.getPotentialStructureChunk(context.seed(), chunk.x + i * 34, chunk.z + j * 34);
+                if (Math.abs(village.x - chunk.x) <= near && Math.abs(village.z - chunk.z) <= near) return OptionalInt.empty();
+            }
+        }
         // Terreno: se descartan el mar y las montanas muy abruptas
         int x = chunk.getMiddleBlockX(), z = chunk.getMiddleBlockZ(), r = size.radius;
         int[] heights = new int[25];
@@ -52,17 +91,37 @@ public class KingdomStructure extends Structure {
                 int px = x + i * r / 2, pz = z + j * r / 2;
                 int surface = context.chunkGenerator().getFirstOccupiedHeight(px, pz,
                         Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState());
-                int ground = context.chunkGenerator().getFirstOccupiedHeight(px, pz,
+                int floor = context.chunkGenerator().getFirstOccupiedHeight(px, pz,
                         Heightmap.Types.OCEAN_FLOOR_WG, context.heightAccessor(), context.randomState());
-                if (surface - ground > 1) water++;
+                if (surface - floor > 1) water++;
                 heights[n++] = surface;
             }
         }
         Arrays.sort(heights);
         // Se ignoran las dos muestras mas extremas de cada lado
-        if (water > (capital ? 7 : 4) || heights[22] - heights[2] > (capital ? 34 : 22)) return Optional.empty();
+        if (water > (capital ? 8 : 4) || heights[22] - heights[2] > (capital ? 40 : 22)) return OptionalInt.empty();
         int y = Math.max(heights[12], context.chunkGenerator().getSeaLevel());
-        if (y > context.heightAccessor().getMaxBuildHeight() - 80) return Optional.empty();
+        if (y > context.heightAccessor().getMaxBuildHeight() - 80) return OptionalInt.empty();
+        boolean biome = context.validBiome().test(context.chunkGenerator().getBiomeSource()
+                .getNoiseBiome(x >> 2, y >> 2, z >> 2, context.randomState().sampler()));
+        return biome ? OptionalInt.of(y) : OptionalInt.empty();
+    }
+
+    @Override
+    public Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+        ChunkPos chunk = context.chunkPos();
+        int regionX = region(chunk.x), regionZ = region(chunk.z);
+        boolean capital = capital(context, regionX, regionZ).map(chunk::equals).orElse(false);
+
+        long seed = context.seed() ^ chunk.x * 341873128712L ^ chunk.z * 132897987541L;
+        Random random = new Random(seed);
+        int roll = random.nextInt(100);
+        CityPlan.Size size = capital ? CityPlan.Size.CAPITAL : roll < 40 ? CityPlan.Size.VILLAGE
+                : roll < 80 ? CityPlan.Size.TOWN : CityPlan.Size.CITY;
+
+        OptionalInt height = ground(context, chunk, size);
+        if (height.isEmpty()) return Optional.empty();
+        int x = chunk.getMiddleBlockX(), z = chunk.getMiddleBlockZ(), y = height.getAsInt();
 
         // Identidad del reino: igual para todas las ciudades del territorio
         Random kingdom = new Random(context.seed() ^ regionX * 92821L ^ regionZ * 68917L ^ 0x5EED);

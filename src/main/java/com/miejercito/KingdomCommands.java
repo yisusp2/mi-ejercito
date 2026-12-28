@@ -64,6 +64,7 @@ public final class KingdomCommands {
             root.then(Commands.literal("nombrar").then(Commands.literal(title.name().toLowerCase())
                     .executes(c -> run(c, (p, k) -> ennoble(p, k, title)))));
         }
+        root.then(Commands.literal("capital").executes(c -> capital(c.getSource())));
         root.then(Commands.literal("diplomacia").executes(c -> run(c, KingdomCommands::diplomacy)));
         for (String action : List.of("regalo", "comercio", "alianza", "guerra", "paz")) {
             root.then(Commands.literal(action).then(Commands.argument("reino", IntegerArgumentType.integer(1))
@@ -225,4 +226,24 @@ public final class KingdomCommands {
             player.sendSystemMessage(row);
         }
     }
+
+    /** Donde esta la capital del territorio en el que se encuentra quien pregunta. */
+    private static int capital(net.minecraft.commands.CommandSourceStack source) {
+        var level = source.getServer().overworld();
+        var chunks = level.getChunkSource();
+        var biomes = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BIOME,
+                new net.minecraft.resources.ResourceLocation("miejercito", "has_structure/reino"));
+        var here = new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(source.getPosition()));
+        var context = new net.minecraft.world.level.levelgen.structure.Structure.GenerationContext(
+                source.getServer().registryAccess(), chunks.getGenerator(), chunks.getGenerator().getBiomeSource(),
+                chunks.randomState(), level.getStructureManager(), level.getSeed(), here, level,
+                biome -> biome.is(biomes));
+        var found = KingdomStructure.capital(context, KingdomStructure.region(here.x), KingdomStructure.region(here.z));
+        String text = found.map(c -> "La capital de este territorio esta en x=" + c.getMiddleBlockX()
+                        + " z=" + c.getMiddleBlockZ())
+                .orElse("Este territorio no tiene capital: es casi todo mar o montana. Viaja unos 2500 bloques.");
+        source.sendSuccess(() -> net.minecraft.network.chat.Component.literal(text), false);
+        return found.isPresent() ? 1 : 0;
+    }
+
 }

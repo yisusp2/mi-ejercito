@@ -99,6 +99,8 @@ Los nobles aumentan los impuestos. Al morir, el titulo pasa a su hijo mayor, her
 Ver "Reinos del mundo".
 
 ## Reinos del mundo
+
+- `/reino capital` (con trucos) dice dónde está la capital, el palacio y los reyes, del territorio en el que estás.
 El mundo genera ciudades amuralladas, villas y aldeas. Cada territorio (unos 2500 x 2500 bloques) es un reino,
 de una sola raza o mixto, con su casa real. La **capital** tiene el palacio con el rey, la reina y los principes;
 cada ciudad tiene un **cacique** que la manda, ademas de nobles, guardias y vecinos con sus oficios.
