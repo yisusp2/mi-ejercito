@@ -1,0 +1,8 @@
+name: Ver bloques
+on: [push]
+jobs:
+  ver:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 ver.py
