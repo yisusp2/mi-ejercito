@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -72,7 +73,7 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
 
     private static final Map<Key, List<City>> TERRITORIES = new ConcurrentHashMap<>();
     private static final Map<Key, List<Road>> ROADS = new ConcurrentHashMap<>();
-    private static final Map<Key, Land> LAND = new ConcurrentHashMap<>();
+    private static final Map<Key, Land> LAND = new ConcurrentHashMap<>(), ROUGH = new ConcurrentHashMap<>();
     /** Lo que puede desviarse un camino de la linea entre sus extremos. */
     private static final int DETOUR = 160, CELL = 32;
     /** Milisegundos gastados trazando, para vigilar que no congele el juego. */
@@ -83,6 +84,7 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         TERRITORIES.clear();
         ROADS.clear();
         LAND.clear();
+        ROUGH.clear();
     }
 
     /** Las ciudades de un territorio; la capital va la primera. */
@@ -144,7 +146,36 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
                 : new int[] {city.x, city.z + Integer.signum(dz) * d};
     }
 
-    /** Una sola consulta de altura por punto: es lo caro de todo el trazado. El oceano ni se mide. */
+    /**
+     * Altura aproximada para elegir por donde pasar: la misma estimacion rapida que usa el juego, mucho
+     * mas barata que calcular la columna entera. El trazado elegido se mide luego con precision.
+     */
+    private static Land rough(Structure.GenerationContext context, int x, int z) {
+        Key key = new Key(context.seed(), x, z);
+        Land known = ROUGH.get(key);
+        if (known != null) return known;
+        int sea = context.chunkGenerator().getSeaLevel() - 1;
+        Holder<Biome> biome = context.chunkGenerator().getBiomeSource().getNoiseBiome(x >> 2, sea >> 2, z >> 2,
+                context.randomState().sampler());
+        boolean ocean = biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN);
+        boolean river = biome.is(BiomeTags.IS_RIVER);
+        int height = sea;
+        if (!ocean && !river) {
+            var density = context.randomState().router().initialDensityWithoutJaggedness();
+            height = context.heightAccessor().getMinBuildHeight();
+            for (int y = 256; y > height; y -= 8) {
+                if (density.compute(new DensityFunction.SinglePointContext(x, y, z)) > 0.390625D) {
+                    height = y + 4;
+                    break;
+                }
+            }
+        }
+        Land land = new Land(height, Math.max(height, sea), ocean, river);
+        ROUGH.put(key, land);
+        return land;
+    }
+
+    /** La altura exacta, para el perfil de la calzada. */
     private static Land land(Structure.GenerationContext context, int x, int z) {
         Key key = new Key(context.seed(), x, z);
         Land known = LAND.get(key);
@@ -188,7 +219,7 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
                 }
                 return path;
             }
-            Land here = land(context, cx * CELL + CELL / 2, cz * CELL + CELL / 2);
+            Land here = rough(context, cx * CELL + CELL / 2, cz * CELL + CELL / 2);
             for (int i = -1; i <= 1; i++) {
                 for (int j = -1; j <= 1; j++) {
                     int nx = cx + i, nz = cz + j;
@@ -197,9 +228,9 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
                     if (closed.contains(next)) continue;
                     int px = nx * CELL + CELL / 2, pz = nz * CELL + CELL / 2;
                     if (inCity(road.avoid, px, pz, Walls.MARGIN + 10)) continue;
-                    Land there = land(context, px, pz);
+                    Land there = rough(context, px, pz);
                     if (there.ocean) continue;
-                    boolean water = there.surface > there.floor;
+                    boolean water = there.river || there.floor < context.chunkGenerator().getSeaLevel() - 14;
                     double length = Math.hypot(i, j) * CELL;
                     double climb = Math.abs(there.surface - here.surface);
                     // Subir cuesta mucho mas cuanto mas empinado; el agua solo se cruza por lo estrecho
