@@ -51,7 +51,6 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
-import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
@@ -134,7 +133,7 @@ public class SoldierEntity extends PathfinderMob implements Identified {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new OpenDoorGoal(this, true));
+        goalSelector.addGoal(1, new DoorGoal(this));
         // Por encima del combate a distancia: si no, un mago en posicion nunca llega a lanzar
         goalSelector.addGoal(1, new CastGoal(this));
         goalSelector.addGoal(2, new SoldierGoals.Ranged(this));
@@ -150,6 +149,7 @@ public class SoldierEntity extends PathfinderMob implements Identified {
                 return order == Order.FREE && getTarget() == null && super.canUse();
             }
         });
+        goalSelector.addGoal(6, new SoldierGoals.Beat(this));
         goalSelector.addGoal(7, new SoldierGoals.Patrol(this));
         goalSelector.addGoal(7, new SoldierGoals.Watch(this));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -222,7 +222,8 @@ public class SoldierEntity extends PathfinderMob implements Identified {
     public EntityDimensions getDimensions(Pose pose) {
         Genome genome = Genome.unpack(genes());
         return genes() == 0L ? super.getDimensions(pose)
-                : super.getDimensions(pose).scale(genome.widthScale(), genome.heightScale());
+                : super.getDimensions(pose).scale(Math.min(1.0F, genome.widthScale()),
+                        Math.min(1.0F, genome.heightScale()));
     }
 
     @Override
@@ -258,6 +259,9 @@ public class SoldierEntity extends PathfinderMob implements Identified {
     UUID nation() { return nationGuard ? ownerId : null; }
 
     boolean isSentry() { return sentry; }
+
+    /** Centinela sin ordenes de un jugador: recorre su tramo de muralla. */
+    boolean walksBeat() { return sentry && nationGuard && order == Order.STAY; }
 
     float watchYaw() { return watchYaw; }
 
@@ -761,13 +765,15 @@ public class SoldierEntity extends PathfinderMob implements Identified {
         return getMainHandItem().getItem() instanceof TridentItem && distanceToSqr(target) > 16.0D;
     }
 
-    /** Los magos con hechizos no cargan cuerpo a cuerpo. */
+    /** Quien pelea con magia mantiene la distancia: los magos, o cualquiera con un pergamino en la mano. */
     public boolean isCaster() {
-        if (getSquad() != Squad.MAGES) return false;
+        if (!SpellCompat.loaded()) return false;
         // Revisar el inventario solo una vez por segundo
         if (tickCount >= casterCheckAt) {
             casterCheckAt = tickCount + 20;
-            caster = !knownSpells().isEmpty();
+            boolean armed = !getMainHandItem().isEmpty() && SpellCompat.read(getMainHandItem()).isEmpty();
+            // Un guerrero con un pergamino en la mochila lo lanza, pero sigue peleando con su arma
+            caster = (getSquad() == Squad.MAGES || !armed) && !knownSpells().isEmpty();
         }
         return caster;
     }

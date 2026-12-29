@@ -37,6 +37,25 @@ final class SelfTest {
         return soldier;
     }
 
+    private static void reader(ServerLevel level, int x, int z, SpellCompat.Spell spell, boolean mage) {
+        SoldierEntity reader = soldier(level, x, z);
+        var target = net.minecraft.world.entity.EntityType.HUSK.create(level);
+        target.moveTo(reader.getX(), reader.getY(), reader.getZ() + 8, 180, 0);
+        target.setNoAi(true);
+        level.addFreshEntity(target);
+        if (mage) {
+            while (reader.getSquad() != Squad.MAGES) reader.cycleSquad();
+            reader.addTag("pergamino");
+            reader.setItemSlot(EquipmentSlot.MAINHAND, SpellCompat.scroll(spell));
+        } else {
+            reader.addTag("mochila");
+            reader.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+            reader.getBackpack().setItem(0, SpellCompat.scroll(spell));
+            reader.stay();
+            reader.attack(target);
+        }
+    }
+
     /** Lanza todos los hechizos y equipa todos los objetos de Iron's Spells en soldados. */
     static int magic(CommandSourceStack source) {
         if (!SpellCompat.loaded()) {
@@ -70,18 +89,12 @@ final class SelfTest {
             }
         }
 
-        // Un mago con un pergamino lo tiene que leer y gastar el solo, con su propia IA
+        // Con su propia IA: un mago con el pergamino en la mano, y un soldado sin escuadron, con espada,
+        // el pergamino en la mochila y quieto, al que se le ordena atacar
         SpellCompat.all().stream().filter(s -> s.id().equals("magic_missile") || s.id().equals("firebolt"))
                 .findFirst().ifPresent(spell -> {
-                    SoldierEntity reader = soldier(level, at.getX() - 32, at.getZ() - 32);
-                    while (reader.getSquad() != Squad.MAGES) reader.cycleSquad();
-                    reader.addTag("pergamino");
-                    reader.setItemSlot(EquipmentSlot.MAINHAND, SpellCompat.scroll(spell));
-                    var target = net.minecraft.world.entity.EntityType.HUSK.create(level);
-                    target.moveTo(reader.getX(), reader.getY(), reader.getZ() + 8, 180, 0);
-                    target.setNoAi(true);
-                    level.addFreshEntity(target);
-                    LOG.info("PRUEBA pergamino: hechizos leidos {}", reader.knownSpells().size());
+                    reader(level, at.getX() - 32, at.getZ() - 32, spell, true);
+                    reader(level, at.getX() - 32, at.getZ() + 40, spell, false);
                 });
 
         int items = 0, i = 0;

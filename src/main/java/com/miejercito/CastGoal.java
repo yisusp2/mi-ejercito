@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Los magos lanzan los hechizos de sus libros y pergaminos. */
+/** Cualquier soldado que lleve un libro o un pergamino lanza sus hechizos en combate. */
 class CastGoal extends Goal {
     private static final Set<String> HEALS = Set.of(
             "heal", "greater_heal", "cloud_of_regeneration", "healing_circle", "blessing_of_life");
@@ -43,7 +43,7 @@ class CastGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (soldier.getSquad() != Squad.MAGES || !SpellCompat.loaded() || soldier.tickCount < nextCast) return false;
+        if (!SpellCompat.loaded() || soldier.tickCount < nextCast) return false;
         nextCast = soldier.tickCount + 10;
         plan = choose();
         return plan != null;
@@ -115,7 +115,7 @@ class CastGoal extends Goal {
                 else if (soldier.getHealth() < soldier.getMaxHealth() * 0.6F) options.add(new Plan(spell, soldier));
             } else if (BUFFS.contains(spell.id())) {
                 if (target != null) options.add(new Plan(spell, soldier));
-            } else if (target != null && soldier.distanceToSqr(target) < 20 * 20 && soldier.hasLineOfSight(target)) {
+            } else if (target != null && soldier.distanceToSqr(target) < 28 * 28 && soldier.hasLineOfSight(target)) {
                 options.add(new Plan(spell, target));
             }
         }

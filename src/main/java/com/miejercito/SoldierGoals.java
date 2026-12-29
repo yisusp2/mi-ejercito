@@ -244,6 +244,56 @@ public final class SoldierGoals {
         }
     }
 
+    /** Los arqueros recorren el adarve a un lado y otro de su puesto, sin bajarse de la muralla. */
+    static class Beat extends Goal {
+        private final SoldierEntity soldier;
+        private int wait, side = 1;
+
+        Beat(SoldierEntity soldier) {
+            this.soldier = soldier;
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (!soldier.walksBeat() || soldier.getTarget() != null || !soldier.getNavigation().isDone()) return false;
+            if (wait > 0) {
+                wait--;
+                return false;
+            }
+            return true;
+        }
+
+        @Override
+        public void start() {
+            wait = 5 + soldier.getRandom().nextInt(20);
+            side = -side;
+            BlockPos post = soldier.getGuardPos();
+            // La tangente de la muralla es perpendicular a hacia donde vigila
+            net.minecraft.core.Direction along = net.minecraft.core.Direction.fromYRot(soldier.watchYaw()).getClockWise();
+            if (side < 0) along = along.getOpposite();
+            BlockPos far = post;
+            for (int i = 1; i <= 12; i++) {
+                BlockPos next = post.relative(along, i);
+                if (!walkable(next)) break;
+                far = next;
+            }
+            soldier.getNavigation().moveTo(far.getX() + 0.5D, far.getY(), far.getZ() + 0.5D, 0.6D);
+        }
+
+        private boolean walkable(BlockPos pos) {
+            var level = soldier.level();
+            return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
+                    && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()
+                    && !level.getBlockState(pos.below()).getCollisionShape(level, pos.below()).isEmpty();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return soldier.walksBeat() && soldier.getTarget() == null && !soldier.getNavigation().isDone();
+        }
+    }
+
     /** La guardia de las ciudades recorre su zona en vez de quedarse plantada. */
     static class Patrol extends Goal {
         private final SoldierEntity soldier;

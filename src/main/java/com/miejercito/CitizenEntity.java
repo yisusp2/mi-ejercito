@@ -130,7 +130,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new PanicGoal(this, 1.4D));
         goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Monster.class, 10.0F, 1.0D, 1.35D));
-        goalSelector.addGoal(2, new OpenDoorGoal(this, true));
+        goalSelector.addGoal(2, new DoorGoal(this));
         goalSelector.addGoal(2, new WhileTrading());
         goalSelector.addGoal(4, new NpcGoals.HomeAtNight(this, () -> true));
         goalSelector.addGoal(5, new WorkGoal(this));
@@ -269,7 +269,8 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
     public EntityDimensions getDimensions(Pose pose) {
         Genome genome = Genome.unpack(genes());
         return genes() == 0L ? super.getDimensions(pose)
-                : super.getDimensions(pose).scale(genome.widthScale(), genome.heightScale());
+                : super.getDimensions(pose).scale(Math.min(1.0F, genome.widthScale()),
+                        Math.min(1.0F, genome.heightScale()));
     }
 
     @Override

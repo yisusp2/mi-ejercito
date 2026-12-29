@@ -33,6 +33,12 @@ echo "say GUARDIAS" >&3
 echo "execute if entity @e[type=miejercito:soldado]" >&3
 echo "data get entity @e[type=miejercito:ciudadano,limit=1]" >&3
 sleep 60
+# Un arquero de muralla tiene que moverse: se anota su posicion varias veces
+echo "tag @e[type=miejercito:soldado,nbt={Sentry:1b},limit=1,sort=random] add ronda" >&3
+for _ in 1 2 3 4; do
+  echo "data get entity @e[type=miejercito:soldado,tag=ronda,limit=1] Pos" >&3
+  sleep 9
+done
 # La capital del primer territorio
 echo "execute positioned 832 70 832 run reino capital" >&3
 sleep 40
@@ -61,7 +67,7 @@ echo "stop" >&3
 esperar 'BUILD SUCCESSFUL' 300 || fallo "el servidor no se cierra bien"
 
 echo "===== RESULTADO ====="
-grep -E "nearest miejercito|La capital|arretera|CIUDADANOS|GUARDIAS|REY|REINA|CACIQUE|TOTAL|Can.t keep up|Test passed|Test failed|has the following entity data" servidor.log | cut -c1-600
+grep -E "entity data: \[-?[0-9]|nearest miejercito|La capital|arretera|CIUDADANOS|GUARDIAS|REY|REINA|CACIQUE|TOTAL|Can.t keep up|Test passed|Test failed|has the following entity data" servidor.log | cut -c1-600
 echo "===== ERRORES ====="
 grep -nE "ERROR|Exception|Parsing error|Couldn't (parse|load)|miejercito.*(WARN|rror)" servidor.log | head -60
 grep -A12 -m5 -E "Exception" servidor.log | head -80
