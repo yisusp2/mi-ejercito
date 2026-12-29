@@ -1,14 +1,19 @@
 package com.miejercito;
 
-import com.miejercito.mundo.CityPlan;
+import com.miejercito.mundo.Walls;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -19,27 +24,56 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Las carreteras. Cada chunk recalcula que caminos lo cruzan: dentro de un reino todas las
- * ciudades quedan unidas, y las capitales vecinas tambien entre si. Cruzan el agua con puentes.
+ * Las carreteras. Dentro de un reino todas las ciudades quedan unidas, y las capitales vecinas
+ * tambien entre si. El trazado busca el camino mas comodo sobre el terreno: rodea montanas y
+ * ciudades, suaviza las cuestas con losas y solo cruza rios (con puentes), nunca el oceano.
  */
 public class Roads extends Feature<NoneFeatureConfiguration> {
     public Roads(Codec<NoneFeatureConfiguration> codec) { super(codec); }
 
     record City(int x, int y, int z, int radius) {}
 
-    /** Un camino entre dos puertas: puntos intermedios y alturas de las ciudades de los extremos. */
-    record Road(int[][] points, int startY, int endY, int minX, int minZ, int maxX, int maxZ) {}
+    /** Un punto del trazado: altura de la calzada, si es puente y la distancia recorrida. */
+    record Node(double x, double z, double y, boolean bridge, int style, double along) {}
+
+    /** Un camino entre dos ciudades. El trazado se calcula la primera vez que hace falta. */
+    static final class Road {
+        final City from, to;
+        final List<City> avoid;
+        final int minX, minZ, maxX, maxZ;
+        private Node[] route;
+
+        Road(City from, City to, List<City> avoid) {
+            this.from = from;
+            this.to = to;
+            this.avoid = avoid;
+            minX = Math.min(from.x, to.x) - DETOUR - 8;
+            minZ = Math.min(from.z, to.z) - DETOUR - 8;
+            maxX = Math.max(from.x, to.x) + DETOUR + 8;
+            maxZ = Math.max(from.z, to.z) + DETOUR + 8;
+        }
+
+        synchronized Node[] route(Structure.GenerationContext context) {
+            if (route == null) route = plot(context, this);
+            return route;
+        }
+    }
 
     private record Key(long seed, int x, int z) {}
 
+    /** Terreno en un punto: suelo firme, superficie (agua incluida) y clase de agua. */
+    private record Land(int floor, int surface, boolean ocean, boolean river) {}
+
     private static final Map<Key, List<City>> TERRITORIES = new ConcurrentHashMap<>();
     private static final Map<Key, List<Road>> ROADS = new ConcurrentHashMap<>();
-    /** Distancia desde la puerta en la que el camino baja o sube hasta el terreno. */
-    private static final int RAMP = 24;
+    private static final Map<Key, Land> LAND = new ConcurrentHashMap<>();
+    /** Lo que puede desviarse un camino de la linea entre sus extremos. */
+    private static final int DETOUR = 192, CELL = 16;
 
     static void forget() {
         TERRITORIES.clear();
         ROADS.clear();
+        LAND.clear();
     }
 
     /** Las ciudades de un territorio; la capital va la primera. */
@@ -52,7 +86,7 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         return found;
     }
 
-    /** Los caminos que pueden pasar por un territorio. */
+    /** Los caminos que salen de un territorio. */
     static List<Road> roads(Structure.GenerationContext context, int rx, int rz) {
         Key key = new Key(context.seed(), rx, rz);
         List<Road> known = ROADS.get(key);
@@ -76,7 +110,7 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
                         }
                     }
                 }
-                roads.add(road(from, to));
+                roads.add(new Road(from, to, cities));
                 linked.add(to);
                 loose.remove(to);
             }
@@ -85,7 +119,10 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
                 List<City> other = territory(context, rx + n[0], rz + n[1]);
                 if (other.isEmpty()) continue;
                 boolean forward = n[0] + n[1] > 0;
-                roads.add(forward ? road(cities.get(0), other.get(0)) : road(other.get(0), cities.get(0)));
+                List<City> here = forward ? cities : other, there = forward ? other : cities;
+                List<City> avoid = new ArrayList<>(here);
+                avoid.addAll(there);
+                roads.add(new Road(here.get(0), there.get(0), avoid));
             }
         }
         ROADS.put(key, roads);
@@ -98,37 +135,184 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
                 : new int[] {city.x, city.z + Integer.signum(dz) * d};
     }
 
-    private static Road road(City a, City b) {
-        List<int[]> points = new ArrayList<>();
-        points.add(gate(a, b, 3));
-        int[] from = gate(a, b, 22), to = gate(b, a, 22);
-        points.add(from);
-        double dx = to[0] - from[0], dz = to[1] - from[1], length = Math.max(1.0D, Math.hypot(dx, dz));
-        double phase = new Random(a.x * 31L + a.z * 17L + b.x * 7L + b.z).nextDouble() * Math.PI * 2;
-        int steps = (int) (length / 16) + 1;
-        for (int i = 1; i < steps; i++) {
-            double t = i / (double) steps;
-            // Curvas suaves que se apagan junto a las puertas
-            double bend = Math.sin(t * Math.PI) * Math.sin(t * length / 55.0D + phase) * 16.0D;
-            points.add(new int[] {(int) Math.round(from[0] + dx * t - dz / length * bend),
-                    (int) Math.round(from[1] + dz * t + dx / length * bend)});
-        }
-        points.add(to);
-        points.add(gate(b, a, 3));
-        int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
-        for (int[] p : points) {
-            minX = Math.min(minX, p[0]);
-            minZ = Math.min(minZ, p[1]);
-            maxX = Math.max(maxX, p[0]);
-            maxZ = Math.max(maxZ, p[1]);
-        }
-        return new Road(points.toArray(int[][]::new), a.y, b.y, minX - 5, minZ - 5, maxX + 5, maxZ + 5);
+    private static Land land(Structure.GenerationContext context, int x, int z) {
+        Key key = new Key(context.seed(), x, z);
+        Land known = LAND.get(key);
+        if (known != null) return known;
+        var generator = context.chunkGenerator();
+        int surface = generator.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG,
+                context.heightAccessor(), context.randomState());
+        int floor = generator.getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG,
+                context.heightAccessor(), context.randomState());
+        Holder<Biome> biome = generator.getBiomeSource().getNoiseBiome(x >> 2, surface >> 2, z >> 2,
+                context.randomState().sampler());
+        Land land = new Land(floor, surface, biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN),
+                biome.is(BiomeTags.IS_RIVER));
+        LAND.put(key, land);
+        return land;
     }
 
-    private static double distance(double x, double z, int[] a, int[] b) {
-        double dx = b[0] - a[0], dz = b[1] - a[1], len = dx * dx + dz * dz;
-        double t = len == 0 ? 0 : Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / len));
-        return Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz);
+    private static long cell(int x, int z) { return ((long) x << 32) | (z & 0xffffffffL); }
+
+    private record Step(long cell, double cost, double estimate) {}
+
+    /** Busqueda del camino mas comodo en una rejilla de 16 bloques. Null si no hay forma por tierra. */
+    private static List<int[]> search(Structure.GenerationContext context, Road road, int[] start, int[] goal) {
+        int sx = Math.floorDiv(start[0], CELL), sz = Math.floorDiv(start[1], CELL);
+        int gx = Math.floorDiv(goal[0], CELL), gz = Math.floorDiv(goal[1], CELL);
+        int lowX = Math.floorDiv(road.minX, CELL), highX = Math.floorDiv(road.maxX, CELL);
+        int lowZ = Math.floorDiv(road.minZ, CELL), highZ = Math.floorDiv(road.maxZ, CELL);
+        PriorityQueue<Step> open = new PriorityQueue<>(Comparator.comparingDouble(Step::estimate));
+        Map<Long, Double> costs = new HashMap<>();
+        Map<Long, Long> parents = new HashMap<>();
+        Set<Long> closed = new HashSet<>();
+        costs.put(cell(sx, sz), 0.0D);
+        open.add(new Step(cell(sx, sz), 0, 0));
+        while (!open.isEmpty() && closed.size() < 12000) {
+            Step step = open.poll();
+            if (!closed.add(step.cell)) continue;
+            int cx = (int) (step.cell >> 32), cz = (int) step.cell;
+            if (cx == gx && cz == gz) {
+                LinkedList<int[]> path = new LinkedList<>();
+                for (Long at = step.cell; at != null; at = parents.get(at)) {
+                    path.addFirst(new int[] {(int) (at >> 32) * CELL + CELL / 2, at.intValue() * CELL + CELL / 2});
+                }
+                return path;
+            }
+            Land here = land(context, cx * CELL + CELL / 2, cz * CELL + CELL / 2);
+            for (int i = -1; i <= 1; i++) {
+                for (int j = -1; j <= 1; j++) {
+                    int nx = cx + i, nz = cz + j;
+                    if (i == 0 && j == 0 || nx < lowX || nx > highX || nz < lowZ || nz > highZ) continue;
+                    long next = cell(nx, nz);
+                    if (closed.contains(next)) continue;
+                    int px = nx * CELL + CELL / 2, pz = nz * CELL + CELL / 2;
+                    if (inCity(road.avoid, px, pz, Walls.MARGIN + 10)) continue;
+                    Land there = land(context, px, pz);
+                    if (there.ocean) continue;
+                    boolean water = there.surface > there.floor;
+                    double length = Math.hypot(i, j) * CELL;
+                    double climb = Math.abs(there.surface - here.surface);
+                    // Subir cuesta mucho mas cuanto mas empinado; el agua solo se cruza por lo estrecho
+                    double weight = 1.0D + climb * climb / 18.0D + (water ? there.river ? 2.5D : 7.0D : 0.0D);
+                    double cost = step.cost + length * weight;
+                    if (cost >= costs.getOrDefault(next, Double.MAX_VALUE)) continue;
+                    costs.put(next, cost);
+                    parents.put(next, step.cell);
+                    open.add(new Step(next, cost, cost + Math.hypot(gx - nx, gz - nz) * CELL * 1.1D));
+                }
+            }
+        }
+        return null;
+    }
+
+    private static double spline(double a, double b, double c, double d, double t) {
+        return 0.5D * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - 3 * c + d - a) * t * t * t);
+    }
+
+    /** El trazado definitivo: curvas suaves, perfil de alturas sin escalones y puentes sobre el agua. */
+    private static Node[] plot(Structure.GenerationContext context, Road road) {
+        City a = road.from, b = road.to;
+        int[] out = gate(a, b, 24), in = gate(b, a, 24);
+        List<int[]> found = search(context, road, out, in);
+        if (found == null) return new Node[0];
+        List<int[]> control = new ArrayList<>();
+        control.add(gate(a, b, 3));
+        control.add(out);
+        if (found.size() > 2) control.addAll(found.subList(1, found.size() - 1));
+        control.add(in);
+        control.add(gate(b, a, 3));
+        List<double[]> points = new ArrayList<>();
+        for (int i = 0; i + 1 < control.size(); i++) {
+            int[] p0 = control.get(Math.max(0, i - 1)), p1 = control.get(i), p2 = control.get(i + 1),
+                    p3 = control.get(Math.min(control.size() - 1, i + 2));
+            int steps = Math.max(1, (int) Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 3.0D));
+            for (int s = 0; s < steps; s++) {
+                double t = s / (double) steps;
+                points.add(new double[] {spline(p0[0], p1[0], p2[0], p3[0], t), spline(p0[1], p1[1], p2[1], p3[1], t)});
+            }
+        }
+        points.add(new double[] {control.get(control.size() - 1)[0], control.get(control.size() - 1)[1]});
+
+        int n = points.size();
+        double[] y = new double[n], along = new double[n];
+        boolean[] water = new boolean[n];
+        for (int i = 0; i < n; i++) {
+            double[] p = points.get(i);
+            Land land = land(context, (int) Math.round(p[0]), (int) Math.round(p[1]));
+            water[i] = land.surface > land.floor;
+            y[i] = water[i] ? land.surface + 2 : land.surface;
+            if (i > 0) along[i] = along[i - 1] + Math.hypot(p[0] - points.get(i - 1)[0], p[1] - points.get(i - 1)[1]);
+        }
+        // Media movil para quitar baches
+        double[] smooth = y.clone();
+        for (int i = 0; i < n; i++) {
+            double sum = 0;
+            int count = 0;
+            for (int j = Math.max(0, i - 3); j <= Math.min(n - 1, i + 3); j++, count++) sum += y[j];
+            smooth[i] = water[i] ? Math.max(y[i], sum / count) : sum / count;
+        }
+        smooth[0] = a.y;
+        smooth[n - 1] = b.y;
+        // Nunca mas de medio bloque por bloque avanzado: se sube andando, sin saltar
+        for (int i = 1; i < n; i++) {
+            double max = (along[i] - along[i - 1]) * 0.45D;
+            smooth[i] = Math.max(smooth[i - 1] - max, Math.min(smooth[i - 1] + max, smooth[i]));
+        }
+        smooth[n - 1] = b.y;
+        for (int i = n - 2; i >= 0; i--) {
+            double max = (along[i + 1] - along[i]) * 0.45D;
+            smooth[i] = Math.max(smooth[i + 1] - max, Math.min(smooth[i + 1] + max, smooth[i]));
+        }
+        Node[] nodes = new Node[n];
+        int style = 0;
+        boolean onBridge = false;
+        for (int i = 0; i < n; i++) {
+            boolean bridge = water[i] || i > 0 && water[i - 1] || i + 1 < n && water[i + 1];
+            if (bridge && !onBridge) {
+                style = Math.floorMod((int) points.get(i)[0] * 31 + (int) points.get(i)[1], BRIDGES.length);
+            }
+            onBridge = bridge;
+            nodes[i] = new Node(points.get(i)[0], points.get(i)[1], smooth[i], bridge, style, along[i]);
+        }
+        return nodes;
+    }
+
+    /** Materiales de un puente: tablero, losa, barandilla, pilar y techo (o nada). */
+    private record Bridge(Block deck, Block slab, Block rail, Block pier, Block roof, boolean arches) {}
+
+    private static final Bridge[] BRIDGES = {
+            // Piedra con arcos
+            new Bridge(Blocks.STONE_BRICKS, Blocks.STONE_BRICK_SLAB, Blocks.STONE_BRICK_WALL, Blocks.STONE_BRICKS, null, true),
+            // Madera sobre pilotes
+            new Bridge(Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_SLAB, Blocks.SPRUCE_FENCE, Blocks.SPRUCE_LOG, null, false),
+            // Puente cubierto
+            new Bridge(Blocks.OAK_PLANKS, Blocks.OAK_SLAB, Blocks.OAK_FENCE, Blocks.STRIPPED_OAK_LOG, Blocks.DARK_OAK_SLAB, false),
+            // Sillar viejo cubierto de musgo
+            new Bridge(Blocks.MOSSY_STONE_BRICKS, Blocks.MOSSY_STONE_BRICK_SLAB, Blocks.MOSSY_COBBLESTONE_WALL,
+                    Blocks.MOSSY_COBBLESTONE, null, true),
+            // Ladrillo
+            new Bridge(Blocks.BRICKS, Blocks.BRICK_SLAB, Blocks.BRICK_WALL, Blocks.BRICKS, null, true),
+    };
+
+    /** El punto del trazado mas cercano a una columna. */
+    private record Hit(double distance, double y, double along, boolean bridge, int style) {}
+
+    private static Hit nearest(List<Node[]> segments, double x, double z) {
+        Hit best = null;
+        double limit = 2.6D;
+        for (Node[] segment : segments) {
+            Node a = segment[0], b = segment[1];
+            double dx = b.x - a.x, dz = b.z - a.z, len = dx * dx + dz * dz;
+            double t = len == 0 ? 0 : Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / len));
+            double d = Math.hypot(x - a.x - t * dx, z - a.z - t * dz);
+            if (d <= limit) {
+                limit = d;
+                Node close = t < 0.5D ? a : b;
+                best = new Hit(d, a.y + (b.y - a.y) * t, a.along + (b.along - a.along) * t, close.bridge, close.style);
+            }
+        }
+        return best;
     }
 
     @Override
@@ -139,12 +323,23 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         Structure.GenerationContext context = KingdomStructure.context(level.getLevel(), chunk);
         int rx = KingdomStructure.region(chunk.x), rz = KingdomStructure.region(chunk.z);
         // Tambien los de los territorios vecinos: una calzada puede asomar por una esquina
-        Set<Road> all = new LinkedHashSet<>();
-        for (int[] n : new int[][] {{0, 0}, {1, 0}, {0, 1}, {-1, 0}, {0, -1}}) all.addAll(roads(context, rx + n[0], rz + n[1]));
-        List<Road> near = all.stream()
-                .filter(r -> r.minX <= chunk.getMaxBlockX() && r.maxX >= chunk.getMinBlockX()
-                        && r.minZ <= chunk.getMaxBlockZ() && r.maxZ >= chunk.getMinBlockZ()).toList();
-        if (near.isEmpty()) return false;
+        Map<String, Road> all = new LinkedHashMap<>();
+        for (int[] n : new int[][] {{0, 0}, {1, 0}, {0, 1}, {-1, 0}, {0, -1}}) {
+            for (Road r : roads(context, rx + n[0], rz + n[1])) all.put(r.from + " " + r.to, r);
+        }
+        List<Node[]> segments = new ArrayList<>();
+        for (Road road : all.values()) {
+            if (road.minX > chunk.getMaxBlockX() || road.maxX < chunk.getMinBlockX()
+                    || road.minZ > chunk.getMaxBlockZ() || road.maxZ < chunk.getMinBlockZ()) continue;
+            Node[] route = road.route(context);
+            for (int i = 0; i + 1 < route.length; i++) {
+                Node a = route[i], b = route[i + 1];
+                if (Math.min(a.x, b.x) - 6 <= chunk.getMaxBlockX() && Math.max(a.x, b.x) + 6 >= chunk.getMinBlockX()
+                        && Math.min(a.z, b.z) - 6 <= chunk.getMaxBlockZ()
+                        && Math.max(a.z, b.z) + 6 >= chunk.getMinBlockZ()) segments.add(new Node[] {a, b});
+            }
+        }
+        if (segments.isEmpty()) return false;
         // Nunca se pisa una ciudad
         List<City> cities = new ArrayList<>();
         for (int i = -1; i <= 1; i++) {
@@ -153,55 +348,19 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         boolean placed = false;
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
             for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
-                double best = 9.0D;
-                Road on = null;
-                for (Road road : near) {
-                    for (int i = 0; i + 1 < road.points.length; i++) {
-                        double d = distance(x, z, road.points[i], road.points[i + 1]);
-                        if (d < best) {
-                            best = d;
-                            on = road;
-                        }
-                    }
-                }
-                if (on == null || best > 2.6D || inCity(cities, x, z)) continue;
-                column(level, on, x, z, best);
+                Hit hit = nearest(segments, x, z);
+                if (hit == null || inCity(cities, x, z, 3)) continue;
+                column(level, hit, x, z);
                 placed = true;
             }
         }
-        for (Road road : near) lamps(level, road, chunk, cities);
+        for (Node[] segment : segments) lamp(level, segment[0], segment[1], chunk, cities, segments);
         return placed;
     }
 
-    /** Genera los chunks a mitad de la primera carretera del territorio y cuenta el pavimento. */
-    static String check(net.minecraft.server.level.ServerLevel level, ChunkPos here) {
-        var context = KingdomStructure.context(level, here);
-        int rx = KingdomStructure.region(here.x), rz = KingdomStructure.region(here.z);
-        List<Road> roads = roads(context, rx, rz);
-        if (roads.isEmpty()) return "Sin carreteras en este territorio";
-        Road road = roads.get(0);
-        int[] mid = road.points[road.points.length / 2];
-        int paving = 0;
-        for (int x = mid[0] - 8; x <= mid[0] + 8; x++) {
-            for (int z = mid[1] - 8; z <= mid[1] + 8; z++) {
-                level.getChunk(x >> 4, z >> 4);
-                for (int y = level.getMaxBuildHeight() - 1; y > level.getSeaLevel() - 20; y--) {
-                    BlockState state = level.getBlockState(new BlockPos(x, y, z));
-                    if (state.isAir() || state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS) || state.canBeReplaced()
-                            && state.getFluidState().isEmpty()) continue;
-                    if (state.is(Blocks.DIRT_PATH) || state.is(Blocks.GRAVEL) || state.is(Blocks.COBBLESTONE)
-                            || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.SPRUCE_PLANKS)) paving++;
-                    break;
-                }
-            }
-        }
-        return "Carreteras en el territorio: " + roads.size() + "; bloques de calzada junto a x=" + mid[0]
-                + " z=" + mid[1] + ": " + paving;
-    }
-
-    private static boolean inCity(List<City> cities, int x, int z) {
+    private static boolean inCity(List<City> cities, int x, int z, int margin) {
         for (City c : cities) {
-            if (Math.abs(x - c.x) <= c.radius + 3 && Math.abs(z - c.z) <= c.radius + 3) return true;
+            if (Math.abs(x - c.x) <= c.radius + margin && Math.abs(z - c.z) <= c.radius + margin) return true;
         }
         return false;
     }
@@ -220,57 +379,132 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         return pos.getY();
     }
 
-    private static void column(WorldGenLevel level, Road road, int x, int z, double fromCentre) {
-        int ground = surface(level, x, z), y = ground;
+    private static void set(WorldGenLevel level, BlockPos pos, Block block) {
+        level.setBlock(pos, block.defaultBlockState(), 2);
+        if (block instanceof net.minecraft.world.level.block.FenceBlock
+                || block instanceof net.minecraft.world.level.block.WallBlock) {
+            level.getChunk(pos).markPosForPostprocessing(pos);
+        }
+    }
+
+    private static void column(WorldGenLevel level, Hit hit, int x, int z) {
+        int ground = surface(level, x, z), y = (int) Math.floor(hit.y);
+        boolean half = hit.y - y >= 0.5D, edge = hit.distance > 1.7D;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, ground, z);
         boolean water = !level.getBlockState(pos).getFluidState().isEmpty();
-        int[] start = road.points[0], end = road.points[road.points.length - 1];
-        double d1 = Math.hypot(x - start[0], z - start[1]), d2 = Math.hypot(x - end[0], z - end[1]);
-        if (d1 < RAMP) y = (int) Math.round(road.startY + (ground - road.startY) * d1 / RAMP);
-        else if (d2 < RAMP) y = (int) Math.round(road.endY + (ground - road.endY) * d2 / RAMP);
-        int mix = Math.floorMod(x * 31 + z * 17 + x * z, 11);
-        for (int up = 1; up <= Math.max(7, ground - y + 5); up++) {
-            pos.set(x, y + up, z);
-            if (!level.getBlockState(pos).isAir()) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
+        boolean bridge = water || hit.bridge && ground < y - 1;
+        for (int up = y + 1; up <= Math.max(y + 7, ground + 5); up++) {
+            pos.set(x, up, z);
+            BlockState state = level.getBlockState(pos);
+            if (!state.isAir() && state.getFluidState().isEmpty()) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2);
         }
-        if (water && y == ground) {
-            // Puente: tablero sobre el agua con barandilla
-            level.setBlock(pos.set(x, y, z), Blocks.SPRUCE_PLANKS.defaultBlockState(), 2);
-            if (fromCentre > 1.7D) {
-                level.setBlock(pos.set(x, y + 1, z), Blocks.SPRUCE_FENCE.defaultBlockState(), 2);
-                level.getChunk(pos).markPosForPostprocessing(pos);
+        int mix = Math.floorMod(x * 31 + z * 17 + x * z, 11);
+        if (bridge) {
+            Bridge kind = BRIDGES[hit.style];
+            set(level, pos.set(x, y, z), kind.deck);
+            if (half && !edge) set(level, pos.set(x, y + 1, z), kind.slab);
+            double pier = hit.along % 9.0D;
+            boolean onPier = pier < 1.6D;
+            // Pilares hasta el lecho y arcos que arrancan de ellos
+            if (onPier) {
+                for (int down = y - 1; down > y - 24; down--) {
+                    pos.set(x, down, z);
+                    BlockState state = level.getBlockState(pos);
+                    if (state.getFluidState().isEmpty() && !state.canBeReplaced()) break;
+                    set(level, pos, kind.pier);
+                }
+            } else if (kind.arches && (pier < 2.8D || pier > 7.8D) && level.getBlockState(pos.set(x, y - 1, z)).canBeReplaced()) {
+                set(level, pos, kind.pier);
+            }
+            if (edge) {
+                set(level, pos.set(x, y + 1, z), half ? kind.deck : kind.rail);
+                if (half) set(level, pos.set(x, y + 2, z), kind.rail);
+                int top = half ? y + 2 : y + 1;
+                if (kind.roof != null && hit.along % 4.0D < 1.4D) {
+                    for (int up = top + 1; up <= y + 4; up++) set(level, pos.set(x, up, z), kind.rail);
+                } else if (kind.roof == null && onPier) {
+                    set(level, pos.set(x, top + 1, z), Blocks.LANTERN);
+                }
+            }
+            if (kind.roof != null) {
+                set(level, pos.set(x, y + 5, z), kind.roof);
+                if (hit.distance < 1.0D) {
+                    set(level, pos.set(x, y + 5, z), kind.deck);
+                    set(level, pos.set(x, y + 6, z), kind.roof);
+                    if (hit.along % 8.0D < 1.4D && hit.distance < 0.6D) {
+                        level.setBlock(pos.set(x, y + 4, z), Blocks.LANTERN.defaultBlockState()
+                                .setValue(BlockStateProperties.HANGING, true), 2);
+                    }
+                }
             }
             return;
         }
-        for (int fill = ground + 1; fill < y; fill++) level.setBlock(pos.set(x, fill, z), Blocks.DIRT.defaultBlockState(), 2);
-        BlockState paving = fromCentre > 1.7D ? (mix < 5 ? Blocks.COARSE_DIRT : Blocks.COBBLESTONE).defaultBlockState()
-                : (mix < 6 ? Blocks.DIRT_PATH : mix < 9 ? Blocks.GRAVEL : Blocks.COBBLESTONE).defaultBlockState();
-        // La grava sin apoyo caeria
-        if (paving.is(Blocks.GRAVEL) && !level.getBlockState(pos.set(x, y - 1, z)).isCollisionShapeFullBlock(level, pos)) {
-            paving = Blocks.COBBLESTONE.defaultBlockState();
-        }
-        level.setBlock(pos.set(x, y, z), paving, 2);
+        // Terraplen donde el terreno queda por debajo
+        for (int fill = ground + 1; fill < y; fill++) set(level, pos.set(x, fill, z), edge ? Blocks.COBBLESTONE : Blocks.DIRT);
+        Block paving = edge ? mix < 5 ? Blocks.COARSE_DIRT : Blocks.COBBLESTONE
+                : mix < 6 ? Blocks.DIRT_PATH : mix < 9 ? Blocks.GRAVEL : Blocks.COBBLESTONE;
+        // La grava sin apoyo caeria, y el sendero bajo una losa se volveria tierra
+        if (paving == Blocks.GRAVEL && !level.getBlockState(pos.set(x, y - 1, z)).isCollisionShapeFullBlock(level, pos)
+                || half && paving == Blocks.DIRT_PATH) paving = Blocks.COBBLESTONE;
+        set(level, pos.set(x, y, z), paving);
+        if (half) set(level, pos.set(x, y + 1, z), mix < 3 ? Blocks.MOSSY_COBBLESTONE_SLAB : Blocks.COBBLESTONE_SLAB);
     }
 
     /** Un farol cada veintiocho bloques, a un lado del camino. */
-    private static void lamps(WorldGenLevel level, Road road, ChunkPos chunk, List<City> cities) {
-        double walked = 0;
-        for (int i = 0; i + 1 < road.points.length; i++) {
-            int[] a = road.points[i], b = road.points[i + 1];
-            double dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
-            for (double at = 28 - walked % 28; at < length; at += 28) {
-                int x = (int) Math.round(a[0] + dx * at / length - dz / length * 3.6D);
-                int z = (int) Math.round(a[1] + dz * at / length + dx / length * 3.6D);
-                if ((x >> 4) != chunk.x || (z >> 4) != chunk.z || inCity(cities, x, z)) continue;
-                int y = surface(level, x, z);
-                BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, y, z);
-                if (!level.getBlockState(pos).getFluidState().isEmpty()) continue;
-                level.setBlock(pos, Blocks.COBBLESTONE.defaultBlockState(), 2);
-                level.setBlock(pos.set(x, y + 1, z), Blocks.COBBLESTONE_WALL.defaultBlockState(), 2);
-                level.setBlock(pos.set(x, y + 2, z), Blocks.SPRUCE_FENCE.defaultBlockState(), 2);
-                level.setBlock(pos.set(x, y + 3, z), Blocks.LANTERN.defaultBlockState(), 2);
+    private static void lamp(WorldGenLevel level, Node a, Node b, ChunkPos chunk, List<City> cities, List<Node[]> segments) {
+        if (a.bridge || b.bridge || Math.floor(a.along / 28.0D) == Math.floor(b.along / 28.0D)) return;
+        double dx = b.x - a.x, dz = b.z - a.z, length = Math.max(0.1D, Math.hypot(dx, dz));
+        int x = (int) Math.round(a.x - dz / length * 3.6D), z = (int) Math.round(a.z + dx / length * 3.6D);
+        if ((x >> 4) != chunk.x || (z >> 4) != chunk.z || inCity(cities, x, z, 3) || nearest(segments, x, z) != null) return;
+        int y = surface(level, x, z);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, y, z);
+        if (!level.getBlockState(pos).getFluidState().isEmpty() || Math.abs(y - a.y) > 3) return;
+        set(level, pos, Blocks.COBBLESTONE);
+        set(level, pos.set(x, y + 1, z), Blocks.COBBLESTONE_WALL);
+        set(level, pos.set(x, y + 2, z), Blocks.SPRUCE_FENCE);
+        set(level, pos.set(x, y + 3, z), Blocks.LANTERN);
+    }
+
+    /** Traza las carreteras del territorio, genera los chunks de una y de un puente, y cuenta el resultado. */
+    static String check(net.minecraft.server.level.ServerLevel level, ChunkPos here) {
+        var context = KingdomStructure.context(level, here);
+        int rx = KingdomStructure.region(here.x), rz = KingdomStructure.region(here.z);
+        List<Road> roads = roads(context, rx, rz);
+        long start = System.currentTimeMillis();
+        int traced = 0, bridges = 0;
+        double steepest = 0;
+        Node land = null, water = null;
+        for (Road road : roads) {
+            Node[] route = road.route(context);
+            if (route.length == 0) continue;
+            traced++;
+            if (land == null) land = route[route.length / 2];
+            for (int i = 1; i < route.length; i++) {
+                if (route[i].bridge && !route[i - 1].bridge) {
+                    bridges++;
+                    if (water == null) water = route[Math.min(route.length - 1, i + 1)];
+                }
+                steepest = Math.max(steepest, Math.abs(route[i].y - route[i - 1].y)
+                        / Math.max(0.5D, route[i].along - route[i - 1].along));
             }
-            walked += length;
         }
+        long time = System.currentTimeMillis() - start;
+        String text = "Carreteras en el territorio: " + traced + " de " + roads.size() + "; puentes " + bridges
+                + "; pendiente maxima " + Math.round(steepest * 100) + "%; trazadas en " + time + " ms";
+        if (land != null) text += "; calzada en tierra: " + paving(level, land);
+        if (water != null) text += "; calzada en el puente x=" + (int) water.x + " z=" + (int) water.z + ": " + paving(level, water);
+        return text;
+    }
+
+    private static int paving(net.minecraft.server.level.ServerLevel level, Node node) {
+        int count = 0;
+        for (int x = (int) node.x - 3; x <= (int) node.x + 3; x++) {
+            for (int z = (int) node.z - 3; z <= (int) node.z + 3; z++) {
+                level.getChunk(x >> 4, z >> 4);
+                BlockState state = level.getBlockState(new BlockPos(x, (int) Math.floor(node.y), z));
+                if (!state.isAir() && state.getFluidState().isEmpty()) count++;
+            }
+        }
+        return count;
     }
 }
