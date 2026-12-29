@@ -24,6 +24,17 @@ while pending:
     print("descargado", file["filename"])
     open("mods/" + file["filename"], "wb").write(get(file["url"]).read())
     pending += [d["project_id"] for d in version["dependencies"] if d["dependency_type"] == "required" and d["project_id"]]
+# Muebles, ventanas, vallas y lamparas
+for project in ["macaws-windows", "macaws-fences-and-walls", "macaws-lights-and-lamps"]:
+    version = json.load(get(f"https://api.modrinth.com/v2/project/{project}/version?{query}"))[0]
+    file = next((f for f in version["files"] if f["primary"]), version["files"][0])
+    print("descargado", file["filename"])
+    open("mods/" + file["filename"], "wb").write(get(file["url"]).read())
+for name, number, file in [("refurbished-furniture-897116", 7110922, "refurbished-furniture-897116"),
+                           ("framework-549225", 6531428, "framework-549225")]:
+    url = f"https://cursemaven.com/curse/maven/{name}/{number}/{file}-{number}.jar"
+    print("descargado", file)
+    open(f"mods/{file}.jar", "wb").write(get(url).read())
 PY
 echo "eula=true" > eula.txt
 printf 'level-seed=12345\nonline-mode=false\nmax-tick-time=-1\nspawn-protection=0\n' > server.properties
@@ -54,13 +65,28 @@ echo "execute if entity @e[type=miejercito:soldado]" >&3
 echo 'data get entity @e[type=miejercito:soldado,tag=pergamino,limit=1] HandItems' >&3
 echo 'data get entity @e[type=miejercito:soldado,tag=mochila,limit=1] Backpack' >&3
 sleep 10
+echo "reino prueba_muebles" >&3
+esperar 'PRUEBA MUEBLES:' 300 || fallo "la prueba de muebles no termina"
+# La capital del primer territorio, con los mods de decoracion puestos
+echo "execute positioned 832 70 832 run reino capital" >&3
+esperar 'La capital de este territorio' 300 || fallo "no hay capital"
+linea=$(grep 'La capital de este territorio' servidor.log | tail -1)
+echo "$linea"
+x=$(echo "$linea" | sed -E 's/.*x=(-?[0-9]+) z=.*/\1/')
+z=$(echo "$linea" | sed -E 's/.*z=(-?[0-9]+).*/\1/')
+echo "forceload remove all" >&3
+echo "forceload add $((x-120)) $((z-120)) $((x+120)) $((z+120))" >&3
+sleep 150
+echo "execute positioned $x 90 $z run reino contar_muebles" >&3
+esperar 'PRUEBA CIUDAD:' 300 || fallo "no se pudo contar la ciudad"
 echo "stop" >&3
 for _ in $(seq 120); do kill -0 $pid 2>/dev/null || break; sleep 1; done
 ls crash-reports 2>/dev/null && fallo "hubo un crasheo"
 grep -q 'Stopping the server' servidor.log || fallo "el servidor no llego a cerrarse"
 
 echo "===== RESULTADO ====="
-grep -E "PRUEBA (MAGIA|perg|hechizo.*no se)|Test passed|Test failed|entity data|No entity was found" servidor.log | sed -E 's/^.*\]: //' | cut -c1-200
+grep -m5 'PRUEBA CIUDAD tipos' servidor.log | cut -c1-6000
+grep -E "PRUEBA (MAGIA|MUEBLES|CIUDAD|perg|hechizo.*no se)|Test passed|Test failed|entity data|No entity was found" servidor.log | sed -E 's/^.*\]: //' | cut -c1-200
 grep -q 'entity data: .*irons_spellbooks:scroll' servidor.log && fallo "el mago no gasto su pergamino"
 grep -q 'entity data: \[\]' servidor.log || fallo "el soldado no uso el pergamino de su mochila"
 echo "===== AVISOS DE MAGIA ====="

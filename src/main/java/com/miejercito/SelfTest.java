@@ -2,6 +2,10 @@ package com.miejercito;
 
 import com.miejercito.compat.CuriosCompat;
 import com.miejercito.compat.SpellCompat;
+import com.miejercito.mundo.Architecture;
+import com.miejercito.mundo.CityPlan;
+import com.miejercito.mundo.Palette;
+import com.miejercito.mundo.Walls;
 import com.mojang.logging.LogUtils;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
@@ -13,6 +17,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.items.IItemHandlerModifiable;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.slf4j.Logger;
@@ -27,6 +32,58 @@ final class SelfTest {
         String text = Roads.check(source.getServer().overworld(),
                 new net.minecraft.world.level.ChunkPos(BlockPos.containing(source.getPosition())));
         source.sendSuccess(() -> Component.literal(text), true);
+        return 1;
+    }
+
+    /** Comprueba los textos de todos los bloques que usan las ciudades, de mods y sus sustitutos. */
+    static int furniture(CommandSourceStack source) {
+        java.util.Set<String> texts = new java.util.TreeSet<>();
+        String[] types = {"house", "tavern", "temple", "barracks", "manor", "mansion", "palace", "bench", "cart",
+                "statue", "flowerbed", "crates", "stall", "well", "fountain", "tower", "tree", "lamp", "shop_0",
+                "shop_5"};
+        for (Palette palette : Palette.ALL) {
+            for (int seed = 0; seed < 12; seed++) {
+                for (String type : types) texts.addAll(Architecture.build(type, seed, palette).blocks.values());
+            }
+            for (CityPlan.Size size : CityPlan.Size.values()) texts.addAll(Walls.build(size, 1, palette).blocks.values());
+        }
+        int good = 0, bad = 0;
+        for (String text : texts) {
+            for (int turns = 0; turns < 4; turns++) {
+                for (String option : CityPlan.turn(text, turns).split("\\|")) {
+                    int colon = option.indexOf(':');
+                    String mod = colon < 0 ? "minecraft" : option.substring(0, colon);
+                    if (!ModList.get().isLoaded(mod)) continue;
+                    if (CityPiece.parse(option) != null) {
+                        if (turns == 0 && colon >= 0) good++;
+                    } else {
+                        bad++;
+                        LOG.info("PRUEBA MUEBLES no existe: {}", option);
+                    }
+                }
+            }
+        }
+        String result = "PRUEBA MUEBLES: " + good + " bloques de mods validos, " + bad + " textos invalidos";
+        LOG.info(result);
+        source.sendSuccess(() -> Component.literal(result), true);
+        return 1;
+    }
+
+    /** Cuenta los bloques de mods que siguen puestos en la ciudad que rodea al punto dado. */
+    static int countFurniture(CommandSourceStack source) {
+        ServerLevel level = source.getLevel();
+        BlockPos centre = BlockPos.containing(source.getPosition());
+        java.util.Map<String, Integer> found = new java.util.TreeMap<>();
+        for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-116, -10, -116), centre.offset(116, 70, 116))) {
+            if (!level.isLoaded(pos)) continue;
+            var id = ForgeRegistries.BLOCKS.getKey(level.getBlockState(pos).getBlock());
+            if (id != null && !id.getNamespace().equals("minecraft")) found.merge(id.toString(), 1, Integer::sum);
+        }
+        String result = "PRUEBA CIUDAD: " + found.values().stream().mapToInt(Integer::intValue).sum()
+                + " bloques de mods puestos, de " + found.size() + " tipos";
+        LOG.info(result);
+        LOG.info("PRUEBA CIUDAD tipos: {}", found);
+        source.sendSuccess(() -> Component.literal(result), true);
         return 1;
     }
 

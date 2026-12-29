@@ -199,6 +199,8 @@ public final class CityPlan {
 
     /** Gira las propiedades de direccion de un bloque. */
     public static String turn(String block, int turns) {
+        int other = block.indexOf('|');
+        if (other >= 0) return turn(block.substring(0, other), turns) + "|" + turn(block.substring(other + 1), turns);
         int open = block.indexOf('[');
         if (turns == 0 || open < 0) return block;
         String[] parts = block.substring(open + 1, block.length() - 1).split(",");

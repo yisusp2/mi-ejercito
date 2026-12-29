@@ -68,21 +68,41 @@ public class CityPiece extends StructurePiece {
 
     private static BlockState state(String id) {
         return STATES.computeIfAbsent(id, key -> {
-            try {
-                return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), key, false).blockState();
-            } catch (CommandSyntaxException e) {
-                return Blocks.AIR.defaultBlockState();
+            // "bloque de un mod|sustituto vanilla": el primero que exista
+            for (String option : key.split("\\|")) {
+                BlockState state = parse(option);
+                if (state != null) return state;
             }
+            return Blocks.AIR.defaultBlockState();
         });
+    }
+
+    static BlockState parse(String id) {
+        try {
+            return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), id, false).blockState();
+        } catch (CommandSyntaxException e) {
+            return null;
+        }
     }
 
     private static void place(WorldGenLevel level, BlockPos pos, BlockState state) {
         level.setBlock(pos, state, 2);
         Block block = state.getBlock();
         // Vallas, muros y cristales se unen a sus vecinos al terminar el chunk
-        if (block instanceof FenceBlock || block instanceof WallBlock || block instanceof IronBarsBlock) {
+        if (block instanceof FenceBlock || block instanceof WallBlock || block instanceof IronBarsBlock
+                || connects(state)) {
             level.getChunk(pos).markPosForPostprocessing(pos);
         }
+    }
+
+    /** Muebles y ventanas de mods que cambian de forma segun sus vecinos. */
+    private static boolean connects(BlockState state) {
+        String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+        if (id.startsWith("minecraft:") || id.contains("street_lamp")) return false;
+        return state.getProperties().stream().anyMatch(p -> switch (p.getName()) {
+            case "north", "shape", "left", "part" -> true;
+            default -> false;
+        });
     }
 
     @Override

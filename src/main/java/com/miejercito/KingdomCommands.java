@@ -31,6 +31,10 @@ public final class KingdomCommands {
                 .executes(c -> SelfTest.roads(c.getSource())));
         root.then(Commands.literal("prueba_magia").requires(s -> s.hasPermission(2))
                 .executes(c -> SelfTest.magic(c.getSource())));
+        root.then(Commands.literal("prueba_muebles").requires(s -> s.hasPermission(2))
+                .executes(c -> SelfTest.furniture(c.getSource())));
+        root.then(Commands.literal("contar_muebles").requires(s -> s.hasPermission(2))
+                .executes(c -> SelfTest.countFurniture(c.getSource())));
         root.then(Commands.literal("diplomacia").executes(KingdomCommands::diplomacy));
         for (String action : List.of("regalo", "comercio", "alianza", "guerra", "paz")) {
             root.then(Commands.literal(action).then(Commands.argument("reino", IntegerArgumentType.integer(1))

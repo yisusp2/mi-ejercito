@@ -86,8 +86,8 @@ public final class Walls {
                 for (int y = 1; y <= 3; y++) put(c, o, side, a, r + 3, y, c.p.stone());
                 put(c, o, side, a, r + 3, 4, stairs + "[facing=" + inward + "]");
             } else if (Math.floorMod(a, 7) == 0 && height > 5) {
-                put(c, o, side, a, r + 1, height - 4, "iron_bars");
-                put(c, o, side, a, r + 1, height - 3, "iron_bars");
+                put(c, o, side, a, r + 1, height - 4, Canvas.arrowSlit(outward, "bottom"));
+                put(c, o, side, a, r + 1, height - 3, Canvas.arrowSlit(outward, "top"));
             }
         }
         // Escaleras para subir al adarve, por dentro y junto a la puerta

@@ -52,8 +52,9 @@ final class Castle {
             }
             if (y % 7 == 3) {
                 for (int[] d : new int[][] {{r, 0}, {-r, 0}, {0, r}, {0, -r}}) {
-                    c.set(cx + d[0], y, cz + d[1], "iron_bars");
-                    c.set(cx + d[0], y + 1, cz + d[1], "iron_bars");
+                    String face = d[0] > 0 ? "east" : d[0] < 0 ? "west" : d[1] > 0 ? "south" : "north";
+                    c.set(cx + d[0], y, cz + d[1], Canvas.arrowSlit(face, "bottom"));
+                    c.set(cx + d[0], y + 1, cz + d[1], Canvas.arrowSlit(face, "top"));
                 }
                 c.lantern(cx, y + 3, cz);
             }
@@ -126,7 +127,7 @@ final class Castle {
                     if (along % 3 != 0) c.set(x, 9, z, c.p.stone());
                 } else if (side == 2 && along % 6 == 0) {
                     c.set(x, 8, z, c.p.stoneWall());
-                    c.set(x, 9, z, "lantern");
+                    c.set(x, 9, z, Canvas.LIGHTS + "covered_lantern|lantern");
                 }
             }
         }
@@ -152,7 +153,7 @@ final class Castle {
         for (int x : new int[] {mx - 4, mx + 4}) {
             c.set(x, 6, z1 - 2, c.p.color() + "_wall_banner[facing=north]");
             c.set(x, 10, z1 - 2, c.p.color() + "_wall_banner[facing=north]");
-            c.set(x, 3, z1 - 2, "wall_torch[facing=north]");
+            c.sconce(x, 3, z1 - 2, "south");
         }
         c.set(mx, 10, z1 - 2, "gold_block");
         c.lantern(mx, 6, z1 + 2);
@@ -184,16 +185,14 @@ final class Castle {
         }
         for (int z = 10; z <= 28; z += 6) {
             for (int x : new int[] {mx - 5, mx + 5}) {
-                c.set(x, 1, z, c.p.stoneWall());
-                c.set(x, 2, z, c.p.stoneWall());
-                c.set(x, 3, z, "lantern");
+                c.streetLamp(x, 1, z);
             }
         }
     }
 
     private static void parterre(Canvas c, int x1, int z1, int x2, int z2) {
         String[] flowers = {"poppy", "dandelion", "cornflower", "oxeye_daisy", "allium", "orange_tulip", "azure_bluet"};
-        String hedge = c.p.leaves() + "[persistent=true]";
+        String hedge = c.hedge();
         for (int x = x1; x <= x2; x++) {
             for (int z = z1; z <= z2; z++) {
                 boolean border = x == x1 || x == x2 || z == z1 || z == z2;
@@ -213,7 +212,7 @@ final class Castle {
 
     /** Ventanal ojival de tres de ancho en un muro que corre de este a oeste o de norte a sur. */
     private static void arched(Canvas c, int x, int y, int z, boolean alongX, int height) {
-        String glass = c.p.color() + "_stained_glass_pane";
+        String glass = c.stainedGlass();
         for (int i = -1; i <= 1; i++) {
             for (int dy = 0; dy < height - (i == 0 ? 0 : 1); dy++) {
                 c.set(alongX ? x + i : x, y + dy, alongX ? z : z + i, dy == height / 2 && i == 0 ? "glowstone" : glass);
@@ -312,15 +311,14 @@ final class Castle {
         for (int dx = -3; dx <= 3; dx++) {
             for (int dy = -3; dy <= 3; dy++) {
                 if (dx * dx + dy * dy > 10) continue;
-                c.set(mx + dx, 18 + dy, z1, dx == 0 || dy == 0 ? c.p.stone()
-                        : c.p.color() + "_stained_glass_pane");
+                c.set(mx + dx, 18 + dy, z1, dx == 0 || dy == 0 ? c.p.stone() : c.stainedGlass());
             }
         }
         c.set(mx, 18, z1, "glowstone");
         for (int x : new int[] {mx - 10, mx + 10}) {
             arched(c, x, 3, z1, true, 6);
             c.set(x + (x < mx ? 3 : -3), 7, z1 - 1, c.p.color() + "_wall_banner[facing=north]");
-            c.set(x + (x < mx ? 3 : -3), 3, z1 - 1, "wall_torch[facing=north]");
+            c.sconce(x + (x < mx ? 3 : -3), 3, z1 - 1, "south");
         }
         c.door(13 + 0, 1, z1 + 20, "east", "left");
         for (int x : new int[] {x1, x2}) {

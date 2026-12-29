@@ -81,10 +81,15 @@ public final class Architecture {
     static void bedroom(Canvas c, int x1, int z1, int x2, int z2, int y, String loot) {
         for (int x = x1; x <= x2; x += 3) {
             c.bed(x, y, z2 - 1);
-            if (x + 1 <= x2) c.set(x + 1, y, z2, "bookshelf");
+            if (x + 1 <= x2) {
+                c.drawer(x + 1, y, z2, "south");
+                if (x == x1) c.candle(x + 1, y + 1, z2);
+            }
         }
         c.chest(x1, y, z1, "south", loot);
-        c.set(x2, y, z1, "crafting_table");
+        if (x2 - x1 >= 4) c.wardrobe(x1 + 2, y, z1, "north");
+        c.desk(x2, y, z1, "north");
+        if (z1 + 1 < z2 - 1) c.chair(x2, y, z1 + 1, "south");
         for (int x = x1 + 1; x < x2; x++) {
             for (int z = z1 + 1; z < z2 - 1; z++) if (c.empty(x, y, z)) c.set(x, y, z, c.p.color() + "_carpet");
         }
@@ -94,9 +99,10 @@ public final class Architecture {
         int mz = (z1 + z2) / 2;
         for (int x = x1 + 2; x <= x2 - 2; x++) {
             c.table(x, y, mz);
-            c.stair(x, y, mz - 1, c.p.stairs(), "north");
-            c.stair(x, y, mz + 1, c.p.stairs(), "south");
-            if ((x - x1) % 3 == 0) c.set(x, y + 1, mz, c.random.nextBoolean() ? "cake" : "lantern");
+            c.chair(x, y, mz - 1, "north");
+            c.chair(x, y, mz + 1, "south");
+            if ((x - x1) % 3 == 0) c.candle(x, y + 1, mz);
+            else c.plate(x, y + 1, mz);
         }
     }
 
@@ -107,25 +113,70 @@ public final class Architecture {
             c.fill(x2, y, z, x2, y + 2, z, "bookshelf");
         }
         c.set((x1 + x2) / 2, y, (z1 + z2) / 2, "lectern[facing=north]");
-        c.table((x1 + x2) / 2 + 2, y, (z1 + z2) / 2);
+        c.desk((x1 + x2) / 2 + 2, y, (z1 + z2) / 2, "north");
+        c.chair((x1 + x2) / 2 + 2, y, (z1 + z2) / 2 + 1, "south");
+        c.candle((x1 + x2) / 2 + 2, y + 1, (z1 + z2) / 2);
+        // Rincon de lectura
+        for (int x = x1 + 1; x <= Math.min(x1 + 3, x2 - 1); x++) c.sofa(x, y, z1, "north");
     }
 
+    /** Cocina y despensa. */
     static void storeroom(Canvas c, int x1, int z1, int x2, int z2, int y, String loot) {
-        for (int x = x1; x <= x2; x += 2) {
-            c.set(x, y, z2, "barrel[facing=up]");
-            if (c.random.nextBoolean()) c.set(x, y + 1, z2, "barrel[facing=up]");
+        String[] run = {"cabinetry", "sink", "drawer", "cabinetry"};
+        for (int x = x1; x <= x2; x++) {
+            String kind = run[(x - x1) % run.length];
+            c.counter(x, y, z2, "south", kind);
+            if (kind.equals("cabinetry")) c.jar(x, y + 1, z2);
+        }
+        for (int x = x1 + 2; x <= x2 - 2; x += 2) {
+            c.crate(x, y, z1);
+            if (c.random.nextBoolean()) c.crate(x, y + 1, z1);
         }
         c.chest(x1, y, z1 + 1, "east", loot);
         c.chest(x2, y, z1 + 1, "west", loot);
-        c.set((x1 + x2) / 2, y, (z1 + z2) / 2, "smoker[facing=north]");
+        c.set((x1 + x2) / 2, y, z2, "smoker[facing=north]");
+        c.clear((x1 + x2) / 2, y + 1, z2);
+        c.table((x1 + x2) / 2, y, (z1 + z2) / 2);
+        c.stool((x1 + x2) / 2 - 1, y, (z1 + z2) / 2);
+        c.stool((x1 + x2) / 2 + 1, y, (z1 + z2) / 2);
+    }
+
+    static void bathroom(Canvas c, int x1, int z1, int x2, int z2, int y) {
+        c.bath(x1, y, z1);
+        c.bath(x1 + 2, y, z1);
+        c.set(x2, y, z2, c.furniture(c.wood() + "_toilet", "south", "air"));
+        c.set(x1, y, z2, c.furniture(c.wood() + "_basin", "south", "air"));
+        c.wardrobe(x2, y, z1, "north");
+        for (int x = x1; x <= x2; x++) {
+            for (int z = z1; z <= z2; z++) if (c.empty(x, y, z)) c.set(x, y, z, "white_carpet");
+        }
+    }
+
+    /** Salon: sofas alrededor de una mesa baja. */
+    static void lounge(Canvas c, int x1, int z1, int x2, int z2, int y) {
+        int mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
+        for (int x = mx - 1; x <= mx + 1; x++) {
+            c.sofa(x, y, mz - 2, "north");
+            c.sofa(x, y, mz + 2, "south");
+        }
+        c.table(mx, y, mz);
+        c.candle(mx, y + 1, mz);
+        for (int x = x1; x <= x2; x += 3) c.drawer(x, y, z2, "south");
+        c.wardrobe(x1, y, z1, "north");
+        c.wardrobe(x2, y, z1, "north");
+        for (int x = mx - 2; x <= mx + 2; x++) {
+            for (int z = mz - 2; z <= mz + 2; z++) if (c.empty(x, y, z)) c.set(x, y, z, c.p.color() + "_carpet");
+        }
     }
 
     private static void furnish(Canvas c, int kind, int x1, int z1, int x2, int z2, int y, String loot) {
-        switch (Math.floorMod(kind, 4)) {
+        switch (Math.floorMod(kind, 6)) {
             case 0 -> bedroom(c, x1, z1, x2, z2, y, loot);
             case 1 -> dining(c, x1, z1, x2, z2, y);
             case 2 -> library(c, x1, z1, x2, z2, y);
-            default -> storeroom(c, x1, z1, x2, z2, y, loot);
+            case 3 -> storeroom(c, x1, z1, x2, z2, y, loot);
+            case 4 -> lounge(c, x1, z1, x2, z2, y);
+            default -> bathroom(c, x1, z1, x2, z2, y);
         }
     }
 
@@ -164,6 +215,7 @@ public final class Architecture {
                 furnish(c, i + f + c.random.nextInt(2), ax, az, bx, bz, y + 1, loot);
                 c.chandelier((ax + bx) / 2, y + h, (az + bz) / 2, h >= 6 ? 2 : 1);
             }
+            c.curtains(x1, z1, x2, z2, y + 2);
         }
         c.fill(x1, floors * h, z1, x2, floors * h, z2, c.p.planks());
     }
@@ -176,10 +228,10 @@ public final class Architecture {
             c.fill(x1 + 1, y, z1 + 1, x2 - 1, y, z2 - 1, y % 6 == 0 ? c.p.planks() : "air");
             c.ring(x1, y, z1, x2, z2, y % 6 == 0 ? c.p.base() : c.p.stone());
             if (y % 6 == 3) {
-                c.set(mx, y, z1, "glass_pane");
-                c.set(mx, y, z2, "glass_pane");
-                c.set(x1, y, z1 + size / 2, "glass_pane");
-                c.set(x2, y, z1 + size / 2, "glass_pane");
+                c.set(mx, y, z1, c.window("window", true));
+                c.set(mx, y, z2, c.window("window", true));
+                c.set(x1, y, z1 + size / 2, c.window("window", false));
+                c.set(x2, y, z1 + size / 2, c.window("window", false));
                 c.lantern(mx, y + 2, z1 + size / 2);
             }
         }
@@ -227,15 +279,23 @@ public final class Architecture {
         }
         c.bed(x1 + 1, by, z2 - 2);
         if (c.random.nextBoolean()) c.bed(x2 - 1, by, z2 - 2);
-        c.chest(x1 + 1, 1, z2 - 1, "north", "casa");
+        c.drawer(x1 + 2, by, z2 - 1, "south");
+        c.candle(x1 + 2, by + 1, z2 - 1);
+        c.wardrobe(mx + 1, by, z2 - 1, "south");
+        c.chest(x1 + 1, 1, floors == 2 ? z2 - 1 : (z1 + z2) / 2, floors == 2 ? "north" : "east", "casa");
         c.table(x1 + 1, 1, z1 + 2);
-        c.stair(x1 + 1, 1, z1 + 1, c.p.stairs(), "north");
-        c.set(x2 - 1, 1, z1 + 1, "crafting_table");
+        c.chair(x1 + 1, 1, z1 + 1, "north");
+        c.chair(x1 + 1, 1, z1 + 3, "south");
+        c.candle(x1 + 1, 2, z1 + 2);
+        c.counter(x2 - 1, 1, z1 + 1, "east", "drawer");
+        c.jar(x2 - 1, 2, z1 + 1);
+        c.counter(x2 - 2, 1, z1 + 1, "north", "sink");
         c.set(x2 - 1, 1, z1 + 2, c.random.nextBoolean() ? "furnace[facing=west]" : "barrel[facing=up]");
         if (c.random.nextBoolean()) {
             c.fill(x2 - 1, 1, z2 - 1, x2 - 1, top + 4, z2 - 1, "bricks");
             c.set(x2 - 1, top + 5, z2 - 1, "campfire");
         }
+        for (int f = 0; f < floors; f++) c.curtains(x1, z1, x2, z2, f * h + 2);
         if (c.random.nextInt(5) < 3) c.spawn(mx, 1, (z1 + z2) / 2, "citizen");
     }
 
@@ -262,8 +322,15 @@ public final class Architecture {
         c.set(mx, 1, z2 - 1, station);
         c.chest(mx + 1, 1, z2 - 1, "north", "taller");
         c.table(x1 + 1, 1, z2 - 1);
-        c.set(x1 + 1, 2, z2 - 1, "flower_pot");
-        c.fill(x2 - 1, 1, z2 - 1, x2 - 1, 2, z2 - 1, "bookshelf");
+        c.jar(x1 + 1, 2, z2 - 1);
+        c.wardrobe(x2 - 1, 1, z2 - 1, "south");
+        c.plate(x1 + 1, 2, z2 - 2);
+        c.table(x1 + 1, 1, z2 - 2);
+        c.stool(x1 + 2, 1, z2 - 2);
+        c.counter(x2 - 1, 1, z2 - 3, "east", "drawer");
+        c.counter(x2 - 1, 1, z2 - 4, "east", "cabinetry");
+        c.jar(x2 - 1, 2, z2 - 3);
+        c.crate(x1 + 1, 1, z1 + 1);
         c.lantern(mx, 4, (z1 + z2) / 2);
         c.spawn(mx, 1, z1 + 2, "work:" + job);
         Decor.facade(c, x1, z1, x2, z2, 2);
@@ -287,15 +354,23 @@ public final class Architecture {
         for (int x : new int[] {x1 + 3, mx, x2 - 3}) {
             for (int z : new int[] {z1 + 3, z1 + 6}) {
                 c.table(x, 1, z);
-                c.stair(x - 1, 1, z, c.p.stairs(), "west");
-                c.stair(x + 1, 1, z, c.p.stairs(), "east");
+                c.chair(x - 1, 1, z, "west");
+                c.chair(x + 1, 1, z, "east");
+                c.candle(x, 2, z);
             }
         }
+        for (int x = x1 + 3; x <= x2 - 7; x += 2) c.stool(x, 1, z2 - 4);
+        for (int x = x1 + 2; x <= x2 - 6; x += 3) c.jar(x, 2, z2 - 3);
+        c.curtains(x1, z1, x2, z2, 2);
+        c.curtains(x1, z1, x2, z2, 7);
         c.chandelier(mx - 3, 5, z1 + 4, 1);
         c.chandelier(mx + 3, 5, z1 + 4, 1);
         c.chest(x2 - 1, 1, z2 - 1, "west", "casa");
         // Habitaciones arriba
-        for (int x = x1 + 1; x <= x2 - 2; x += 3) c.bed(x, 6, z2 - 2);
+        for (int x = x1 + 1; x <= x2 - 2; x += 3) {
+            c.bed(x, 6, z2 - 2);
+            c.drawer(x + 1, 6, z2 - 1, "south");
+        }
         c.staircase(x2 - 3, z2 - 7, 0, 5);
         c.lantern(mx, 9, (z1 + z2) / 2);
         c.spawn(mx, 1, z2 - 2, "citizen");
@@ -340,7 +415,13 @@ public final class Architecture {
         c.door(mx - 1, 1, z1, "south", "left");
         c.door(mx, 1, z1, "south", "right");
         for (int x = x1 + 1; x <= x2 - 1; x += 3) c.bed(x, 1, z2 - 2);
-        for (int x = x1 + 2; x <= x1 + 5; x++) c.table(x, 1, z1 + 3);
+        for (int x = x1 + 2; x <= x1 + 5; x++) {
+            c.table(x, 1, z1 + 3);
+            c.plate(x, 2, z1 + 3);
+            c.stool(x, 1, z1 + 2);
+            c.stool(x, 1, z1 + 4);
+        }
+        for (int x = x1 + 2; x <= x2 - 1; x += 3) c.crate(x, 1, z2 - 1);
         c.chest(x2 - 1, 1, z1 + 1, "west", "cuartel");
         c.chest(x2 - 1, 1, z1 + 2, "west", "cuartel");
         c.set(x2 - 1, 1, z1 + 4, "grindstone[face=floor]");
@@ -360,7 +441,7 @@ public final class Architecture {
             for (int z = z1; z <= z2; z++) {
                 boolean edge = x == x1 || x == x2 || z == z1 || z == z2;
                 c.set(x, 0, z, "grass_block");
-                if (edge) c.set(x, 1, z, c.p.leaves() + "[persistent=true]");
+                if (edge) c.set(x, 1, z, c.hedge());
                 else if (c.random.nextInt(3) == 0) {
                     String[] flowers = {"poppy", "dandelion", "cornflower", "oxeye_daisy", "allium", "orange_tulip"};
                     c.set(x, 1, z, flowers[c.random.nextInt(flowers.length)]);
@@ -377,7 +458,7 @@ public final class Architecture {
                 if (z == 0 && Math.abs(x - mx) <= gateHalf) continue;
                 boolean post = (x + z) % 6 == 0 || z == 0 && Math.abs(x - mx) == gateHalf + 1;
                 c.set(x, 0, z, c.p.stone());
-                c.set(x, 1, z, post ? c.p.stone() : c.p.stoneWall());
+                c.set(x, 1, z, post ? c.p.stone() : Canvas.ironFence());
                 if (post) {
                     c.set(x, 2, z, c.p.stoneWall());
                     c.set(x, 3, z, "lantern");
@@ -484,11 +565,16 @@ public final class Architecture {
         for (int z = z1 + 3; z < z2 - 4; z += 4) {
             for (int x : new int[] {mx - 6, mx + 6}) {
                 c.pillar(x, 1, h - 1, z, c.p.log());
-                c.set(x + (x < mx ? 1 : -1), 4, z, "wall_torch[facing=" + (x < mx ? "east" : "west") + "]");
+                c.sconce(x + (x < mx ? 1 : -1), 4, z, x < mx ? "west" : "east");
             }
             c.chandelier(mx, h, z, 4);
             c.chandelier(mx - 4, h, z, 3);
             c.chandelier(mx + 4, h, z, 3);
+        }
+        for (int z = z1 + 4; z < z2 - 8; z++) {
+            if (z % 4 == 0) continue;
+            c.sofa(x1 + 1, 1, z, "west");
+            c.sofa(x2 - 1, 1, z, "east");
         }
         c.fill(mx - 5, 1, z2 - 4, mx + 5, 1, z2 - 1, c.p.stone());
         c.fill(mx - 2, 1, z2 - 5, mx + 2, 1, z2 - 5, c.p.stoneStairs() + "[facing=south]");
@@ -575,9 +661,6 @@ public final class Architecture {
     }
 
     private static void lamp(Canvas c) {
-        c.set(0, 1, 0, c.p.stoneWall());
-        c.set(0, 2, 0, c.p.fence());
-        c.set(0, 3, 0, c.p.fence());
-        c.set(0, 4, 0, "lantern");
+        c.streetLamp(0, 1, 0);
     }
 }

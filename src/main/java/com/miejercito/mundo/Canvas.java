@@ -60,7 +60,8 @@ public final class Canvas {
 
     private boolean passable(int x, int y, int z) {
         String b = get(x, y, z);
-        return b == null || b.equals("air") || b.contains("carpet");
+        return b == null || b.equals("air") || b.contains("carpet") || b.contains("curtain") || b.endsWith("|air")
+                && b.contains("plate");
     }
 
     /** Aparta a quien haya quedado dentro de un mueble o un seto. */
@@ -106,13 +107,142 @@ public final class Canvas {
         set(x, y, z + 1, p.color() + "_bed[facing=south,part=head]");
     }
 
-    public void table(int x, int y, int z) { set(x, y, z, p.slab() + "[type=top]"); }
+    // ---------- Bloques de otros mods ----------
+    // "mod:bloque[..]|bloque_vanilla": se usa el primero que exista, asi los mods son opcionales.
+    // Orientacion de los muebles: "wall" es el lado donde queda el respaldo (como en las escaleras).
 
-    public void lantern(int x, int y, int z) { set(x, y, z, "lantern[hanging=true]"); }
+    public static final String FURNITURE = "refurbished_furniture:", WINDOWS = "mcwwindows:",
+            FENCES = "mcwfences:", LIGHTS = "mcwlights:";
+
+    public static String cw(String side) {
+        return switch (side) {
+            case "north" -> "east";
+            case "east" -> "south";
+            case "south" -> "west";
+            default -> "north";
+        };
+    }
+
+    public static String opposite(String side) { return cw(cw(side)); }
+
+    public String wood() { return p.door().replace("_door", ""); }
+
+    public String furniture(String name, String wall, String vanilla) {
+        return FURNITURE + name + "[facing=" + wall + "]|" + vanilla;
+    }
+
+    public void chair(int x, int y, int z, String wall) {
+        set(x, y, z, furniture(wood() + "_chair", wall, p.stairs() + "[facing=" + wall + "]"));
+    }
+
+    public void stool(int x, int y, int z) {
+        set(x, y, z, FURNITURE + p.color() + "_stool|" + p.stairs() + "[facing=north]");
+    }
+
+    public void sofa(int x, int y, int z, String wall) {
+        set(x, y, z, furniture(p.color() + "_sofa", wall, p.stairs() + "[facing=" + wall + "]"));
+    }
+
+    public void table(int x, int y, int z) {
+        set(x, y, z, FURNITURE + wood() + "_table|" + p.slab() + "[type=top]");
+    }
+
+    public void desk(int x, int y, int z, String wall) {
+        set(x, y, z, furniture(wood() + "_desk", wall, p.slab() + "[type=top]"));
+    }
+
+    public void drawer(int x, int y, int z, String wall) {
+        set(x, y, z, furniture(wood() + "_drawer", wall, p.planks()));
+    }
+
+    /** Armario de dos de alto. */
+    public void wardrobe(int x, int y, int z, String wall) {
+        for (int dy = 0; dy < 2; dy++) set(x, y + dy, z, furniture(wood() + "_storage_cabinet", wall, "bookshelf"));
+    }
+
+    /** Encimera de cocina: "cabinetry", "drawer" o "sink". */
+    public void counter(int x, int y, int z, String wall, String kind) {
+        set(x, y, z, furniture(wood() + "_kitchen_" + kind, wall, p.planks()));
+    }
+
+    public void crate(int x, int y, int z) { set(x, y, z, FURNITURE + wood() + "_crate|" + p.planks()); }
+
+    public void jar(int x, int y, int z) { set(x, y, z, FURNITURE + wood() + "_storage_jar|flower_pot"); }
+
+    public void plate(int x, int y, int z) { set(x, y, z, FURNITURE + "plate|air"); }
+
+    public void candle(int x, int y, int z) { set(x, y, z, LIGHTS + "golden_candle_holder|lantern"); }
+
+    /** Banera de dos bloques, con los grifos al norte. */
+    public void bath(int x, int y, int z) {
+        set(x, y, z, FURNITURE + wood() + "_bath[facing=north,type=head]|air");
+        set(x, y, z + 1, FURNITURE + wood() + "_bath[facing=north,type=bottom]|air");
+    }
+
+    /** Lampara colgada en la pared que esta hacia "wall". */
+    public void sconce(int x, int y, int z, String wall) {
+        String out = opposite(wall);
+        set(x, y, z, LIGHTS + "iron_wall_candle_holder[facing=" + out + "]|wall_torch[facing=" + out + "]");
+    }
+
+    public void lantern(int x, int y, int z) {
+        set(x, y, z, LIGHTS + "tavern_lantern[hanging=true]|lantern[hanging=true]");
+    }
 
     public void chandelier(int x, int ceiling, int z, int drop) {
         for (int i = 1; i < drop; i++) set(x, ceiling - i, z, "chain");
-        lantern(x, ceiling - drop, z);
+        String lamp = drop >= 2 ? "golden_chandelier" : "iron_small_chandelier";
+        set(x, ceiling - drop, z, LIGHTS + lamp + "|lantern[hanging=true]");
+    }
+
+    /** Farola de tres bloques a partir de y. */
+    public void streetLamp(int x, int y, int z) {
+        String lamp = LIGHTS + "classic_street_lamp[lit=true,part=";
+        set(x, y, z, lamp + "bottom]|" + p.stoneWall());
+        set(x, y + 1, z, lamp + "middle]|" + p.fence());
+        set(x, y + 2, z, lamp + "top]|lantern");
+    }
+
+    public String hedge() { return FENCES + wood() + "_hedge|" + p.leaves() + "[persistent=true]"; }
+
+    public String picket() { return FENCES + wood() + "_picket_fence|" + p.fence(); }
+
+    public static String ironFence() { return FENCES + "gothic_metal_fence|iron_bars"; }
+
+    /** Ventana de madera para un muro que corre de este a oeste (alongX) o de norte a sur. */
+    public String window(String style, boolean alongX) {
+        return WINDOWS + wood() + "_" + style + "[facing=" + (alongX ? "north" : "east") + "]|glass_pane";
+    }
+
+    public String stainedGlass() {
+        return WINDOWS + p.color() + "_mosaic_glass_pane|" + p.color() + "_stained_glass_pane";
+    }
+
+    /** Saetera en la cara "outer" de un muro; part: "bottom" o "top". */
+    public static String arrowSlit(String outer, String part) {
+        return WINDOWS + "stone_brick_arrow_slit[facing=" + cw(outer) + ",part=" + part + "]|iron_bars";
+    }
+
+    /** Cortina por dentro de una ventana; "wall" es el lado de la ventana. */
+    public void curtain(int x, int y, int z, String wall) {
+        if (empty(x, y, z)) set(x, y, z, WINDOWS + p.color() + "_curtain[facing=" + cw(wall) + ",tied=single]|air");
+    }
+
+    /** Cortinas en todas las ventanas del cuerpo (x1,z1)-(x2,z2) a la altura y. */
+    public void curtains(int x1, int z1, int x2, int z2, int y) {
+        for (int x = x1 + 1; x < x2; x++) {
+            if (isWindow(x, y, z1)) curtain(x, y, z1 + 1, "north");
+            if (isWindow(x, y, z2)) curtain(x, y, z2 - 1, "south");
+        }
+        for (int z = z1 + 1; z < z2; z++) {
+            if (isWindow(x1, y, z)) curtain(x1 + 1, y, z, "west");
+            if (isWindow(x2, y, z)) curtain(x2 - 1, y, z, "east");
+        }
+    }
+
+    private boolean isWindow(int x, int y, int z) {
+        String b = get(x, y, z);
+        return b != null && (b.contains("window") || b.contains("glass"));
     }
 
     public void pillar(int x, int y1, int y2, int z, String log) { fill(x, y1, z, x, y2, z, log + "[axis=y]"); }
@@ -124,6 +254,7 @@ public final class Canvas {
      * ventanas entre pilares y viga de remate.
      */
     public void walls(int x1, int z1, int x2, int z2, int y, int h, String wall, boolean ground, int window) {
+        String style = new String[] {"window", "window2", "pane_window", "four_window"}[random.nextInt(4)];
         for (int dy = 0; dy < h; dy++) {
             for (int x = x1; x <= x2; x++) {
                 for (int z = z1; z <= z2; z++) {
@@ -136,7 +267,7 @@ public final class Canvas {
                     else if (dy == h - 1) block = p.log() + "[axis=" + (alongX ? "x" : "z") + "]";
                     else if (dy == 0 && ground) block = p.base();
                     else if (dy >= 1 && dy <= window && step % 4 == 2 && step < length) {
-                        block = window > 1 ? p.color() + "_stained_glass_pane" : "glass_pane";
+                        block = window > 1 ? stainedGlass() : window(style, alongX);
                     }
                     set(x, y + dy, z, block);
                 }
