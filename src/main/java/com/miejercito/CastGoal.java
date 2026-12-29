@@ -46,13 +46,6 @@ class CastGoal extends Goal {
         if (soldier.getSquad() != Squad.MAGES || !SpellCompat.loaded() || soldier.tickCount < nextCast) return false;
         nextCast = soldier.tickCount + 10;
         plan = choose();
-        if (soldier.getTags().contains("pergamino")) {
-            LivingEntity target = soldier.getTarget();
-            com.mojang.logging.LogUtils.getLogger().info("PRUEBA mago: hechizos {}, objetivo {}, lo ve {}, elegido {}",
-                    soldier.knownSpells().size(), target == null ? "ninguno" : target.getType().toShortString()
-                            + " a " + (int) soldier.distanceTo(target), target != null && soldier.hasLineOfSight(target),
-                    plan == null ? "nada" : plan.spell().id());
-        }
         return plan != null;
     }
 
@@ -81,9 +74,6 @@ class CastGoal extends Goal {
         if (cast == null || plan == null) return;
         face(plan.aim());
         if (cast.tick()) {
-            if (soldier.getTags().contains("pergamino")) {
-                com.mojang.logging.LogUtils.getLogger().info("PRUEBA mago: lanzado {}", plan.spell().id());
-            }
             readyAt.put(plan.spell().id(), soldier.tickCount + Math.max(60, plan.spell().cooldown()));
             nextCast = soldier.tickCount + 30;
             cast = null;

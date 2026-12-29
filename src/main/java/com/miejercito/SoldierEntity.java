@@ -135,7 +135,8 @@ public class SoldierEntity extends PathfinderMob implements Identified {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new OpenDoorGoal(this, true));
-        goalSelector.addGoal(2, new CastGoal(this));
+        // Por encima del combate a distancia: si no, un mago en posicion nunca llega a lanzar
+        goalSelector.addGoal(1, new CastGoal(this));
         goalSelector.addGoal(2, new SoldierGoals.Ranged(this));
         goalSelector.addGoal(3, new SoldierGoals.Melee(this));
         goalSelector.addGoal(4, new SoldierGoals.FollowOwner(this));
@@ -665,13 +666,6 @@ public class SoldierEntity extends PathfinderMob implements Identified {
         updateSwingTime();
         super.aiStep();
         if (level().isClientSide || !isAlive()) return;
-        if (getTags().contains("pergamino") && tickCount % 100 == 1) {
-            com.mojang.logging.LogUtils.getLogger().info("PRUEBA estado: tick {}, pos {}, vida {}, objetivo {}, metas {}, hostiles {}",
-                    tickCount, blockPosition().toShortString(), getHealth(), getTarget(),
-                    goalSelector.getRunningGoals().map(g -> g.getGoal().getClass().getName()).toList(),
-                    level().getEntitiesOfClass(Mob.class, getBoundingBox().inflate(20.0D), e -> e instanceof Enemy)
-                            .stream().map(e -> e.getType().toShortString() + " " + e.blockPosition().toShortString()).toList());
-        }
 
         if (origin != null) {
             personId = Population.register(level().getServer(), origin).id;

@@ -59,8 +59,8 @@ ls crash-reports 2>/dev/null && fallo "hubo un crasheo"
 grep -q 'Stopping the server' servidor.log || fallo "el servidor no llego a cerrarse"
 
 echo "===== RESULTADO ====="
-grep -m24 -E "PRUEBA (mago|estado)" servidor.log | sed -E 's/^.*\]: //'
-grep -E "PRUEBA (MAGIA|perg|mago: lanz|hechizo.*no se)|Test passed|Test failed|entity data|No entity was found" servidor.log | sed -E 's/^.*\]: //' | cut -c1-200
+grep -E "PRUEBA (MAGIA|perg|hechizo.*no se)|Test passed|Test failed|entity data|No entity was found" servidor.log | sed -E 's/^.*\]: //' | cut -c1-200
+grep -q 'entity data: .*irons_spellbooks:scroll' servidor.log && fallo "el mago no gasto su pergamino"
 echo "===== AVISOS DE MAGIA ====="
 grep -A8 -m6 "Error al usar Iron\|No se pudo leer Curios" servidor.log | head -80
 echo "===== ERRORES ====="
