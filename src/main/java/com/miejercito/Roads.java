@@ -54,7 +54,13 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         }
 
         synchronized Node[] route(Structure.GenerationContext context) {
-            if (route == null) route = plot(context, this);
+            if (route == null) {
+                long start = System.currentTimeMillis();
+                route = plot(context, this);
+                long time = System.currentTimeMillis() - start;
+                SPENT.addAndGet(time);
+                SLOWEST.accumulateAndGet(time, Math::max);
+            }
             return route;
         }
     }
@@ -68,7 +74,10 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
     private static final Map<Key, List<Road>> ROADS = new ConcurrentHashMap<>();
     private static final Map<Key, Land> LAND = new ConcurrentHashMap<>();
     /** Lo que puede desviarse un camino de la linea entre sus extremos. */
-    private static final int DETOUR = 192, CELL = 16;
+    private static final int DETOUR = 160, CELL = 32;
+    /** Milisegundos gastados trazando, para vigilar que no congele el juego. */
+    private static final java.util.concurrent.atomic.AtomicLong SPENT = new java.util.concurrent.atomic.AtomicLong(),
+            SLOWEST = new java.util.concurrent.atomic.AtomicLong();
 
     static void forget() {
         TERRITORIES.clear();
@@ -135,19 +144,19 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
                 : new int[] {city.x, city.z + Integer.signum(dz) * d};
     }
 
+    /** Una sola consulta de altura por punto: es lo caro de todo el trazado. El oceano ni se mide. */
     private static Land land(Structure.GenerationContext context, int x, int z) {
         Key key = new Key(context.seed(), x, z);
         Land known = LAND.get(key);
         if (known != null) return known;
         var generator = context.chunkGenerator();
-        int surface = generator.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG,
-                context.heightAccessor(), context.randomState());
-        int floor = generator.getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG,
-                context.heightAccessor(), context.randomState());
-        Holder<Biome> biome = generator.getBiomeSource().getNoiseBiome(x >> 2, surface >> 2, z >> 2,
+        int sea = generator.getSeaLevel() - 1;
+        Holder<Biome> biome = generator.getBiomeSource().getNoiseBiome(x >> 2, sea >> 2, z >> 2,
                 context.randomState().sampler());
-        Land land = new Land(floor, surface, biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN),
-                biome.is(BiomeTags.IS_RIVER));
+        boolean ocean = biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN);
+        int floor = ocean ? sea : generator.getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG,
+                context.heightAccessor(), context.randomState());
+        Land land = new Land(floor, Math.max(floor, sea), ocean, biome.is(BiomeTags.IS_RIVER));
         LAND.put(key, land);
         return land;
     }
@@ -156,7 +165,7 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
 
     private record Step(long cell, double cost, double estimate) {}
 
-    /** Busqueda del camino mas comodo en una rejilla de 16 bloques. Null si no hay forma por tierra. */
+    /** Busqueda del camino mas comodo en una rejilla de 32 bloques. Null si no hay forma por tierra. */
     private static List<int[]> search(Structure.GenerationContext context, Road road, int[] start, int[] goal) {
         int sx = Math.floorDiv(start[0], CELL), sz = Math.floorDiv(start[1], CELL);
         int gx = Math.floorDiv(goal[0], CELL), gz = Math.floorDiv(goal[1], CELL);
@@ -168,7 +177,7 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         Set<Long> closed = new HashSet<>();
         costs.put(cell(sx, sz), 0.0D);
         open.add(new Step(cell(sx, sz), 0, 0));
-        while (!open.isEmpty() && closed.size() < 12000) {
+        while (!open.isEmpty() && closed.size() < 4000) {
             Step step = open.poll();
             if (!closed.add(step.cell)) continue;
             int cx = (int) (step.cell >> 32), cz = (int) step.cell;
@@ -194,12 +203,12 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
                     double length = Math.hypot(i, j) * CELL;
                     double climb = Math.abs(there.surface - here.surface);
                     // Subir cuesta mucho mas cuanto mas empinado; el agua solo se cruza por lo estrecho
-                    double weight = 1.0D + climb * climb / 18.0D + (water ? there.river ? 2.5D : 7.0D : 0.0D);
+                    double weight = 1.0D + climb * climb / 40.0D + (water ? there.river ? 3.0D : 9.0D : 0.0D);
                     double cost = step.cost + length * weight;
                     if (cost >= costs.getOrDefault(next, Double.MAX_VALUE)) continue;
                     costs.put(next, cost);
                     parents.put(next, step.cell);
-                    open.add(new Step(next, cost, cost + Math.hypot(gx - nx, gz - nz) * CELL * 1.1D));
+                    open.add(new Step(next, cost, cost + Math.hypot(gx - nx, gz - nz) * CELL * 1.4D));
                 }
             }
         }
@@ -237,12 +246,28 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         int n = points.size();
         double[] y = new double[n], along = new double[n];
         boolean[] water = new boolean[n];
+        // Se mide uno de cada tres puntos (unos 9 bloques) y el resto se interpola
+        int sea = context.chunkGenerator().getSeaLevel() - 1;
         for (int i = 0; i < n; i++) {
-            double[] p = points.get(i);
-            Land land = land(context, (int) Math.round(p[0]), (int) Math.round(p[1]));
-            water[i] = land.surface > land.floor;
-            y[i] = water[i] ? land.surface + 2 : land.surface;
+            int low = i - i % 3, high = Math.min(n - 1, low + 3);
+            double[] p = points.get(i), l = points.get(low), h = points.get(high);
+            double t = high == low ? 0 : (i - low) / (double) (high - low);
+            double floor = land(context, (int) Math.round(l[0]), (int) Math.round(l[1])).floor * (1 - t)
+                    + land(context, (int) Math.round(h[0]), (int) Math.round(h[1])).floor * t;
+            water[i] = floor < sea - 0.5D;
+            y[i] = water[i] ? sea + 2 : floor;
             if (i > 0) along[i] = along[i - 1] + Math.hypot(p[0] - points.get(i - 1)[0], p[1] - points.get(i - 1)[1]);
+        }
+        // Dos brazos de agua muy juntos se cruzan con un solo puente
+        for (int i = 0, last = -100; i < n; i++) {
+            if (!water[i]) continue;
+            if (i - last > 1 && i - last <= 8) {
+                for (int j = last + 1; j < i; j++) {
+                    water[j] = true;
+                    y[j] = Math.max(y[j], sea + 2);
+                }
+            }
+            last = i;
         }
         // Media movil para quitar baches
         double[] smooth = y.clone();
@@ -490,7 +515,7 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         }
         long time = System.currentTimeMillis() - start;
         String text = "Carreteras en el territorio: " + traced + " de " + roads.size() + "; puentes " + bridges
-                + "; pendiente maxima " + Math.round(steepest * 100) + "%; trazadas en " + time + " ms";
+                + "; pendiente maxima " + Math.round(steepest * 100) + "%; trazadas en " + time + " ms; total de trazados " + SPENT.get() + " ms, el peor " + SLOWEST.get() + " ms";
         if (land != null) text += "; calzada en tierra: " + paving(level, land);
         if (water != null) text += "; calzada en el puente x=" + (int) water.x + " z=" + (int) water.z + ": " + paving(level, water);
         return text;
