@@ -30,6 +30,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -96,14 +97,11 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
     private static final Map<Key, List<Road>> ROADS = new ConcurrentHashMap<>(), RINGS = new ConcurrentHashMap<>();
     private static final Map<Key, Integer> ROUGH = new ConcurrentHashMap<>(), EXACT = new ConcurrentHashMap<>();
     private static final Map<Key, Integer> BIOMES = new ConcurrentHashMap<>();
-    /** Las cajas de las construcciones ajenas que salen de cada chunk candidato. */
-    private static final Map<String, List<BoundingBox>> FOREIGN = new ConcurrentHashMap<>();
-    /** Las que tocan cada cuadro de 64 bloques: solo se calculan las de por donde se busca camino. */
+    /** El sitio aproximado de las construcciones ajenas que tocan cada cuadro de 64 bloques: solo se calculan las de por donde se busca camino. */
     private static final Map<Key, List<BoundingBox>> NEARBY = new ConcurrentHashMap<>();
     /** Milisegundos gastados trazando, para vigilar que no congele el juego. */
     private static final java.util.concurrent.atomic.AtomicLong SPENT = new java.util.concurrent.atomic.AtomicLong(),
-            SLOWEST = new java.util.concurrent.atomic.AtomicLong(),
-            PREDICTING = new java.util.concurrent.atomic.AtomicLong();
+            SLOWEST = new java.util.concurrent.atomic.AtomicLong();
 
     static void forget() {
         TERRITORIES.clear();
@@ -112,7 +110,6 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         ROUGH.clear();
         EXACT.clear();
         BIOMES.clear();
-        FOREIGN.clear();
         NEARBY.clear();
     }
 
@@ -307,19 +304,14 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
                     for (var entry : set.structures()) {
                         Structure structure = entry.structure().value();
                         if (structure instanceof KingdomStructure || !onSurface(structure.step())) continue;
-                        String id = context.seed() + " " + chunk.toLong() + " " + System.identityHashCode(structure);
-                        List<BoundingBox> found = FOREIGN.get(id);
-                        if (found == null) {
-                            long start = System.currentTimeMillis();
-                            found = predict(context, structure, chunk);
-                            PREDICTING.addAndGet(System.currentTimeMillis() - start);
-                            FOREIGN.put(id, found);
+                        if (!fits(context, structure, chunk)) continue;
+                        // Las aldeas y demas estructuras por piezas se extienden bastante; el resto, poco
+                        int half = structure instanceof JigsawStructure ? 64 : 20;
+                        int cx = chunk.getMiddleBlockX(), cz = chunk.getMiddleBlockZ();
+                        if (cx + half >= minX && cx - half <= maxX && cz + half >= minZ && cz - half <= maxZ) {
+                            boxes.add(new BoundingBox(cx - half, 0, cz - half, cx + half, 0, cz + half));
                         }
-                        for (BoundingBox box : found) {
-                            if (box.maxX() >= minX && box.minX() <= maxX && box.maxZ() >= minZ && box.minZ() <= maxZ) {
-                                boxes.add(box);
-                            }
-                        }
+                        break;
                     }
                 }
             }
@@ -333,19 +325,14 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
                 || step == GenerationStep.Decoration.TOP_LAYER_MODIFICATION;
     }
 
-    private static List<BoundingBox> predict(Structure.GenerationContext context, Structure structure, ChunkPos chunk) {
-        try {
-            StructureStart start = structure.generate(context.registryAccess(), context.chunkGenerator(),
-                    context.chunkGenerator().getBiomeSource(), context.randomState(), context.structureTemplateManager(),
-                    context.seed(), chunk, 0, context.heightAccessor(), structure.biomes()::contains);
-            if (!start.isValid()) return List.of();
-            List<BoundingBox> boxes = new ArrayList<>();
-            start.getPieces().forEach(piece -> boxes.add(piece.getBoundingBox()));
-            return boxes;
-        } catch (RuntimeException e) {
-            // La de algun mod que no se deje calcular asi: se protege al construir
-            return List.of();
-        }
+    /**
+     * Si el bioma admite esa construccion. No se arma pieza a pieza: seria carisimo, y al construir la
+     * carretera ya se protegen las piezas de verdad.
+     */
+    private static boolean fits(Structure.GenerationContext context, Structure structure, ChunkPos chunk) {
+        int sea = context.chunkGenerator().getSeaLevel();
+        return structure.biomes().contains(context.chunkGenerator().getBiomeSource().getNoiseBiome(
+                chunk.getMiddleBlockX() >> 2, sea >> 2, chunk.getMiddleBlockZ() >> 2, context.randomState().sampler()));
     }
 
     /** Lo que ya se sabe que hay en este chunk: ahi no se toca nada. */
@@ -548,8 +535,8 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         String text = "Carreteras en el territorio: " + traced + " de " + roads.size() + "; rondas " + rings.size()
                 + "; puentes " + bridges + "; tuneles " + tunnels + "; pendiente maxima " + Math.round(steepest * 100)
                 + "%; trazadas en " + time + " ms; total de trazados " + SPENT.get() + " ms, el peor " + SLOWEST.get()
-                + " ms; prediciendo construcciones " + PREDICTING.get() + " ms; piezas previstas "
-                + FOREIGN.values().stream().mapToInt(List::size).sum();
+                + " ms; construcciones ajenas previstas " + NEARBY.values().stream().flatMap(List::stream)
+                .distinct().count();
         if (land != null) text += "; calzada en tierra: " + paving(level, land);
         if (water != null) text += "; calzada en el puente x=" + (int) water.x() + " z=" + (int) water.z() + ": " + paving(level, water);
         if (bore != null) text += "; suelo del tunel x=" + (int) bore.x() + " z=" + (int) bore.z() + ": " + paving(level, bore);
