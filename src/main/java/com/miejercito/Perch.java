@@ -9,7 +9,9 @@ import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Puestos de tiro: en alto, lejos del objetivo y sin estorbarse unos arqueros a otros. */
 final class Perch {
@@ -98,12 +100,17 @@ final class Perch {
         }
         spots.sort(Comparator.comparingDouble(Spot::score).reversed());
         int shots = 0, paths = 0;
+        // Fallos por altura: una azotea sin tiro no debe gastar todos los intentos
+        Map<Integer, Integer> blind = new HashMap<>();
         for (Spot spot : spots) {
             BlockPos pos = spot.pos();
-            if (!free(soldier, pos)) continue;
-            if (++shots > 16) break;
+            if (blind.getOrDefault(pos.getY(), 0) >= 8 || !free(soldier, pos)) continue;
+            if (++shots > 32) break;
             Vec3 eye = new Vec3(pos.getX() + 0.5D, pos.getY() + soldier.getEyeHeight(), pos.getZ() + 0.5D);
-            if (soldier.aim(target, eye, Vec3.ZERO) == null) continue;
+            if (soldier.aim(target, eye, Vec3.ZERO) == null) {
+                blind.merge(pos.getY(), 1, Integer::sum);
+                continue;
+            }
             if (pos.equals(from)) return pos;
             Path path = SoldierGoals.longPath(soldier, pos);
             if (path != null && path.canReach()) return pos;

@@ -125,7 +125,10 @@ final class SelfTest {
                 var husk = net.minecraft.world.entity.EntityType.HUSK.create(level);
                 husk.moveTo(12.5D, 150, 85.5D, 0, 0);
                 husk.setNoAi(true);
-                husk.setInvulnerable(true);
+                // Aguanta los flechazos sin ser invulnerable: a un invulnerable no le apunta nadie
+                var life = husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+                if (life != null) life.setBaseValue(1024.0D);
+                husk.setHealth(1024.0F);
                 level.addFreshEntity(husk);
                 dummy = husk;
                 java.util.UUID nation = java.util.UUID.randomUUID();
@@ -140,8 +143,9 @@ final class SelfTest {
                 StringBuilder where = new StringBuilder();
                 for (SoldierEntity a : SQUADRON) {
                     for (SoldierEntity b : SQUADRON) if (a != b) closest = Math.min(closest, a.distanceTo(b));
-                    where.append(String.format(java.util.Locale.ROOT, " [altura %.0f distancia %.0f]",
-                            a.getY() - 150.0D, a.distanceTo(dummy)));
+                    where.append(String.format(java.util.Locale.ROOT, " [altura %.0f distancia %.0f%s%s]",
+                            a.getY() - 150.0D, a.distanceTo(dummy), a.getTarget() == dummy ? "" : " SIN OBJETIVO",
+                            a.perch == null ? " sin puesto" : ""));
                 }
                 say(source, String.format(java.util.Locale.ROOT,
                         "PRUEBA ASEDIO puestos: separacion minima %.1f;%s", closest, where));
