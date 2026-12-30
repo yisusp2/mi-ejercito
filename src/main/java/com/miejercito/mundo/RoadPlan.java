@@ -106,7 +106,7 @@ public final class RoadPlan {
 
     public static final int CELL = 32;
     /** Lo que puede desviarse un camino de la linea entre sus extremos. */
-    public static final int DETOUR = 288;
+    public static final int DETOUR = 224;
 
     /** El recorrido completo de puerta a puerta entre dos ciudades, o null si no hay por donde. */
     public static List<Way> connect(Terrain terrain, City a, City b, List<City> avoid, Set<Long> used) {
@@ -201,7 +201,7 @@ public final class RoadPlan {
         Set<Long> closed = new HashSet<>();
         costs.put(first, 0.0D);
         open.add(new Step(first, 0, 0));
-        while (!open.isEmpty() && closed.size() < 9000) {
+        while (!open.isEmpty() && closed.size() < 6000) {
             Step step = open.poll();
             if (!closed.add(step.cell)) continue;
             int cx = (int) (step.cell >> 32), cz = (int) step.cell;
@@ -252,8 +252,7 @@ public final class RoadPlan {
                             // Lagos y brazos de mar no se cruzan: solo lo que salva un puente
                             if (strict && deep && deepHere && !end) continue;
                             double climb = Math.abs(there - here);
-                            boolean wet = !river && !deep && terrain.height(px, pz) < terrain.sea();
-                            weight = 1.0D + climb * climb / 40.0D + (river ? 3.0D : deep ? 9.0D : wet ? 6.0D : 0.0D);
+                            weight = 1.0D + climb * climb / 40.0D + (river ? 3.0D : deep ? 9.0D : 0.0D);
                         } else {
                             if (Math.abs(there - here) > 12 || deepHere
                                     || !mountain(terrain, avoid, cx, cz, i, j, k, Math.max(here, there))) continue;
