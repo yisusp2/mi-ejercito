@@ -151,6 +151,7 @@ public class SoldierEntity extends PathfinderMob implements Identified {
             }
         });
         goalSelector.addGoal(6, new SoldierGoals.Roam(this));
+        goalSelector.addGoal(2, new SoldierGoals.Formation(this));
         goalSelector.addGoal(4, new SoldierGoals.Chase(this));
         targetSelector.addGoal(1, new SoldierGoals.Alarm(this));
         goalSelector.addGoal(7, new SoldierGoals.Patrol(this));
@@ -769,7 +770,32 @@ public class SoldierEntity extends PathfinderMob implements Identified {
 
     /** Persiguiendo a un invasor buscan caminos mucho mas largos. */
     void hunt(boolean hunting) {
-        getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(hunting ? 72.0D : 32.0D);
+        getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(hunting ? 72.0D : sightRange());
+        this.hunting = hunting;
+    }
+
+    private boolean hunting;
+
+    /** Los arqueros ven venir de lejos. */
+    private double sightRange() {
+        return walksBeat() || getSquad() == Squad.ARCHERS ? 56.0D : 32.0D;
+    }
+
+    @Nullable
+    BlockPos city() { return city; }
+
+    int cityRadius() { return cityRadius; }
+
+    /** Tras un invasor saltan desde el adarve sin pensarlo... */
+    @Override
+    public int getMaxFallDistance() {
+        return hunting ? 12 : super.getMaxFallDistance();
+    }
+
+    /** ...y caen de pie. */
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        return !(hunting && distance <= 14.0F) && super.causeFallDamage(distance, multiplier, source);
     }
 
     private boolean tooFar(LivingEntity target) {
@@ -848,14 +874,13 @@ public class SoldierEntity extends PathfinderMob implements Identified {
     public double attackRange() {
         ArtilleryItem gun = artillery();
         if (gun != null) return gun.maxRange;
-        if (walksBeat()) return 48.0D;
-        return getSquad() == Squad.ARCHERS ? 32.0D : 15.0D;
+        return walksBeat() || getSquad() == Squad.ARCHERS ? 64.0D : 15.0D;
     }
 
     public int reloadTime() {
         ArtilleryItem gun = artillery();
         if (gun != null) return gun.reload;
-        return getSquad() == Squad.ARCHERS ? 20 : 30;
+        return getSquad() == Squad.ARCHERS ? 22 : 30;
     }
 
     /** El mortero dispara por encima de los muros. */

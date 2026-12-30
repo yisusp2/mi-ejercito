@@ -37,6 +37,14 @@ final class Ballistics {
             if (shot == null) shot = solve(level, shooter, from, point, speed);
             if (shot != null) return shot;
         }
+        // Si solo asoma un hombro tras una esquina, tambien vale
+        Vec3 across = new Vec3(from.z - target.getZ(), 0.0D, target.getX() - from.x).normalize()
+                .scale(target.getBbWidth() * 0.45D);
+        for (int side : new int[] {-1, 1}) {
+            Vec3 point = target.position().add(0.0D, height * 0.7D, 0.0D).add(across.scale(side));
+            Vec3 shot = solve(level, shooter, from, point, speed);
+            if (shot != null) return shot;
+        }
         return null;
     }
 

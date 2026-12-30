@@ -129,7 +129,10 @@ final class Castle {
             int n = (int) Math.ceil(radius);
             for (int dx = -n; dx <= n; dx++) {
                 for (int dz = -n; dz <= n; dz++) {
-                    if (disc(dx, dz, radius) && !disc(dx, dz, radius - 1.6D)) c.set(cx + dx, level, cz + dz, c.p.roof());
+                    // Arriba las capas van macizas: si no, queda un pozo en el centro del tejado
+                    if (disc(dx, dz, radius) && (radius <= 2.4D || !disc(dx, dz, radius - 1.6D))) {
+                        c.set(cx + dx, level, cz + dz, c.p.roof());
+                    }
                 }
             }
         }
@@ -201,6 +204,22 @@ final class Castle {
         }
         openWalk(c, mx - 8, z1 + 1, 4, 7, walk);
         openWalk(c, mx + 8, z1 + 1, 4, 7, walk);
+        // Escaleras desde el patio al adarve, en los muros de este y oeste
+        for (int[] wing : new int[][] {{x1 + 3, 1}, {x2 - 3, -1}}) {
+            for (int i = 0; i <= 7; i++) {
+                for (int x : new int[] {wing[0], wing[0] + wing[1]}) {
+                    int z = z1 + 10 + i;
+                    if (i > 0) c.fill(x, 1, z, x, i - 1 < 1 ? 1 : i - 1, z, c.p.stone());
+                    c.set(x, i, z, c.p.stoneStairs() + "[facing=south]");
+                    c.fill(x, i + 1, z, x, i + 3, z, "air");
+                }
+            }
+            for (int x : new int[] {wing[0], wing[0] + wing[1]}) {
+                c.fill(x, 1, z1 + 18, x, 7, z1 + 18, c.p.stone());
+                c.fill(x, 8, z1 + 18, x, 10, z1 + 18, "air");
+            }
+            c.fill(wing[0] - wing[1], 8, z1 + 17, wing[0] - wing[1], 10, z1 + 18, "air");
+        }
         // Arqueros del recinto, mirando hacia fuera
         for (int x : new int[] {x1 + 12, mx - 16, mx + 16, x2 - 12}) {
             c.spawn(x, 8, z1 + 1, "archer:180");
