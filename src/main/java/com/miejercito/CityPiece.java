@@ -2,6 +2,7 @@ package com.miejercito;
 
 import com.miejercito.mundo.*;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -222,7 +223,10 @@ public class CityPiece extends StructurePiece {
             int[] at = CityPlan.turn(lot, p.x(), p.z());
             BlockPos pos = new BlockPos(center.getX() + at[0], center.getY() + p.y(), center.getZ() + at[1]);
             if (!box.isInside(pos)) continue;
-            place(level, pos, state(CityPlan.turn(entry.getValue(), lot.side())));
+            BlockState block = state(CityPlan.turn(entry.getValue(), lot.side()));
+            place(level, pos, block);
+            // El agua en alto de las fuentes se pone a correr; si no, queda como un bloque suelto
+            if (p.y() >= 4 && block.is(Blocks.WATER)) level.scheduleTick(pos, Fluids.WATER, 5);
             String loot = canvas.loot.get(p);
             if (loot != null) {
                 RandomizableContainerBlockEntity.setLootTable(level, random, pos,

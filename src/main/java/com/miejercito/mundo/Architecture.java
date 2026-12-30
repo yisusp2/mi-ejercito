@@ -249,6 +249,7 @@ public final class Architecture {
             c.spire(x1, z1, x2, z2, height + 2);
         } else {
             c.battlements(x1, z1, x2, z2, height + 1);
+            c.set(x1 + 1, height + 1, z2 - 1, "ladder[facing=east]");
         }
     }
 
@@ -403,8 +404,8 @@ public final class Architecture {
         c.fill(x1 + 6, 1, 5, x2 - 6, 13, z1, "air");
         c.fill(x1 + 6, 0, 1, x2 - 6, 0, z1, c.p.stone());
         for (int x = x1 + 6; x <= x2 - 6; x += 2) c.set(x, 18, 4, c.p.stoneWall());
-        c.door(mx - 1, 1, 4, "south", "left");
-        c.door(mx, 1, 4, "south", "right");
+        c.door(mx - 1, 1, 4, "south", "right");
+        c.door(mx, 1, 4, "south", "left");
         c.set(mx + 1, 1, 4, "air");
         c.set(mx + 1, 2, 4, "air");
         c.fill(mx - 2, 1, 4, mx - 2, 4, 4, c.p.log() + "[axis=y]");
@@ -440,8 +441,8 @@ public final class Architecture {
         cover(c, x1, z1, x2, z2, 12, 0, wall);
         keepTower(c, mx - 4, 1, 9, 22, true);
         c.fill(mx - 1, 1, z1, mx + 1, 3, z1 + 3, "air");
-        c.door(mx - 1, 1, 1, "south", "left");
-        c.door(mx, 1, 1, "south", "right");
+        c.door(mx - 1, 1, 1, "south", "right");
+        c.door(mx, 1, 1, "south", "left");
         rose(c, mx, 17, 1, 3, true);
         for (int x : new int[] {mx - 3, mx + 3}) {
             c.set(x, 8, 0, c.p.color() + "_wall_banner[facing=north]");
@@ -553,8 +554,8 @@ public final class Architecture {
         c.gable(x1, z1, x2, z2, 10, true, c.p.wall());
         Decor.facade(c, x1, z1, x2, z2, 2);
         Decor.facade(c, x1, z1, x2, z2, 7);
-        c.door(mx - 1, 1, z1, "south", "left");
-        c.door(mx, 1, z1, "south", "right");
+        c.door(mx - 1, 1, z1, "south", "right");
+        c.door(mx, 1, z1, "south", "left");
         // Barra y toneles
         c.fill(x1 + 2, 1, z2 - 3, x2 - 6, 1, z2 - 3, c.p.log() + "[axis=x]");
         for (int x = x1 + 2; x <= x2 - 6; x += 2) c.fill(x, 1, z2 - 1, x, 2, z2 - 1, "barrel[facing=north]");
@@ -592,9 +593,8 @@ public final class Architecture {
         c.gable(x1, z1, x2, z2, 9, false, c.p.stone());
         // Campanario en la entrada
         keepTower(c, mx - 3, 0, 7, 17, true);
-        c.door(mx, 1, 6, "south", "left");
         c.fill(mx, 1, z1, mx, 3, 6, "air");
-        c.door(mx, 1, z1, "south", "left");
+        c.door(mx, 1, 6, "south", "left");
         c.set(mx, 14, 3, "bell[attachment=floor]");
         // Nave: alfombra, bancos, columnas y altar
         c.fill(mx, 1, z1 + 1, mx, 1, z2 - 4, c.p.color() + "_carpet");
@@ -619,8 +619,8 @@ public final class Architecture {
         c.fill(x1, 0, z1, x2, 0, z2, c.p.stone());
         c.walls(x1, z1, x2, z2, 1, 5, c.p.stone(), true, 1);
         c.battlements(x1, z1, x2, z2, 6);
-        c.door(mx - 1, 1, z1, "south", "left");
-        c.door(mx, 1, z1, "south", "right");
+        c.door(mx - 1, 1, z1, "south", "right");
+        c.door(mx, 1, z1, "south", "left");
         for (int x = x1 + 1; x <= x2 - 1; x += 3) c.bed(x, 1, z2 - 2);
         for (int x = x1 + 2; x <= x1 + 5; x++) {
             c.table(x, 1, z1 + 3);
@@ -676,8 +676,10 @@ public final class Architecture {
 
     private static void entrance(Canvas c, int mx, int z) {
         c.fill(mx - 1, 1, z, mx, 4, z, "air");
-        c.door(mx - 1, 1, z, "south", "left");
-        c.door(mx, 1, z, "south", "right");
+        // Zaguan despejado: ni tabiques ni muebles nada mas entrar
+        c.fill(mx - 1, 1, z + 1, mx, 3, z + 4, "air");
+        c.door(mx - 1, 1, z, "south", "right");
+        c.door(mx, 1, z, "south", "left");
         for (int x : new int[] {mx - 3, mx + 2}) {
             c.pillar(x, 1, 4, z - 1, c.p.log());
             c.set(x, 5, z - 1, "lantern");
@@ -715,14 +717,13 @@ public final class Architecture {
             wing(c, c.width - 11, start, c.width - 3, front, 2, 5, wall, "noble");
             cover(c, 2, start, 10, front - 1, 10, roof == 2 ? 2 : 1, wall);
             cover(c, c.width - 11, start, c.width - 3, front - 1, 10, roof == 2 ? 2 : 1, wall);
-            c.door(10, 1, start + 4, "west", "left");
-            c.door(c.width - 11, 1, start + 4, "east", "left");
+            c.door(10, 1, (start + front) / 2, "west", "left");
+            c.door(c.width - 11, 1, (start + front) / 2, "east", "left");
         } else {
             keepTower(c, 2, front - 4, 7, 20, roof != 2);
             keepTower(c, c.width - 9, front - 4, 7, 20, roof != 2);
         }
         entrance(c, mx, front);
-        c.fill(mx - 1, 1, front + 1, mx, 3, front + 1, "air");
         c.fill(mx - 1, 0, 0, mx, 0, front - 1, c.p.plaza());
         garden(c, 11, 3, mx - 3, front - 2);
         garden(c, mx + 2, 3, c.width - 12, front - 2);

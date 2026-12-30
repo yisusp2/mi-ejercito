@@ -59,14 +59,23 @@ final class Castle {
                 c.lantern(cx, y + 3, cz);
             }
         }
-        // Escala y puerta que mira al centro
-        for (int y = base + 1; y <= height; y++) c.set(cx - r + 1, y, cz, "ladder[facing=east]");
-        boolean south = cz < c.depth / 2;
-        int dz = south ? r : -r;
+        // La puerta mira al centro y la escala queda al otro lado, adosada a un machon
+        double tx = c.width / 2 - cx, tz = c.depth / 2 - cz, length = Math.hypot(tx, tz);
+        double ux = length == 0 ? 0 : tx / length, uz = length == 0 ? 1 : tz / length;
+        int ax = Math.abs(tx) >= Math.abs(tz) ? -(int) Math.signum(tx) : 0;
+        int az = ax == 0 ? (tz < 0 ? 1 : -1) : 0;
+        String ladder = "ladder[facing=" + (ax > 0 ? "west" : ax < 0 ? "east" : az > 0 ? "north" : "south") + "]";
         if (base == 0) {
-            c.set(cx, 1, cz + dz, "air");
-            c.set(cx, 2, cz + dz, "air");
+            // Pasillo de dos de ancho y tres de alto que atraviesa la torre y el muro
+            for (double t = 0; t <= r + 3; t += 0.5D) {
+                for (double side : new double[] {-0.5D, 0.5D}) {
+                    int x = (int) Math.round(cx + ux * t - uz * side), z = (int) Math.round(cz + uz * t + ux * side);
+                    for (int y = 1; y <= 3; y++) c.set(x, y, z, "air");
+                    if (c.empty(x, 0, z)) c.set(x, 0, z, c.p.plaza());
+                }
+            }
         }
+        for (int y = base; y <= height; y++) c.set(cx + 2 * ax, y, cz + 2 * az, c.p.stone());
         // Matacan: la coronacion vuela un bloque
         for (int dx = -r - 1; dx <= r + 1; dx++) {
             for (int ez = -r - 1; ez <= r + 1; ez++) {
@@ -80,7 +89,32 @@ final class Castle {
                 }
             }
         }
+        // La escala atraviesa todos los pisos y sale a la azotea
+        c.set(cx + 2 * ax, height + 1, cz + 2 * az, c.p.stone());
+        for (int y = base + 1; y <= height + 1; y++) c.set(cx + ax, y, cz + az, ladder);
         if (roofed) cone(c, cx, cz, r, height + 2);
+    }
+
+    /**
+     * Hace pasar un adarve a la altura {@code y} por dentro de una torre: suelo entero y los
+     * huecos en el muro por las celdas que indique {@code path}.
+     */
+    static void openWalk(Canvas c, int cx, int cz, int r, int y, java.util.function.BiPredicate<Integer, Integer> path) {
+        double outer = r + 0.4D, inner = r - 0.8D;
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                if (!disc(dx, dz, outer)) continue;
+                int x = cx + dx, z = cz + dz;
+                boolean wall = !disc(dx, dz, inner);
+                // Dentro de la torre el unico macizo suelto es el machon de la escala
+                boolean keep = !wall && (c.stone(x, y + 1, z) || c.ladder(x, y + 1, z));
+                if (keep || wall && !path.test(x, z)) continue;
+                c.set(x, y, z, c.p.stone());
+                for (int up = 1; up <= (wall ? 2 : 3); up++) {
+                    if (!c.ladder(x, y + up, z)) c.set(x, y + up, z, "air");
+                }
+            }
+        }
     }
 
     /** Capitel conico con aguja. */
@@ -101,9 +135,7 @@ final class Castle {
         }
         c.set(cx, level, cz, c.p.roof());
         c.set(cx, level + 1, cz, c.p.roof());
-        c.set(cx, level + 2, cz, c.p.fence());
-        c.set(cx, level + 3, cz, c.p.fence());
-        c.set(cx, level + 4, cz, c.p.fence());
+        for (int up = 2; up <= 4; up++) c.set(cx, level + up, cz, c.p.log() + "[axis=y]");
         // Banderin
         c.set(cx + 1, level + 4, cz, c.p.color() + "_wool");
         c.set(cx + 2, level + 4, cz, c.p.color() + "_wool");
@@ -143,7 +175,7 @@ final class Castle {
         roundTower(c, mx + 8, z1 + 1, 4, 18, true);
         c.fill(mx - 4, 0, z1 - 1, mx + 4, 12, z1 + 3, c.p.stone());
         for (int x = mx - 3; x <= mx + 3; x++) {
-            int top = 7 - Math.max(0, Math.abs(x - mx) - 1);
+            int top = 6 - Math.max(0, Math.abs(x - mx) - 1);
             c.fill(x, 1, z1 - 1, x, top, z1 + 3, "air");
             c.fill(x, 0, z1 - 1, x, 0, z1 + 3, c.p.plaza());
             c.set(x, top, z1, "iron_bars");
@@ -156,8 +188,19 @@ final class Castle {
             c.sconce(x, 3, z1 - 2, "south");
         }
         c.set(mx, 10, z1 - 2, "gold_block");
-        c.lantern(mx, 6, z1 + 2);
+        c.lantern(mx, 5, z1 + 2);
         c.fill(mx - 3, 0, 0, mx + 3, 0, z1 - 2, c.p.plaza());
+        // El adarve se recorre entero: pasa sobre la puerta y por dentro de las torres
+        c.fill(mx - 4, 8, z1 + 1, mx + 4, 9, z1 + 1, "air");
+        java.util.function.BiPredicate<Integer, Integer> walk = (x, z) ->
+                Math.min(Math.min(x - x1, x2 - x), Math.min(z - z1, z2 - z)) == 1;
+        for (int x : new int[] {x1 + 1, x2 - 1, x1 + (x2 - x1) / 4, x2 - (x2 - x1) / 4}) openWalk(c, x, z2 - 1, 4, 7, walk);
+        for (int x : new int[] {x1 + 1, x2 - 1}) {
+            openWalk(c, x, z1 + 1, 4, 7, walk);
+            openWalk(c, x, (z1 + z2) / 2, 3, 7, walk);
+        }
+        openWalk(c, mx - 8, z1 + 1, 4, 7, walk);
+        openWalk(c, mx + 8, z1 + 1, 4, 7, walk);
         // Arqueros del recinto, mirando hacia fuera
         for (int x : new int[] {x1 + 12, mx - 16, mx + 16, x2 - 12}) {
             c.spawn(x, 8, z1 + 1, "archer:180");
@@ -320,7 +363,7 @@ final class Castle {
             c.set(x + (x < mx ? 3 : -3), 7, z1 - 1, c.p.color() + "_wall_banner[facing=north]");
             c.sconce(x + (x < mx ? 3 : -3), 3, z1 - 1, "south");
         }
-        c.door(13 + 0, 1, z1 + 20, "east", "left");
+        c.door(13, 1, z1 + 17, "east", "left");
         for (int x : new int[] {x1, x2}) {
             c.fill(x, 1, (z1 + z2) / 2 - 1, x, 4, (z1 + z2) / 2 + 1, "air");
         }

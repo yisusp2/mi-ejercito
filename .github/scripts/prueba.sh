@@ -62,12 +62,21 @@ echo "execute if entity @e[type=miejercito:soldado]" >&3
 sleep 10
 echo "execute positioned 832 70 832 run reino caminos" >&3
 esperar 'en el territorio' 300 || echo "say SIN CAMINOS" >&3
+echo "forceload remove all" >&3
+echo "forceload add -16 -48 48 48" >&3
+sleep 15
+echo "reino prueba_arco" >&3
+sleep 40
+echo "say ARCO (sin datos = diana abatida)" >&3
+echo "data get entity @e[tag=diana_techo,limit=1] Health" >&3
+echo "data get entity @e[tag=diana_lejos,limit=1] Health" >&3
+sleep 5
 echo "save-all" >&3
 echo "stop" >&3
 esperar 'BUILD SUCCESSFUL' 300 || fallo "el servidor no se cierra bien"
 
 echo "===== RESULTADO ====="
-grep -E "entity data: \[-?[0-9]|nearest miejercito|La capital|arretera|CIUDADANOS|GUARDIAS|REY|REINA|CACIQUE|TOTAL|Can.t keep up|Test passed|Test failed|has the following entity data" servidor.log | cut -c1-600
+grep -E "entity data: \[-?[0-9]|nearest miejercito|La capital|arretera|CIUDADANOS|GUARDIAS|REY|REINA|CACIQUE|TOTAL|ARCO|No entity was found|Can.t keep up|Test passed|Test failed|has the following entity data" servidor.log | cut -c1-600
 echo "===== ERRORES ====="
 grep -nE "ERROR|Exception|Parsing error|Couldn't (parse|load)|miejercito.*(WARN|rror)" servidor.log | head -60
 grep -A12 -m5 -E "Exception" servidor.log | head -80

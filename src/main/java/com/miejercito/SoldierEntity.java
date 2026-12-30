@@ -29,6 +29,7 @@ import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraftforge.common.ToolActions;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
@@ -149,7 +150,9 @@ public class SoldierEntity extends PathfinderMob implements Identified {
                 return order == Order.FREE && getTarget() == null && super.canUse();
             }
         });
-        goalSelector.addGoal(6, new SoldierGoals.Beat(this));
+        goalSelector.addGoal(6, new SoldierGoals.Roam(this));
+        goalSelector.addGoal(4, new SoldierGoals.Chase(this));
+        targetSelector.addGoal(1, new SoldierGoals.Alarm(this));
         goalSelector.addGoal(7, new SoldierGoals.Patrol(this));
         goalSelector.addGoal(7, new SoldierGoals.Watch(this));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
@@ -384,6 +387,14 @@ public class SoldierEntity extends PathfinderMob implements Identified {
     }
 
     // ---------- Rangos, escuadrones y mando ----------
+
+    /** Entre companeros no se estorban el paso. */
+    @Override
+    public void push(Entity other) {
+        if (other instanceof Identified && (!getNavigation().isDone()
+                || other instanceof Mob mob && !mob.getNavigation().isDone())) return;
+        super.push(other);
+    }
 
     @Override
     protected void defineSynchedData() {
@@ -638,7 +649,27 @@ public class SoldierEntity extends PathfinderMob implements Identified {
 
     // ---------- Fuego amigo ----------
 
+    /** Quien ha invocado a esa criatura, si es un invocado de Iron's Spells o una mascota. */
+    @Nullable
+    private static Entity master(Entity other) {
+        if (other instanceof net.minecraft.world.entity.OwnableEntity pet && pet.getOwner() != null) return pet.getOwner();
+        if (!SpellCompat.loaded()) return null;
+        for (Class<?> type : other.getClass().getInterfaces()) {
+            if (!type.getName().endsWith("IMagicSummon")) continue;
+            try {
+                return type.getMethod("getSummoner").invoke(other) instanceof Entity summoner ? summoner : null;
+            } catch (ReflectiveOperationException e) {
+                return null;
+            }
+        }
+        return null;
+    }
+
     private boolean isFriend(Entity other) {
+        // Las invocaciones son del bando de quien las llama
+        Entity master = master(other);
+        if (master != null && master != this && master != other && isFriend(master)) return true;
+        if (master == this) return true;
         if (ownerId == null) return false;
         if (other.getUUID().equals(ownerId)) return true;
         if (other instanceof CitizenEntity citizen && realmId != null && realmId.equals(citizen.getRealmId())) return true;
@@ -679,9 +710,10 @@ public class SoldierEntity extends PathfinderMob implements Identified {
         if (nationGuard && !sentry && order == Order.GUARD) order = Order.FREE;
         if (forcedTarget != null && !forcedTarget.isAlive()) forcedTarget = null;
         if (personId == null || genes() == 0L || tickCount % 100 == 0) updateIdentity();
-        if (order == Order.FREE) {
-            if (guardPos.equals(BlockPos.ZERO)) guardPos = blockPosition();
-            restrictTo(guardPos, nationGuard ? 28 : 20);
+        if (order == Order.FREE && guardPos.equals(BlockPos.ZERO)) guardPos = blockPosition();
+        // En plena pelea no hay limite de zona: si no, dejan de perseguir a pocos pasos de su puesto
+        if (order == Order.FREE && getTarget() == null) {
+            restrictTo(guardPos, nationGuard ? 40 : 20);
         } else if (hasRestriction()) {
             restrictTo(BlockPos.ZERO, -1); // sin limite
         }
@@ -706,8 +738,43 @@ public class SoldierEntity extends PathfinderMob implements Identified {
         if (tickCount % 60 == 0 && getHealth() < getMaxHealth()) eat();
     }
 
+    /** El centro y el radio de la ciudad que guarda. */
+    @Nullable private BlockPos city;
+    private int cityRadius;
+    /** Hasta donde se persigue mas alla de las murallas. */
+    private static final int LEASH = 40;
+
+    /** Si es un jugador en guerra con su reino y esta en la ciudad o en sus alrededores. */
+    boolean besieges(@Nullable Player player) {
+        if (player == null || !nationGuard || !(level() instanceof ServerLevel server) || player.level() != level()
+                || !player.isAlive() || player.isSpectator() || !canAttack(player)
+                || Embassy.get(server.getServer()).stance(player.getUUID(), ownerId) != Embassy.Stance.WAR) return false;
+        if (city == null) {
+            city = guardPos;
+            cityRadius = 48;
+            NationData.Nation nation = NationData.get(server.getServer()).byId(ownerId);
+            if (nation != null) {
+                nation.cities.values().stream()
+                        .min(java.util.Comparator.comparingDouble(c -> c.center.distSqr(guardPos)))
+                        .ifPresent(c -> {
+                            city = c.center;
+                            cityRadius = com.miejercito.mundo.CityPlan.Size.values()[c.size].radius;
+                        });
+            }
+        }
+        double dx = player.getX() - city.getX(), dz = player.getZ() - city.getZ();
+        double reach = cityRadius + LEASH;
+        return dx * dx + dz * dz < reach * reach;
+    }
+
+    /** Persiguiendo a un invasor buscan caminos mucho mas largos. */
+    void hunt(boolean hunting) {
+        getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(hunting ? 72.0D : 32.0D);
+    }
+
     private boolean tooFar(LivingEntity target) {
         if (target == forcedTarget || isRaider()) return false;
+        if (nationGuard && target instanceof Player player && besieges(player)) return false;
         if (order == Order.GUARD || order == Order.FREE) {
             return target.distanceToSqr(guardPos.getX(), guardPos.getY(), guardPos.getZ()) > 24 * 24;
         }
@@ -781,7 +848,8 @@ public class SoldierEntity extends PathfinderMob implements Identified {
     public double attackRange() {
         ArtilleryItem gun = artillery();
         if (gun != null) return gun.maxRange;
-        return getSquad() == Squad.ARCHERS ? 24.0D : 15.0D;
+        if (walksBeat()) return 48.0D;
+        return getSquad() == Squad.ARCHERS ? 32.0D : 15.0D;
     }
 
     public int reloadTime() {
@@ -808,13 +876,33 @@ public class SoldierEntity extends PathfinderMob implements Identified {
         backpack.setChanged();
     }
 
-    public void shoot(LivingEntity target) {
-        lowerShield(15);
+    /** Dispara flechas o lanza el tridente (la artilleria va aparte). */
+    boolean usesArrows() {
+        return artillery() == null && isRanged();
+    }
+
+    private double arrowSpeed() {
+        if (getMainHandItem().getItem() instanceof TridentItem) return 1.8D;
+        return getSquad() == Squad.ARCHERS ? 2.5D : 2.0D;
+    }
+
+    /** Hacia donde disparar desde ahi; null si el tiro no esta limpio. */
+    @Nullable
+    Vec3 aim(LivingEntity target, Vec3 eye, Vec3 motion) {
+        return Ballistics.aim(level(), this, eye.subtract(0.0D, 0.1D, 0.0D), target, motion, arrowSpeed());
+    }
+
+    /** Devuelve false si no habia tiro limpio y no se ha disparado. */
+    public boolean shoot(LivingEntity target, Vec3 motion) {
         ArtilleryItem gun = artillery();
         if (gun != null) {
+            lowerShield(15);
             shootArtillery(gun, target);
-            return;
+            return true;
         }
+        Vec3 way = aim(target, getEyePosition(), motion);
+        if (way == null) return false;
+        lowerShield(15);
         AbstractArrow projectile;
         ItemStack ammo = ItemStack.EMPTY;
         if (getMainHandItem().getItem() instanceof TridentItem) {
@@ -828,21 +916,20 @@ public class SoldierEntity extends PathfinderMob implements Identified {
             swing(InteractionHand.MAIN_HAND);
         } else {
             ammo = findAmmo();
-            if (ammo.isEmpty()) return;
+            if (ammo.isEmpty()) return false;
             projectile = ProjectileUtil.getMobArrow(this, ammo, 1.0F);
             playSound(SoundEvents.ARROW_SHOOT, 1.0F, 1.0F);
         }
-        double dx = target.getX() - getX();
-        double dy = target.getY(0.3333D) - projectile.getY();
-        double dz = target.getZ() - getZ();
-        double flat = Math.sqrt(dx * dx + dz * dz);
-        projectile.shoot(dx, dy + flat * 0.2D, dz, getSquad() == Squad.ARCHERS ? 2.0F : 1.6F, 2.0F);
+        // Los veteranos afinan mas
+        float spread = Math.max(0.3F, 1.4F - 0.3F * getRank().ordinal());
+        projectile.shoot(way.x, way.y, way.z, (float) arrowSpeed(), spread);
         level().addFreshEntity(projectile);
         if (!ammo.isEmpty()
                 && EnchantmentHelper.getItemEnchantmentLevel(Enchantments.INFINITY_ARROWS, getMainHandItem()) == 0) {
             ammo.shrink(1);
             backpack.setChanged();
         }
+        return true;
     }
 
     // ---------- Inventario y guardado ----------

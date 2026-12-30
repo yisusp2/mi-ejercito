@@ -31,6 +31,8 @@ public final class KingdomCommands {
                 .executes(c -> SelfTest.roads(c.getSource())));
         root.then(Commands.literal("prueba_magia").requires(s -> s.hasPermission(2))
                 .executes(c -> SelfTest.magic(c.getSource())));
+        root.then(Commands.literal("prueba_arco").requires(s -> s.hasPermission(2))
+                .executes(c -> SelfTest.archers(c.getSource())));
         root.then(Commands.literal("prueba_muebles").requires(s -> s.hasPermission(2))
                 .executes(c -> SelfTest.furniture(c.getSource())));
         root.then(Commands.literal("contar_muebles").requires(s -> s.hasPermission(2))

@@ -7,9 +7,15 @@ import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.target.TargetGoal;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.pathfinder.BlockPathTypes;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
 import java.util.EnumSet;
 
 public final class SoldierGoals {
@@ -40,9 +46,16 @@ public final class SoldierGoals {
         }
     }
 
+    /**
+     * Combate a distancia. Los arqueros se ponen a cubierto mientras tensan, salen a un sitio con
+     * el tiro limpio para disparar y nunca sueltan la flecha contra un bloque.
+     */
     static class Ranged extends Goal {
         private final SoldierEntity soldier;
-        private int cooldown;
+        private int cooldown, think;
+        private boolean clear;
+        @Nullable private BlockPos cover, firing;
+        private Vec3 last = Vec3.ZERO, motion = Vec3.ZERO;
 
         Ranged(SoldierEntity soldier) {
             this.soldier = soldier;
@@ -62,32 +75,213 @@ public final class SoldierGoals {
         public void start() {
             soldier.setAggressive(true);
             cooldown = 20;
+            think = 0;
+            cover = firing = null;
+            LivingEntity target = soldier.getTarget();
+            last = target == null ? Vec3.ZERO : target.position();
+            motion = Vec3.ZERO;
         }
 
         @Override
         public void stop() {
             soldier.setAggressive(false);
+            soldier.getNavigation().stop();
         }
 
         @Override
         public void tick() {
             LivingEntity target = soldier.getTarget();
             if (target == null) return;
-            boolean sees = soldier.getSensing().hasLineOfSight(target);
+            // El servidor no sabe la velocidad de un jugador: se mide
+            Vec3 step = target.position().subtract(last);
+            last = target.position();
+            if (step.lengthSqr() < 1.0D) motion = motion.scale(0.6D).add(step.scale(0.4D));
             double range = soldier.attackRange();
             boolean inRange = soldier.distanceToSqr(target) < range * range;
-            boolean needsSight = soldier.needsLineOfSight();
             soldier.getLookControl().setLookAt(target, 30.0F, 30.0F);
+            if (cooldown > 0) cooldown--;
+
+            if (soldier.usesArrows()) {
+                if (--think <= 0) {
+                    think = 6;
+                    clear = soldier.aim(target, soldier.getEyePosition(), motion) != null;
+                    move(target, inRange);
+                }
+                if (cooldown == 0 && inRange && clear) {
+                    if (soldier.shoot(target, motion)) cooldown = soldier.reloadTime();
+                    else clear = false;
+                }
+                return;
+            }
+            boolean sees = soldier.getSensing().hasLineOfSight(target);
+            boolean needsSight = soldier.needsLineOfSight();
             if (soldier.getOrder() == Order.STAY || ((sees || !needsSight) && inRange)) {
                 soldier.getNavigation().stop();
             } else {
                 soldier.getNavigation().moveTo(target, 1.0D);
             }
-            if (cooldown > 0) cooldown--;
             if (cooldown == 0 && inRange && (sees || !needsSight) && soldier.isRanged()) {
-                soldier.shoot(target);
+                soldier.shoot(target, motion);
                 cooldown = soldier.reloadTime();
             }
+        }
+
+        private void move(LivingEntity target, boolean inRange) {
+            boolean sentry = soldier.walksBeat();
+            if (soldier.getOrder() == Order.STAY && !sentry) return; // quieto es quieto
+            boolean close = soldier.distanceToSqr(target) < 25.0D;
+            if (cooldown > 10 && !close) {
+                // Mientras tensa, a cubierto
+                if (cover == null || !hidden(target, cover)) cover = find(target, 4, false);
+                if (cover != null) go(cover);
+                return;
+            }
+            cover = null;
+            if (clear && inRange) {
+                firing = soldier.blockPosition();
+                soldier.getNavigation().stop();
+                return;
+            }
+            // Sin tiro limpio: vuelve al ultimo sitio bueno, busca otro o se acerca
+            if (firing != null && !firing.equals(soldier.blockPosition()) && shootsFrom(target, firing)) {
+                go(firing);
+                return;
+            }
+            BlockPos spot = find(target, sentry ? 9 : 5, true);
+            if (spot != null) {
+                firing = spot;
+                go(spot);
+            } else if (!sentry) {
+                soldier.getNavigation().moveTo(target, 1.1D);
+            }
+        }
+
+        private void go(BlockPos pos) {
+            soldier.getNavigation().moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, 1.0D);
+        }
+
+        /** El objetivo no ve a alguien que este ahi de pie. */
+        private boolean hidden(LivingEntity target, BlockPos pos) {
+            Vec3 head = new Vec3(pos.getX() + 0.5D, pos.getY() + 1.5D, pos.getZ() + 0.5D);
+            return soldier.level().clip(new ClipContext(target.getEyePosition(), head, ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, soldier)).getType() != HitResult.Type.MISS;
+        }
+
+        private boolean shootsFrom(LivingEntity target, BlockPos pos) {
+            Vec3 eye = new Vec3(pos.getX() + 0.5D, pos.getY() + soldier.getEyeHeight(), pos.getZ() + 0.5D);
+            return soldier.aim(target, eye, Vec3.ZERO) != null;
+        }
+
+        /** El sitio mas cercano desde el que disparar, o en el que esconderse. */
+        @Nullable
+        private BlockPos find(LivingEntity target, int radius, boolean toShoot) {
+            BlockPos from = soldier.blockPosition(), best = null;
+            double bestDistance = Double.MAX_VALUE;
+            for (int i = 0; i < 24; i++) {
+                // Los de la muralla no se bajan de su adarve
+                int dy = soldier.walksBeat() ? soldier.getGuardPos().getY() - from.getY()
+                        : soldier.getRandom().nextInt(3) - 1;
+                BlockPos pos = from.offset(soldier.getRandom().nextInt(radius * 2 + 1) - radius, dy,
+                        soldier.getRandom().nextInt(radius * 2 + 1) - radius);
+                double distance = pos.distSqr(from);
+                if (distance >= bestDistance || !walkable(soldier, pos)) continue;
+                if (toShoot ? !shootsFrom(target, pos) : !hidden(target, pos)) continue;
+                best = pos;
+                bestDistance = distance;
+            }
+            return best;
+        }
+    }
+
+    static boolean walkable(SoldierEntity soldier, BlockPos pos) {
+        var level = soldier.level();
+        return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
+                && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()
+                && level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), net.minecraft.core.Direction.UP);
+    }
+
+    /** En guerra, toda la guardia de la ciudad va a por el invasor, lo vea o no. */
+    static class Alarm extends Goal {
+        private final SoldierEntity soldier;
+        private Player enemy;
+        private int wait;
+
+        Alarm(SoldierEntity soldier) {
+            this.soldier = soldier;
+            setFlags(EnumSet.of(Flag.TARGET));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (soldier.nation() == null || soldier.getCombatMode() == CombatMode.PASSIVE || --wait > 0) return false;
+            wait = adjustedTickDelay(20);
+            enemy = null;
+            double best = Double.MAX_VALUE;
+            for (Player player : soldier.level().players()) {
+                double distance = soldier.distanceToSqr(player);
+                if (distance < best && soldier.besieges(player)) {
+                    enemy = player;
+                    best = distance;
+                }
+            }
+            return enemy != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() { return soldier.besieges(enemy); }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void start() {
+            soldier.hunt(true);
+            soldier.setTarget(enemy);
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity current = soldier.getTarget();
+            // Si le esta pegando un soldado enemigo que tiene encima, primero se ocupa de el
+            if (current != enemy && (current == null || !current.isAlive() || soldier.distanceToSqr(current) > 64.0D)) {
+                soldier.setTarget(enemy);
+            }
+        }
+
+        @Override
+        public void stop() {
+            soldier.hunt(false);
+            if (soldier.getTarget() == enemy) soldier.setTarget(null);
+            soldier.getNavigation().stop();
+        }
+    }
+
+    /** Si el cuerpo a cuerpo no encuentra camino completo, al menos se acerca todo lo que puede. */
+    static class Chase extends Goal {
+        private final SoldierEntity soldier;
+        private int recalc;
+
+        Chase(SoldierEntity soldier) {
+            this.soldier = soldier;
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            LivingEntity target = soldier.getTarget();
+            return target != null && target.isAlive() && soldier.getOrder() != Order.STAY
+                    && soldier.distanceToSqr(target) > 6.0D;
+        }
+
+        @Override
+        public void start() { recalc = 0; }
+
+        @Override
+        public void tick() {
+            LivingEntity target = soldier.getTarget();
+            if (target == null || --recalc > 0) return;
+            recalc = adjustedTickDelay(20 + soldier.getRandom().nextInt(10));
+            soldier.getNavigation().moveTo(target, 1.2D);
         }
     }
 
@@ -244,12 +438,12 @@ public final class SoldierGoals {
         }
     }
 
-    /** Los arqueros recorren el adarve a un lado y otro de su puesto, sin bajarse de la muralla. */
-    static class Beat extends Goal {
+    /** Los arqueros pasean libremente por su trozo de muralla, sin bajarse del adarve. */
+    static class Roam extends Goal {
         private final SoldierEntity soldier;
-        private int wait, side = 1;
+        private int wait, stuck;
 
-        Beat(SoldierEntity soldier) {
+        Roam(SoldierEntity soldier) {
             this.soldier = soldier;
             setFlags(EnumSet.of(Flag.MOVE));
         }
@@ -257,41 +451,53 @@ public final class SoldierGoals {
         @Override
         public boolean canUse() {
             if (!soldier.walksBeat() || soldier.getTarget() != null || !soldier.getNavigation().isDone()) return false;
-            if (wait > 0) {
-                wait--;
-                return false;
+            return --wait <= 0;
+        }
+
+        @Override
+        public void start() {
+            wait = 10 + soldier.getRandom().nextInt(50);
+            stuck = 0;
+            BlockPos post = soldier.getGuardPos();
+            if (soldier.getY() < post.getY() - 3) {
+                // Se ha caido de la muralla: vuelve a su puesto, andando si puede
+                Path back = soldier.getNavigation().createPath(post, 0);
+                if (back != null && back.canReach()) soldier.getNavigation().moveTo(back, 0.8D);
+                else if (soldier.level().getNearestPlayer(soldier, 32.0D) == null) {
+                    soldier.teleportTo(post.getX() + 0.5D, post.getY(), post.getZ() + 0.5D);
+                }
+                return;
+            }
+            int paths = 0;
+            for (int i = 0; i < 80 && paths < 4; i++) {
+                BlockPos pos = new BlockPos(post.getX() + soldier.getRandom().nextInt(41) - 20, post.getY(),
+                        post.getZ() + soldier.getRandom().nextInt(41) - 20);
+                if (pos.distSqr(soldier.blockPosition()) < 16.0D || !walkable(soldier, pos)
+                        || !soldier.level().getEntitiesOfClass(SoldierEntity.class,
+                                new net.minecraft.world.phys.AABB(pos).inflate(1.0D), s -> s != soldier).isEmpty()) continue;
+                paths++;
+                Path path = soldier.getNavigation().createPath(pos, 0);
+                if (path == null || !path.canReach() || !onWall(path, post.getY())) continue;
+                soldier.getNavigation().moveTo(path, 0.6D);
+                return;
+            }
+        }
+
+        private boolean onWall(Path path, int level) {
+            for (int i = 0; i < path.getNodeCount(); i++) {
+                if (path.getNodePos(i).getY() != level) return false;
             }
             return true;
         }
 
         @Override
-        public void start() {
-            wait = 5 + soldier.getRandom().nextInt(20);
-            side = -side;
-            BlockPos post = soldier.getGuardPos();
-            // La tangente de la muralla es perpendicular a hacia donde vigila
-            double angle = soldier.watchYaw() * net.minecraft.util.Mth.DEG_TO_RAD;
-            double tx = Math.cos(angle) * side, tz = Math.sin(angle) * side;
-            BlockPos far = post;
-            for (int i = 1; i <= 12; i++) {
-                BlockPos next = post.offset((int) Math.round(tx * i), 0, (int) Math.round(tz * i));
-                if (!walkable(next)) break;
-                far = next;
-            }
-            soldier.getNavigation().moveTo(far.getX() + 0.5D, far.getY(), far.getZ() + 0.5D, 0.6D);
-        }
-
-        private boolean walkable(BlockPos pos) {
-            var level = soldier.level();
-            return level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
-                    && level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()
-                    && !level.getBlockState(pos.below()).getCollisionShape(level, pos.below()).isEmpty();
+        public boolean canContinueToUse() {
+            return soldier.walksBeat() && soldier.getTarget() == null && !soldier.getNavigation().isDone()
+                    && ++stuck < 200;
         }
 
         @Override
-        public boolean canContinueToUse() {
-            return soldier.walksBeat() && soldier.getTarget() == null && !soldier.getNavigation().isDone();
-        }
+        public void stop() { soldier.getNavigation().stop(); }
     }
 
     /** La guardia de las ciudades recorre su zona en vez de quedarse plantada. */
@@ -337,7 +543,9 @@ public final class SoldierGoals {
         }
 
         @Override
-        public boolean canUse() { return soldier.isSentry() && soldier.getTarget() == null; }
+        public boolean canUse() {
+            return soldier.isSentry() && soldier.getTarget() == null && soldier.getNavigation().isDone();
+        }
 
         @Override
         public boolean requiresUpdateEveryTick() { return true; }

@@ -21,8 +21,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * La jornada, como la de un aldeano: va a su mesa de oficio y trabaja delante de ella.
- * Despues lleva lo producido a sus cofres.
+ * La jornada, como la de un aldeano: va a su mesa de oficio y trabaja delante de ella un rato,
+ * descansa, y por la tarde lleva lo producido a sus cofres. Entre turnos hace vida normal.
  */
 class WorkGoal extends Goal {
     private enum Mode { WORK, DEPOSIT }
@@ -30,7 +30,7 @@ class WorkGoal extends Goal {
     private final CitizenEntity citizen;
     @Nullable private BlockPos target;
     private Mode mode = Mode.WORK;
-    private int time, travel, shifts, retryDeposit;
+    private int time, travel, retryDeposit, nextShift;
 
     WorkGoal(CitizenEntity citizen) {
         this.citizen = citizen;
@@ -55,7 +55,10 @@ class WorkGoal extends Goal {
                 return true;
             }
         }
-        if (hour >= 11000) return false;
+        // Cada uno empieza y acaba a su hora, para que no se muevan todos a la vez
+        long own = hour - citizen.getId() % 7 * 100L;
+        boolean shiftHours = own >= 1500 && own < 5500 || own >= 7500 && own < 10500;
+        if (!shiftHours || citizen.tickCount < nextShift) return false;
         mode = Mode.WORK;
         target = station;
         return true;
@@ -69,13 +72,15 @@ class WorkGoal extends Goal {
 
     @Override
     public void start() {
-        time = mode == Mode.DEPOSIT ? 30 : 400;
+        time = mode == Mode.DEPOSIT ? 30 : 240 + citizen.getRandom().nextInt(200);
         travel = 0;
     }
 
     @Override
     public void stop() {
         citizen.getNavigation().stop();
+        // Tras un turno (o si no ha podido llegar) toca un buen descanso antes del siguiente
+        if (mode == Mode.WORK) nextShift = citizen.tickCount + 1800 + citizen.getRandom().nextInt(1800);
         target = null;
     }
 
@@ -107,8 +112,7 @@ class WorkGoal extends Goal {
         }
         if (time % 40 == 0) effect(level);
         if (time % 100 == 0) action(level);
-        // Se produce cada dos turnos
-        if (time <= 0 && ++shifts % 2 == 0) citizen.work();
+        if (time <= 0) citizen.work();
     }
 
     private void deposit(ServerLevel level) {

@@ -94,6 +94,39 @@ final class SelfTest {
         return soldier;
     }
 
+    /** Dos arqueros en alto: uno bajo un techo (tiro rasante obligado) y otro a treinta bloques. */
+    static int archers(CommandSourceStack source) {
+        ServerLevel level = source.getLevel();
+        archer(level, 150, -32, 14, true, "diana_techo");
+        archer(level, 150, 40, 30, false, "diana_lejos");
+        source.sendSuccess(() -> Component.literal("PRUEBA ARCO preparada"), true);
+        LOG.info("PRUEBA ARCO preparada");
+        return 1;
+    }
+
+    private static void archer(ServerLevel level, int y, int z, int distance, boolean roof, String tag) {
+        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        for (int x = -4; x <= distance + 4; x++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                level.setBlock(new BlockPos(x, y - 1, z + dz), stone, 2);
+                if (roof) level.setBlock(new BlockPos(x, y + 3, z + dz), stone, 2);
+            }
+        }
+        var target = net.minecraft.world.entity.EntityType.HUSK.create(level);
+        target.moveTo(distance + 0.5D, y, z + 0.5D, 90, 0);
+        target.setNoAi(true);
+        target.addTag(tag);
+        level.addFreshEntity(target);
+        SoldierEntity archer = MiEjercito.SOLDIER.get().create(level);
+        archer.moveTo(0.5D, y, z + 0.5D, -90, 0);
+        archer.cycleSquad();
+        while (archer.getSquad() != Squad.ARCHERS) archer.cycleSquad();
+        archer.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.BOW));
+        archer.getBackpack().setItem(0, new ItemStack(net.minecraft.world.item.Items.ARROW, 64));
+        level.addFreshEntity(archer);
+        archer.attack(target);
+    }
+
     private static void reader(ServerLevel level, int x, int z, SpellCompat.Spell spell, boolean mage) {
         SoldierEntity reader = soldier(level, x, z);
         var target = net.minecraft.world.entity.EntityType.HUSK.create(level);
@@ -153,6 +186,25 @@ final class SelfTest {
                     reader(level, at.getX() - 32, at.getZ() - 32, spell, true);
                     reader(level, at.getX() - 32, at.getZ() + 40, spell, false);
                 });
+
+        // Invocaciones: que aparezcan criaturas y sean del bando de quien las llama
+        int summoner = 0;
+        for (SpellCompat.Spell spell : SpellCompat.all()) {
+            if (!CastGoal.SUMMONS.contains(spell.id())) continue;
+            SoldierEntity caller = soldier(level, at.getX() - 32 + 24 * summoner++, at.getZ() + 72);
+            var area = caller.getBoundingBox().inflate(10.0D);
+            var before = new java.util.HashSet<>(level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, area));
+            SpellCompat.Cast cast = SpellCompat.Cast.start(caller, spell);
+            if (cast != null) {
+                int ticks = 0;
+                while (!cast.tick() && ++ticks < 600) { /* avanza el lanzamiento */ }
+            }
+            var made = level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, area,
+                    e -> !before.contains(e));
+            LOG.info("PRUEBA invocacion {}: {} criaturas, {} aliadas {}", spell.id(), made.size(),
+                    made.stream().filter(caller::isAlliedTo).count(),
+                    made.stream().map(e -> e.getType().toShortString()).distinct().toList());
+        }
 
         int items = 0, i = 0;
         for (Item item : ForgeRegistries.ITEMS) {

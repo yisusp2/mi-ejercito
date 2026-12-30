@@ -39,6 +39,13 @@ public final class Canvas {
 
     public void clear(int x, int y, int z) { blocks.remove(new Pos(x, y, z)); }
 
+    boolean stone(int x, int y, int z) { return p.stone().equals(get(x, y, z)); }
+
+    boolean ladder(int x, int y, int z) {
+        String b = get(x, y, z);
+        return b != null && b.startsWith("ladder");
+    }
+
     public boolean empty(int x, int y, int z) { return !blocks.containsKey(new Pos(x, y, z)); }
 
     public void fill(int x1, int y1, int z1, int x2, int y2, int z2, String block) {
@@ -64,8 +71,34 @@ public final class Canvas {
                 && b.contains("plate");
     }
 
+    /** Muebles, setos y adornos que nunca deben quedar delante de una puerta. */
+    private static final java.util.regex.Pattern CLUTTER = java.util.regex.Pattern.compile(
+            "refurbished|hedge|fence|trapdoor|potted|flower|mcw|leaves|bookshelf|barrel|hay|chest|lectern|_bed");
+
+    /** Deja libre el paso a los dos lados de cada puerta. */
+    private void openDoors() {
+        List<Map.Entry<Pos, String>> doors = blocks.entrySet().stream()
+                .filter(e -> e.getValue().startsWith(p.door() + "[") && e.getValue().endsWith("lower]"))
+                .map(e -> Map.entry(e.getKey(), e.getValue())).toList();
+        for (var door : doors) {
+            Pos at = door.getKey();
+            boolean alongX = door.getValue().contains("facing=east") || door.getValue().contains("facing=west");
+            for (int k : new int[] {-2, -1, 1, 2}) {
+                for (int h = 0; h < 2; h++) {
+                    int x = at.x() + (alongX ? k : 0), y = at.y() + h, z = at.z() + (alongX ? 0 : k);
+                    String b = get(x, y, z);
+                    if (b == null || b.equals("air") || b.contains("carpet") || b.contains("banner")
+                            || b.startsWith(p.door() + "[")) continue;
+                    // Pegado a la puerta no puede haber nada; un paso mas alla solo se quitan los estorbos
+                    if (Math.abs(k) == 1 || CLUTTER.matcher(b).find()) set(x, y, z, "air");
+                }
+            }
+        }
+    }
+
     /** Aparta a quien haya quedado dentro de un mueble o un seto. */
     public void settle() {
+        openDoors();
         for (int i = 0; i < spawns.size(); i++) {
             Spawn spawn = spawns.get(i);
             Pos from = spawn.pos(), best = null;
@@ -349,8 +382,8 @@ public final class Canvas {
         }
         int mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
         fill(Math.max(a, mx - 0), level, mz, mx, level, mz, p.roof());
-        set(mx, level + 1, mz, p.fence());
-        set(mx, level + 2, mz, p.fence());
+        set(mx, level + 1, mz, p.log() + "[axis=y]");
+        set(mx, level + 2, mz, p.log() + "[axis=y]");
         set(mx, level + 3, mz, "lantern");
     }
 

@@ -113,4 +113,71 @@ final class NpcGoals {
             }
         }
     }
+
+    /**
+     * El tiempo libre: ir a la plaza, pasar por casa o dar un paseo largo, y quedarse alli un rato.
+     * Al mediodia tiran sobre todo hacia la plaza y al atardecer hacia casa.
+     */
+    static class Outing extends Goal {
+        private final CitizenEntity npc;
+        @Nullable private BlockPos destination;
+        private int time, pause, next;
+
+        Outing(CitizenEntity npc) {
+            this.npc = npc;
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (npc.tickCount < next || npc.level().isNight()) return false;
+            next = npc.tickCount + 100 + npc.getRandom().nextInt(300);
+            destination = choose();
+            return destination != null;
+        }
+
+        @Nullable
+        private BlockPos choose() {
+            long hour = npc.level().getDayTime() % 24000L;
+            BlockPos plaza = npc.plaza(), home = npc.hasRestriction() ? npc.getRestrictCenter() : null;
+            int toPlaza = hour >= 5500 && hour < 7500 ? 60 : 30, toHome = hour >= 10500 ? 40 : 15;
+            int roll = npc.getRandom().nextInt(100);
+            BlockPos base = roll < toPlaza ? plaza : roll < toPlaza + toHome ? home : null;
+            if (base != null && npc.isWithinRestriction(base)) {
+                return base.offset(npc.getRandom().nextInt(9) - 4, 0, npc.getRandom().nextInt(9) - 4);
+            }
+            net.minecraft.world.phys.Vec3 walk = net.minecraft.world.entity.ai.util.LandRandomPos.getPos(npc, 20, 5);
+            return walk == null ? null : BlockPos.containing(walk);
+        }
+
+        @Override
+        public void start() {
+            time = 600;
+            pause = 100 + npc.getRandom().nextInt(400);
+            npc.getNavigation().moveTo(destination.getX() + 0.5D, destination.getY(), destination.getZ() + 0.5D, 0.75D);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return time > 0 && pause > 0 && !npc.level().isNight() && npc.getTradingPlayer() == null;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void tick() {
+            time--;
+            if (!npc.getNavigation().isDone()) return;
+            // Ya ha llegado: se queda un rato mirando lo que pasa
+            pause--;
+            if (npc.getRandom().nextInt(60) == 0) {
+                npc.getLookControl().setLookAt(npc.getX() + npc.getRandom().nextInt(9) - 4, npc.getEyeY(),
+                        npc.getZ() + npc.getRandom().nextInt(9) - 4);
+            }
+        }
+
+        @Override
+        public void stop() { npc.getNavigation().stop(); }
+    }
 }

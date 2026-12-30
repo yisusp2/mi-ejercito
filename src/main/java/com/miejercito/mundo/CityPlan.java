@@ -135,6 +135,30 @@ public final class CityPlan {
         return true;
     }
 
+    /** Los pasos que hay que dejar libres delante de cada puerta. */
+    private static final int PORCH = 2;
+
+    /** El rectangulo {x1, z1, x2, z2} (sin incluir el final) delante de la fachada; null si no tiene puerta. */
+    private static int[] porch(String type, int x, int z, int w, int d, int side) {
+        if (!(type.equals("house") || type.startsWith("shop") || type.equals("tavern") || type.equals("temple")
+                || type.equals("barracks") || type.equals("manor") || type.equals("mansion") || type.equals("guild")
+                || type.equals("cathedral") || type.equals("tower"))) return null;
+        // Solo importa el paso hasta la puerta, que esta en el centro de la fachada. Las casas y
+        // tiendas ya guardan una celda entre vecinos y otra dentro de su parcela
+        int deep = type.equals("house") || type.startsWith("shop") ? 1 : PORCH;
+        int ax = x + w / 2 - 2, bx = x + w / 2 + 3, az = z + d / 2 - 2, bz = z + d / 2 + 3;
+        return switch (side) {
+            case 0 -> new int[] {ax, z - deep, bx, z};
+            case 1 -> new int[] {x + w, az, x + w + deep, bz};
+            case 2 -> new int[] {ax, z + d, bx, z + d + deep};
+            default -> new int[] {x - deep, az, x, bz};
+        };
+    }
+
+    private static boolean overlaps(int[] r, int x, int z, int w, int d) {
+        return r != null && x < r[2] && x + w > r[0] && z < r[3] && z + d > r[1];
+    }
+
     /** Coloca el edificio lo mas cerca posible del centro, con la puerta hacia la avenida mas proxima. */
     private void place(String type, long seed, int w, int d) {
         int r = size.radius;
@@ -149,6 +173,11 @@ public final class CityPlan {
                 int side = Math.abs(cx) < Math.abs(cz) ? (cx < 0 ? 1 : 3) : (cz < 0 ? 2 : 0);
                 int sx = side % 2 == 0 ? w : d, sz = side % 2 == 0 ? d : w;
                 if (!free(x, z, sx, sz, gap)) continue;
+                int px = x, pz = z;
+                // Ni tapa la puerta de un vecino ni queda la suya tapada
+                int[] front = porch(type, x, z, sx, sz, side);
+                if (lots.stream().anyMatch(o -> overlaps(porch(o.type(), o.x(), o.z(), o.sizeX(), o.sizeZ(), o.side()),
+                        px, pz, sx, sz) || overlaps(front, o.x(), o.z(), o.sizeX(), o.sizeZ()))) continue;
                 bestScore = score;
                 best = new Lot(type, x, z, side, seed, w, d);
             }
@@ -184,6 +213,7 @@ public final class CityPlan {
     private boolean clearOf(int x, int z, int w, int d) {
         for (Lot o : lots) {
             if (x < o.x() + o.sizeX() && x + w > o.x() && z < o.z() + o.sizeZ() && z + d > o.z()) return false;
+            if (overlaps(porch(o.type(), o.x(), o.z(), o.sizeX(), o.sizeZ(), o.side()), x, z, w, d)) return false;
         }
         return true;
     }

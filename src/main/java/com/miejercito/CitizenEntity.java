@@ -106,6 +106,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
     @Nullable private BlockPos leftSite;
     private final SimpleContainer inventory = new SimpleContainer(18);
     private long warnedAt = -100000L;
+    @Nullable private BlockPos plaza;
     /** Datos de quien se ha generado con una ciudad y aun no esta en el censo. */
     @Nullable private CompoundTag origin;
 
@@ -135,6 +136,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
         goalSelector.addGoal(4, new NpcGoals.HomeAtNight(this, () -> true));
         goalSelector.addGoal(5, new WorkGoal(this));
         goalSelector.addGoal(6, new NpcGoals.Chat(this, () -> true));
+        goalSelector.addGoal(7, new NpcGoals.Outing(this));
         goalSelector.addGoal(7, new MoveTowardsRestrictionGoal(this, 0.9D));
         goalSelector.addGoal(8, new WaterAvoidingRandomStrollGoal(this, 0.8D));
         goalSelector.addGoal(9, new LookAtPlayerGoal(this, Player.class, 6.0F));
@@ -154,6 +156,14 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
         }
     }
 
+    /** Al cruzarse por calles y puertas no se empujan: asi no se quedan trabados entre ellos. */
+    @Override
+    public void push(net.minecraft.world.entity.Entity other) {
+        if (other instanceof Identified && (!getNavigation().isDone()
+                || other instanceof net.minecraft.world.entity.Mob mob && !mob.getNavigation().isDone())) return;
+        super.push(other);
+    }
+
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
@@ -165,6 +175,17 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
     }
 
     void arrive(CompoundTag data) { origin = data; }
+
+    /** La plaza de su ciudad, donde se reunen los vecinos. */
+    @Nullable
+    BlockPos plaza() {
+        if (plaza != null || realmId == null || !(level() instanceof ServerLevel server)) return plaza;
+        NationData.Nation nation = NationData.get(server.getServer()).byId(realmId);
+        if (nation == null) return null;
+        plaza = nation.cities.values().stream().map(c -> c.center)
+                .min(java.util.Comparator.comparingDouble(blockPosition()::distSqr)).orElse(null);
+        return plaza;
+    }
 
     public void settle(Person person, UUID kingdom, BlockPos home) {
         personId = person.id;
