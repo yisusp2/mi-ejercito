@@ -37,8 +37,11 @@ ensillados que hayas domado), Arqueros (mas alcance y fuerza), Artilleros (canio
 
 ## Reinos del mundo
 Cada territorio (unos 2500 x 2500 bloques) es un reino, de una raza o mixto. Tiene aldeas, villas, ciudades
-amuralladas y una **capital** con castillo, rey, reina y principes. Cada ciudad tiene un **cacique** y nobles.
-**Carreteras** con faroles y puentes unen las ciudades de un reino y las capitales vecinas.
+amuralladas y una **capital** con castillo sobre un peñasco, rey, reina y principes. Cada ciudad tiene un
+**cacique** y nobles. Las murallas son curvas, con torres redondas, y dentro hay catedral, casa del gremio con
+reloj, mercado, casas de entramado y talleres. Fuera hay huertas y sembrados.
+**Carreteras** que siguen el terreno (suben con losas y solo cruzan rios, con puentes variados) unen las
+ciudades de un reino y las capitales vecinas.
 
 - **Guardias:** llevan armadura de hierro y patrullan libremente. **Arqueros** vigilan desde las murallas.
 - Con trucos: `/locate structure miejercito:reino` y `/reino capital`.
@@ -62,9 +65,18 @@ Los reinos aparecen cuando te acercas a sus ciudades. Puedes hacerlo tambien hab
 - **Guerra:** sus soldados te atacan y envian tropas contra ti. La **paz** cuesta 32 esmeraldas.
 - Atacar a su gente empeora la relacion y puede declarar la guerra.
 
+## Muebles y decoracion (opcional)
+Con estos mods instalados las ciudades se amueblan y decoran con ellos; sin ellos se usan bloques vanilla:
+- MrCrayfish's Furniture Mod: **Refurbished** (necesita ademas **Framework**, tambien de MrCrayfish)
+- **Macaw's Windows**, **Macaw's Fences and Walls** y **Macaw's Lights and Lamps**
+
+Instalalos **antes** de explorar: las ciudades ya generadas no cambian. No se usan electrodomesticos
+modernos (nevera, television, microondas) para mantener el aire medieval.
+
 ## Magia: Iron's Spells 'n Spellbooks
 Opcional (instalalo con sus dependencias). Pon libros, pergaminos u objetos imbuidos en las manos, la mochila
-o la ranura de libro de un soldado del escuadron **Magos**. Los pergaminos se gastan; no gastan mana. No usan
+o la ranura de libro de un soldado. Lanza hechizos un soldado del escuadron **Magos**, o cualquiera que
+lleve el hechizo en la mano o la tenga vacia. Los pergaminos se gastan; no gastan mana. No usan
 hechizos de utilidad, movimiento ni invocacion. Probado en servidor con la version 3.16.5.
 
 **Curios** añade ranuras al soldado; **Artifacts** usa esas ranuras (los efectos solo para jugadores no haran nada).
