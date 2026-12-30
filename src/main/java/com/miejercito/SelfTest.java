@@ -40,7 +40,7 @@ final class SelfTest {
         java.util.Set<String> texts = new java.util.TreeSet<>();
         String[] types = {"house", "tavern", "temple", "barracks", "manor", "mansion", "palace", "bench", "cart",
                 "statue", "flowerbed", "crates", "stall", "well", "fountain", "tower", "tree", "lamp", "shop_0",
-                "shop_5"};
+                "shop_5", "cathedral", "guild"};
         for (Palette palette : Palette.ALL) {
             for (int seed = 0; seed < 12; seed++) {
                 for (String type : types) texts.addAll(Architecture.build(type, seed, palette).blocks.values());
@@ -74,7 +74,7 @@ final class SelfTest {
         ServerLevel level = source.getLevel();
         BlockPos centre = BlockPos.containing(source.getPosition());
         java.util.Map<String, Integer> found = new java.util.TreeMap<>();
-        for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-116, -10, -116), centre.offset(116, 70, 116))) {
+        for (BlockPos pos : BlockPos.betweenClosed(centre.offset(-116, -45, -116), centre.offset(116, 80, 116))) {
             if (!level.isLoaded(pos)) continue;
             var id = ForgeRegistries.BLOCKS.getKey(level.getBlockState(pos).getBlock());
             if (id != null && !id.getNamespace().equals("minecraft")) found.merge(id.toString(), 1, Integer::sum);

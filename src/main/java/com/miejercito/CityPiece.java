@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
@@ -15,6 +16,7 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
@@ -45,7 +47,8 @@ public class CityPiece extends StructurePiece {
             return new BoundingBox(b[0], b[1], b[2], b[3], b[4], b[5]);
         }
         BlockPos c = BlockPos.of(info.getLong("Center"));
-        int r = CityPlan.Size.values()[info.getInt("Size")].radius + Walls.MARGIN;
+        CityPlan.Size size = CityPlan.Size.values()[info.getInt("Size")];
+        int r = size.radius + Math.max(size.fields, Walls.MARGIN);
         // La base de la caja es el primer bloque sobre el suelo: asi el terreno se adapta a ella
         return new BoundingBox(c.getX() - r, c.getY() + 1, c.getZ() - r, c.getX() + r, c.getY() + 90, c.getZ() + r);
     }
@@ -111,6 +114,7 @@ public class CityPiece extends StructurePiece {
         CityPlan city = plan();
         Palette palette = Palette.ALL[info.getInt("Culture")];
         ground(level, box, city, palette);
+        fields(level, box, city, palette);
         for (CityPlan.Lot lot : city.lots) {
             int x0 = center.getX() + lot.x(), z0 = center.getZ() + lot.z();
             if (x0 > box.maxX() || z0 > box.maxZ() || x0 + lot.sizeX() <= box.minX()
@@ -149,9 +153,65 @@ public class CityPiece extends StructurePiece {
                 level.setBlock(pos, switch (ground) {
                     case PLAZA -> state(palette.plaza());
                     case AVENUE, GATE, WALL -> state(palette.stone());
-                    case LANE -> state(palette.lane());
+                    // Empedrado irregular
+                    case LANE -> state(switch (Math.floorMod(dx * 31 + dz * 17 + dx * dz, 7)) {
+                        case 0 -> "cobblestone";
+                        case 1 -> "andesite";
+                        case 2 -> "gravel";
+                        default -> palette.lane();
+                    });
                     default -> Blocks.GRASS_BLOCK.defaultBlockState();
                 }, 2);
+            }
+        }
+    }
+
+    /**
+     * Huertas y sembrados en las esquinas, fuera de la muralla. Siguen el relieve (solo donde el
+     * terreno queda cerca de la altura de la ciudad), separados por muretes y cipreses.
+     */
+    private void fields(WorldGenLevel level, BoundingBox box, CityPlan city, Palette palette) {
+        int extent = city.size.radius + city.size.fields;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        String[] crops = {"wheat[age=7]", "wheat[age=5]", "carrots[age=7]", "potatoes[age=7]", "beetroots[age=3]"};
+        for (int x = box.minX(); x <= box.maxX(); x++) {
+            for (int z = box.minZ(); z <= box.maxZ(); z++) {
+                int dx = x - center.getX(), dz = z - center.getZ();
+                // Los ejes quedan libres para las carreteras
+                if (Math.abs(dx) <= 6 || Math.abs(dz) <= 6 || Math.abs(dx) > extent || Math.abs(dz) > extent) continue;
+                if (city.shape.distance(dx, dz) < 5) continue;
+                int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1;
+                if (Math.abs(y - center.getY()) > 6) continue;
+                pos.set(x, y, z);
+                BlockState soil = level.getBlockState(pos);
+                if (!soil.is(BlockTags.DIRT) && !soil.is(Blocks.SAND)) continue;
+                pos.set(x, y + 1, z);
+                if (!level.getBlockState(pos).getFluidState().isEmpty()) continue;
+                BlockPos ground = new BlockPos(x, y, z), above = ground.above();
+                int u = Math.floorMod(dx, 11), v = Math.floorMod(dz, 11);
+                int plot = Math.floorDiv(dx, 11) * 7 + Math.floorDiv(dz, 11) * 13;
+                if (u == 0 || v == 0) {
+                    // Lindes: murete, cipres o paca de heno
+                    int mark = Math.floorMod(dx * 13 + dz * 29, 37);
+                    if (mark == 0) {
+                        for (int up = 1; up <= 6; up++) {
+                            level.setBlock(ground.above(up), state("spruce_leaves[persistent=true]"), 2);
+                        }
+                        level.setBlock(ground.above(1), state("spruce_log"), 2);
+                    } else if (mark == 1) {
+                        level.setBlock(above, state("hay_block"), 2);
+                    } else if (Math.floorMod(plot, 3) == 0) {
+                        place(level, above, state(palette.stoneWall()));
+                    } else {
+                        level.setBlock(ground, Blocks.DIRT_PATH.defaultBlockState(), 2);
+                        level.setBlock(above, Blocks.AIR.defaultBlockState(), 2);
+                    }
+                } else if (Math.floorMod(plot, 9) == 4) {
+                    continue;
+                } else {
+                    level.setBlock(ground, state("farmland[moisture=7]"), 2);
+                    level.setBlock(above, state(crops[Math.floorMod(plot, crops.length)]), 2);
+                }
             }
         }
     }

@@ -270,11 +270,11 @@ public final class SoldierGoals {
             side = -side;
             BlockPos post = soldier.getGuardPos();
             // La tangente de la muralla es perpendicular a hacia donde vigila
-            net.minecraft.core.Direction along = net.minecraft.core.Direction.fromYRot(soldier.watchYaw()).getClockWise();
-            if (side < 0) along = along.getOpposite();
+            double angle = soldier.watchYaw() * net.minecraft.util.Mth.DEG_TO_RAD;
+            double tx = Math.cos(angle) * side, tz = Math.sin(angle) * side;
             BlockPos far = post;
             for (int i = 1; i <= 12; i++) {
-                BlockPos next = post.relative(along, i);
+                BlockPos next = post.offset((int) Math.round(tx * i), 0, (int) Math.round(tz * i));
                 if (!walkable(next)) break;
                 far = next;
             }

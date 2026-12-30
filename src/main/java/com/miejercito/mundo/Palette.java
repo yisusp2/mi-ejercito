@@ -5,6 +5,16 @@ public record Palette(String wall, String wall2, String base, String log, String
                       String roofStairs, String roof, String door, String fence, String color, String leaves,
                       String stone, String stoneStairs, String stoneWall, String lane, String plaza) {
 
+    /** La misma cultura con otro tipo de teja. */
+    public Palette roofed(int variant) {
+        String[][] roofs = {{roofStairs, roof}, {roofStairs, roof}, {"brick_stairs", "bricks"},
+                {"deepslate_tile_stairs", "deepslate_tiles"}, {"mangrove_stairs", "mangrove_planks"},
+                {"spruce_stairs", "spruce_planks"}};
+        String[] r = roofs[Math.floorMod(variant, roofs.length)];
+        return new Palette(wall, wall2, base, log, planks, stairs, slab, r[0], r[1], door, fence, color, leaves,
+                stone, stoneStairs, stoneWall, lane, plaza);
+    }
+
     public static final Palette[] ALL = {
             // Humanos: entramado claro y tejados de roble oscuro
             new Palette("white_terracotta", "bricks", "cobblestone", "oak_log", "spruce_planks", "oak_stairs",

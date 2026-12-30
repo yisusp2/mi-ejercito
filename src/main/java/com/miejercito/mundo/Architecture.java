@@ -24,9 +24,11 @@ public final class Architecture {
             case "tavern" -> new int[] {17, 15};
             case "temple" -> new int[] {15, 25};
             case "barracks" -> new int[] {19, 13};
+            case "cathedral" -> new int[] {25, 37};
+            case "guild" -> new int[] {27, 20};
             case "manor" -> new int[] {29, 27};
             case "mansion" -> new int[] {41, 35};
-            case "palace" -> new int[] {Castle.WIDTH, Castle.DEPTH};
+            case "palace" -> new int[] {Castle.WIDTH, Castle.DEPTH + APPROACH};
             case "bench", "cart" -> new int[] {5, 3};
             case "statue", "flowerbed" -> new int[] {5, 5};
             case "crates" -> new int[] {3, 2};
@@ -40,6 +42,9 @@ public final class Architecture {
     }
 
     public static Canvas build(String type, long seed, Palette palette) {
+        if (type.equals("house") || type.equals("tavern") || type.startsWith("shop_")) {
+            palette = palette.roofed((int) Math.floorMod(seed >>> 7, 6L));
+        }
         int[] size = size(type, seed);
         Canvas c = new Canvas(size[0], size[1], palette, new Random(seed));
         if (type.startsWith("shop_")) return shop(Integer.parseInt(type.substring(5)), seed, palette);
@@ -50,7 +55,9 @@ public final class Architecture {
             case "barracks" -> barracks(c);
             case "manor" -> manor(c);
             case "mansion" -> mansion(c);
-            case "palace" -> Castle.build(c);
+            case "palace" -> palaceOnHill(c);
+            case "cathedral" -> cathedral(c);
+            case "guild" -> guild(c);
             case "bench" -> Decor.bench(c);
             case "cart" -> Decor.cart(c);
             case "statue" -> Decor.statue(c);
@@ -247,42 +254,51 @@ public final class Architecture {
 
     // ---------- Edificios corrientes ----------
 
+    /** Casa de entramado: de una a tres plantas, con las altas voladas sobre la calle. */
     private static void house(Canvas c) {
         int x1 = 1, z1 = 1, x2 = c.width - 2, z2 = c.depth - 2, mx = c.width / 2;
-        int floors = c.random.nextInt(3) == 0 ? 2 : 1;
+        int roll = c.random.nextInt(10);
+        int floors = roll < 2 ? 1 : roll < 8 ? 2 : 3;
         String wall = c.random.nextInt(3) == 0 ? c.p.wall2() : c.p.wall();
         int h = 4;
         c.fill(x1, 0, z1, x2, 0, z2, c.p.planks());
         for (int f = 0; f < floors; f++) {
-            c.fill(x1, f * h, z1, x2, f * h, z2, c.p.planks());
-            c.walls(x1, z1, x2, z2, f * h + 1, h - 1, wall, f == 0, 1);
+            int front = f == 0 ? z1 : z1 - 1;
+            c.fill(x1, f * h, front, x2, f * h, z2, c.p.planks());
+            c.walls(x1, front, x2, z2, f * h + 1, h - 1, f == 0 && floors > 1 ? c.p.base() : wall, f == 0, 1);
             c.lantern(mx, f * h + h - 1, (z1 + z2) / 2);
         }
-        int top = floors * h;
-        c.fill(x1, top, z1, x2, top, z2, c.p.planks());
-        int roof = c.random.nextInt(3);
-        if (roof == 0) c.gable(x1, z1, x2, z2, top, true, wall);
-        else if (roof == 1) c.gable(x1, z1, x2, z2, top, false, wall);
-        else c.hip(x1, z1, x2, z2, top);
+        int top = floors * h, front = floors > 1 ? z1 - 1 : z1;
+        c.fill(x1, top, front, x2, top, z2, c.p.planks());
+        if (floors > 1) {
+            // Ménsulas bajo el voladizo
+            for (int x : new int[] {x1, x2}) c.set(x, h - 1, z1 - 1, c.p.stairs() + "[facing=south,half=top]");
+        }
+        int roof = c.random.nextInt(4);
+        if (roof == 0) c.gable(x1, front, x2, z2, top, true, wall);
+        else if (roof == 1) c.hip(x1, front, x2, z2, top);
+        else steepGable(c, x1, front, x2, z2, top, roof == 2, wall);
         c.door(mx, 1, z1, "south", "left");
         c.set(mx, 1, z1 + 1, "air");
-        for (int f = 0; f < floors; f++) Decor.facade(c, x1, z1, x2, z2, f * h + 2);
-        c.set(mx - 1, 3, z1 - 1, "wall_torch[facing=north]");
+        Decor.facade(c, x1, z1, x2, z2, 2);
+        for (int f = 1; f < floors; f++) Decor.facade(c, x1, front, x2, z2, f * h + 2);
+        c.sconce(mx - 1, 3, z1 - 1, "south");
         // Flores y farol en la fachada
         c.set(mx - 2, 0, 0, "grass_block");
         c.set(mx - 2, 1, 0, c.random.nextBoolean() ? "poppy" : "dandelion");
         c.set(mx + 2, 0, 0, "grass_block");
         c.set(mx + 2, 1, 0, c.random.nextBoolean() ? "cornflower" : "azure_bluet");
+        // Escala entre plantas
+        for (int y = 1; y <= (floors - 1) * h; y++) c.set(x2 - 1, y, (z1 + z2) / 2, "ladder[facing=west]");
+        // Dormitorio en la planta alta
         int by = (floors - 1) * h + 1;
-        if (floors == 2) {
-            for (int y = 1; y <= h; y++) c.set(x2 - 1, y, (z1 + z2) / 2, "ladder[facing=west]");
-        }
         c.bed(x1 + 1, by, z2 - 2);
         if (c.random.nextBoolean()) c.bed(x2 - 1, by, z2 - 2);
         c.drawer(x1 + 2, by, z2 - 1, "south");
         c.candle(x1 + 2, by + 1, z2 - 1);
         c.wardrobe(mx + 1, by, z2 - 1, "south");
-        c.chest(x1 + 1, 1, floors == 2 ? z2 - 1 : (z1 + z2) / 2, floors == 2 ? "north" : "east", "casa");
+        c.chest(x1 + 1, 1, floors > 1 ? z2 - 1 : (z1 + z2) / 2, floors > 1 ? "north" : "east", "casa");
+        // Comedor y cocina abajo
         c.table(x1 + 1, 1, z1 + 2);
         c.chair(x1 + 1, 1, z1 + 1, "north");
         c.chair(x1 + 1, 1, z1 + 3, "south");
@@ -290,13 +306,204 @@ public final class Architecture {
         c.counter(x2 - 1, 1, z1 + 1, "east", "drawer");
         c.jar(x2 - 1, 2, z1 + 1);
         c.counter(x2 - 2, 1, z1 + 1, "north", "sink");
-        c.set(x2 - 1, 1, z1 + 2, c.random.nextBoolean() ? "furnace[facing=west]" : "barrel[facing=up]");
-        if (c.random.nextBoolean()) {
-            c.fill(x2 - 1, 1, z2 - 1, x2 - 1, top + 4, z2 - 1, "bricks");
-            c.set(x2 - 1, top + 5, z2 - 1, "campfire");
+        c.set(x2 - 1, 1, z1 + 2, c.random.nextBoolean() ? "furnace[facing=west]" : "smoker[facing=west]");
+        if (floors > 1) {
+            // La planta intermedia o alta tiene su salita
+            c.sofa(x1 + 1, by, z1, "north");
+            c.sofa(x1 + 2, by, z1, "north");
+            c.table(x1 + 2, by, z1 + 1);
         }
-        for (int f = 0; f < floors; f++) c.curtains(x1, z1, x2, z2, f * h + 2);
-        if (c.random.nextInt(5) < 3) c.spawn(mx, 1, (z1 + z2) / 2, "citizen");
+        for (int f = 0; f < floors; f++) c.curtains(x1, f == 0 ? z1 : front, x2, z2, f * h + 2);
+        if (c.random.nextInt(3) == 0) {
+            // Chimenea
+            c.fill(x2 - 1, 1, z2 - 1, x2 - 1, top + 5, z2 - 1, "bricks");
+            c.set(x2 - 1, top + 6, z2 - 1, "campfire");
+        }
+        if (c.random.nextInt(5) < 2) c.spawn(mx, 1, (z1 + z2) / 2, "citizen");
+    }
+
+    /** Tejado muy empinado, de los de ciudad vieja: dos bloques de alto por cada uno de avance. */
+    private static void steepGable(Canvas c, int x1, int z1, int x2, int z2, int y, boolean alongX, String wall) {
+        int low = (alongX ? z1 : x1) - 1, high = (alongX ? z2 : x2) + 1;
+        int from = (alongX ? x1 : z1) - 1, to = (alongX ? x2 : z2) + 1;
+        int level = y;
+        for (; low < high; low++, high--, level += 2) {
+            for (int a = from; a <= to; a++) {
+                if (alongX) {
+                    c.stair(a, level, low, c.p.roofStairs(), "south");
+                    c.set(a, level + 1, low, c.p.roof());
+                    c.stair(a, level, high, c.p.roofStairs(), "north");
+                    c.set(a, level + 1, high, c.p.roof());
+                } else {
+                    c.stair(low, level, a, c.p.roofStairs(), "east");
+                    c.set(low, level + 1, a, c.p.roof());
+                    c.stair(high, level, a, c.p.roofStairs(), "west");
+                    c.set(high, level + 1, a, c.p.roof());
+                }
+            }
+            for (int b = low + 1; b < high; b++) {
+                for (int dy = 0; dy < 2; dy++) {
+                    String block = b == (low + high) / 2 || dy == 1 && (b - low) % 3 == 0 ? c.p.log() + "[axis=y]" : wall;
+                    if (alongX) {
+                        c.set(x1, level + dy, b, block);
+                        c.set(x2, level + dy, b, block);
+                    } else {
+                        c.set(b, level + dy, z1, block);
+                        c.set(b, level + dy, z2, block);
+                    }
+                }
+            }
+        }
+        for (int a = from; a <= to; a++) {
+            if (alongX) c.set(a, level, (low + high) / 2, c.p.roof());
+            else c.set((low + high) / 2, level, a, c.p.roof());
+        }
+    }
+
+    // ---------- Catedral, casa del gremio y castillo en la colina ----------
+
+    private static void rose(Canvas c, int mx, int y, int z, int r, boolean clock) {
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dy = -r; dy <= r; dy++) {
+                int q = dx * dx + dy * dy;
+                if (q > r * r + 1) continue;
+                String block = q > (r - 1) * (r - 1) ? c.p.stone()
+                        : dx == 0 && dy == 0 ? "glowstone"
+                        : clock ? (dx == 0 && dy > 0 || dy == 0 && dx > 0 ? "polished_blackstone" : "smooth_quartz")
+                        : dx == 0 || dy == 0 || Math.abs(dx) == Math.abs(dy) ? c.p.stone() : c.stainedGlass();
+                c.set(mx + dx, y + dy, z, block);
+            }
+        }
+    }
+
+    /** Gran templo de dos torres con aguja, roseton, contrafuertes y nave alta. */
+    private static void cathedral(Canvas c) {
+        int x1 = 3, z1 = 7, x2 = c.width - 4, z2 = c.depth - 3, mx = c.width / 2;
+        c.fill(x1, 0, 1, x2, 0, z2, c.p.stone());
+        c.walls(x1, z1, x2, z2, 1, 13, c.p.stone(), true, 8);
+        c.fill(x1 + 1, 1, z1 + 1, x2 - 1, 13, z2 - 1, "air");
+        c.fill(x1, 14, z1, x2, 14, z2, c.p.planks());
+        steepGable(c, x1, z1, x2, z2, 14, false, c.p.stone());
+        // Contrafuertes
+        for (int z = z1 + 4; z < z2; z += 4) {
+            for (int[] side : new int[][] {{x1, -1}, {x2, 1}}) {
+                int x = side[0] + side[1];
+                String toWall = side[1] > 0 ? "west" : "east";
+                c.fill(x, 1, z, x, 9, z, c.p.stone());
+                c.set(x, 10, z, c.p.stoneStairs() + "[facing=" + toWall + "]");
+                c.fill(x + side[1], 1, z, x + side[1], 5, z, c.p.stone());
+                c.set(x + side[1], 6, z, c.p.stoneStairs() + "[facing=" + toWall + "]");
+                c.set(x + side[1], 7, z, c.p.fence());
+            }
+        }
+        // Torres gemelas y portada
+        keepTower(c, x1 - 1, 2, 7, 26, true);
+        keepTower(c, x2 - 5, 2, 7, 26, true);
+        c.fill(x1 + 6, 1, 4, x2 - 6, 17, 4, c.p.stone());
+        c.fill(x1 + 6, 1, 5, x2 - 6, 13, z1, "air");
+        c.fill(x1 + 6, 0, 1, x2 - 6, 0, z1, c.p.stone());
+        for (int x = x1 + 6; x <= x2 - 6; x += 2) c.set(x, 18, 4, c.p.stoneWall());
+        c.door(mx - 1, 1, 4, "south", "left");
+        c.door(mx, 1, 4, "south", "right");
+        c.set(mx + 1, 1, 4, "air");
+        c.set(mx + 1, 2, 4, "air");
+        c.fill(mx - 2, 1, 4, mx - 2, 4, 4, c.p.log() + "[axis=y]");
+        c.fill(mx + 1, 1, 4, mx + 1, 4, 4, c.p.log() + "[axis=y]");
+        rose(c, mx, 11, 4, 4, false);
+        // Nave: columnas, bancos, alfombra, lamparas y altar
+        c.fill(mx, 1, z1 - 1, mx, 1, z2 - 6, c.p.color() + "_carpet");
+        for (int z = z1 + 3; z <= z2 - 8; z += 2) {
+            for (int x = x1 + 3; x <= mx - 2; x++) c.stair(x, 1, z, c.p.stairs(), "north");
+            for (int x = mx + 2; x <= x2 - 3; x++) c.stair(x, 1, z, c.p.stairs(), "north");
+        }
+        for (int z = z1 + 2; z <= z2 - 4; z += 5) {
+            c.pillar(x1 + 2, 1, 13, z, c.p.log());
+            c.pillar(x2 - 2, 1, 13, z, c.p.log());
+            c.sconce(x1 + 1, 4, z, "west");
+            c.sconce(x2 - 1, 4, z, "east");
+            c.chandelier(mx, 14, z, 4);
+        }
+        c.fill(mx - 4, 1, z2 - 4, mx + 4, 1, z2 - 1, c.p.stone());
+        c.set(mx, 2, z2 - 2, "gold_block");
+        for (int x : new int[] {mx - 2, mx + 2}) c.candle(x, 2, z2 - 2);
+        rose(c, mx, 9, z2, 3, false);
+        c.set(mx - 2, 24, 4, "bell[attachment=floor]");
+        c.spawn(mx, 1, z2 - 6, "citizen");
+    }
+
+    /** La casa del gremio: cuerpo de entramado sobre piedra y torre con reloj sobre la puerta. */
+    private static void guild(Canvas c) {
+        int mx = c.width / 2, x1 = 1, x2 = c.width - 2, z1 = 5, z2 = c.depth - 2;
+        String wall = c.p.wall();
+        wing(c, x1, z1, x2, z2, 2, 6, wall, "noble");
+        c.walls(x1, z1, x2, z2, 1, 5, c.p.stone(), true, 3);
+        cover(c, x1, z1, x2, z2, 12, 0, wall);
+        keepTower(c, mx - 4, 1, 9, 22, true);
+        c.fill(mx - 1, 1, z1, mx + 1, 3, z1 + 3, "air");
+        c.door(mx - 1, 1, 1, "south", "left");
+        c.door(mx, 1, 1, "south", "right");
+        rose(c, mx, 17, 1, 3, true);
+        for (int x : new int[] {mx - 3, mx + 3}) {
+            c.set(x, 8, 0, c.p.color() + "_wall_banner[facing=north]");
+            c.sconce(x, 3, 0, "south");
+        }
+        for (int x = x1 + 2; x <= x2 - 2; x += 4) {
+            if (Math.abs(x - mx) > 5) c.set(x, 8, z1 - 1, c.p.color() + "_wall_banner[facing=north]");
+        }
+        c.staircase(x1 + 2, z1 + 2, 0, 6);
+        c.spawn(mx - 6, 1, z1 + 4, "citizen");
+        c.spawn(mx + 6, 1, z1 + 4, "noble");
+    }
+
+    /** Altura de la colina del palacio y fondo de su escalinata. */
+    static final int HILL = 8, APPROACH = 8;
+
+    /** El castillo real en lo alto de un penasco, con una escalinata que sube desde la plaza. */
+    private static void palaceOnHill(Canvas c) {
+        Canvas castle = new Canvas(Castle.WIDTH, Castle.DEPTH, c.p, c.random);
+        Castle.build(castle);
+        castle.settle();
+        String[] rock = {"stone", "stone", "andesite", "cobblestone", "mossy_cobblestone", "tuff"};
+        for (int x = 0; x < castle.width; x++) {
+            for (int z = 0; z < castle.depth; z++) {
+                int edge = Math.min(Math.min(x, castle.width - 1 - x), Math.min(z, castle.depth - 1 - z));
+                int top = Math.min(HILL, 2 + edge * 2 + c.random.nextInt(2));
+                String ground = castle.get(x, 0, z);
+                if (ground != null && !ground.equals("grass_block")) top = HILL;
+                for (int y = 0; y < top; y++) {
+                    c.set(x, y, z + APPROACH, rock[c.random.nextInt(rock.length)]);
+                }
+                if (top < HILL) {
+                    int bush = c.random.nextInt(8);
+                    c.set(x, top, z + APPROACH, bush == 0 ? c.p.leaves() + "[persistent=true]"
+                            : bush == 1 ? "grass_block" : rock[c.random.nextInt(rock.length)]);
+                }
+            }
+        }
+        for (var e : castle.blocks.entrySet()) {
+            var p = e.getKey();
+            c.set(p.x(), p.y() + HILL, p.z() + APPROACH, e.getValue());
+        }
+        for (var e : castle.loot.entrySet()) {
+            var p = e.getKey();
+            c.loot.put(new Canvas.Pos(p.x(), p.y() + HILL, p.z() + APPROACH), e.getValue());
+        }
+        for (var s : castle.spawns) {
+            c.spawn(s.pos().x(), s.pos().y() + HILL, s.pos().z() + APPROACH, s.role());
+        }
+        // Escalinata, excavada en la roca bajo la puerta
+        int mx = c.width / 2;
+        for (int i = 0; i < APPROACH; i++) {
+            for (int x = mx - 4; x <= mx + 4; x++) {
+                c.fill(x, 0, i, x, i, i, c.p.stone());
+                if (Math.abs(x - mx) < 4) c.stair(x, i + 1, i, c.p.stoneStairs(), "south");
+                else {
+                    c.set(x, i + 1, i, c.p.stone());
+                    c.set(x, i + 2, i, i % 3 == 1 ? Canvas.LIGHTS + "covered_lantern|lantern" : c.p.stoneWall());
+                }
+                for (int y = i + 2; y <= HILL + 3; y++) if (Math.abs(x - mx) < 4) c.clear(x, y, i);
+            }
+        }
     }
 
     private static void shop(Canvas c, String job, String station) {

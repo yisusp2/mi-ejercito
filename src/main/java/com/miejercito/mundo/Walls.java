@@ -15,25 +15,105 @@ public final class Walls {
         int r = size.radius, o = r + MARGIN;
         Canvas c = new Canvas(o * 2 + 1, o * 2 + 1, p, new java.util.Random(seed));
         int height = size == CityPlan.Size.VILLAGE ? 5 : size == CityPlan.Size.CAPITAL ? 9 : 7;
+        Shape shape = new Shape(size, seed);
+        body(c, shape, o, height);
+        towers(c, shape, o, height);
         for (int side = 0; side < 4; side++) {
-            side(c, side, r, o, height);
-        }
-        // Torres en las esquinas y cada cierto tramo
-        int step = size == CityPlan.Size.CAPITAL ? 36 : 28;
-        for (int side = 0; side < 4; side++) {
-            for (int a = -r; a < r; a += 1) {
-                boolean corner = a == -r;
-                if (!corner && (Math.abs(a) < 14 || Math.abs(a) > r - 14 || Math.floorMod(a, step) != 0)) continue;
-                int[] at = at(side, a, r);
-                Castle.roundTower(c, o + at[0], o + at[1], corner ? 4 : 3, height + (corner ? 7 : 4), true);
-                // Paso del adarve a traves de la torre
-                opening(c, side, a, r, o, height + 1, corner);
-                if (corner) opening(c, (side + 3) % 4, r - 1, r, o, height + 1, true);
-            }
+            stairs(c, side, r, o, height);
             gatehouse(c, side, r, o, height);
         }
+        archers(c, shape, o, height);
         c.settle();
         return c;
+    }
+
+    /** Lado cardinal hacia el que mas apunta un vector. */
+    private static String side(double x, double z) {
+        if (Math.abs(x) > Math.abs(z)) return x > 0 ? "east" : "west";
+        return z > 0 ? "south" : "north";
+    }
+
+    /** El paño de muralla siguiendo el contorno: tres de ancho, matacan, talud y parapeto. */
+    private static void body(Canvas c, Shape shape, int o, int height) {
+        String stairs = c.p.stoneStairs();
+        for (int x = -o; x <= o; x++) {
+            for (int z = -o; z <= o; z++) {
+                double d = shape.distance(x, z);
+                if (d < -1.5 || d > 2.5) continue;
+                // Normal hacia fuera
+                double nx = shape.distance(x + 1, z) - shape.distance(x - 1, z);
+                double nz = shape.distance(x, z + 1) - shape.distance(x, z - 1);
+                String outer = side(nx, nz), inner = Canvas.opposite(outer);
+                int cx = o + x, cz = o + z;
+                if (d <= 1.5) {
+                    for (int y = 0; y <= height; y++) {
+                        String block = y < 2 ? c.p.base() : y == height - 2 && d > 0.5 ? c.p.wall2() : c.p.stone();
+                        if (y >= 2 && y < height - 2 && Math.floorMod(x * 7 + y * 13 + z * 5, 23) == 0) block = c.p.base();
+                        c.set(cx, y, cz, block);
+                    }
+                    if (d > 0.5 && height > 5 && Math.floorMod(x + z, 7) == 0 && Math.abs(Math.abs(nx) - Math.abs(nz)) > 1) {
+                        c.set(cx, height - 4, cz, Canvas.arrowSlit(outer, "bottom"));
+                        c.set(cx, height - 3, cz, Canvas.arrowSlit(outer, "top"));
+                    }
+                    // Faroles en el borde interior del adarve
+                    if (d < -0.6 && Math.floorMod(x * 3 + z, 17) == 0) {
+                        c.set(cx, height + 1, cz, c.p.stoneWall());
+                        c.set(cx, height + 2, cz, Canvas.LIGHTS + "covered_lantern|lantern");
+                    }
+                } else {
+                    c.set(cx, 0, cz, c.p.base());
+                    c.set(cx, 1, cz, stairs + "[facing=" + inner + "]");
+                    c.set(cx, height, cz, stairs + "[facing=" + inner + ",half=top]");
+                    c.set(cx, height + 1, cz, c.p.stone());
+                    c.set(cx, height + 2, cz, Math.floorMod(x + z, 2) == 0 ? c.p.stone() : c.p.stoneWall());
+                }
+            }
+        }
+    }
+
+    /** Torres redondas en cada quiebro, con el adarve pasando por dentro. */
+    private static void towers(Canvas c, Shape shape, int o, int height) {
+        for (Shape.Vertex v : shape.vertices) {
+            if (!v.tower()) continue;
+            int vx = (int) Math.round(v.x()), vz = (int) Math.round(v.z());
+            Castle.roundTower(c, o + vx, o + vz, 4, height + 7, true);
+            for (int x = vx - 6; x <= vx + 6; x++) {
+                for (int z = vz - 6; z <= vz + 6; z++) {
+                    if (Math.abs(shape.distance(x, z)) > 1.0D) continue;
+                    c.set(o + x, height, o + z, c.p.stone());
+                    c.set(o + x, height + 1, o + z, "air");
+                    c.set(o + x, height + 2, o + z, "air");
+                }
+            }
+        }
+    }
+
+    /** Escaleras para subir al adarve, por dentro y junto a cada puerta. */
+    private static void stairs(Canvas c, int side, int r, int o, int height) {
+        String stairs = c.p.stoneStairs();
+        for (int i = 0; i <= height; i++) {
+            int a = 9 + i;
+            for (int y = 0; y < i; y++) put(c, o, side, a, r - 2, y, c.p.stone());
+            put(c, o, side, a, r - 2, i, stairs + "[facing=" + FACING[(side + 3) % 4] + "]");
+        }
+    }
+
+    /** Arqueros en mitad de cada paño, mirando hacia fuera. */
+    private static void archers(Canvas c, Shape shape, int o, int height) {
+        var v = shape.vertices;
+        for (int i = 0; i < v.size(); i++) {
+            Shape.Vertex a = v.get(i), b = v.get((i + 1) % v.size());
+            double dx = b.x() - a.x(), dz = b.z() - a.z(), length = Math.hypot(dx, dz);
+            // El contorno va en sentido horario: la normal hacia fuera es (dz, -dx)
+            double nx = dz / length, nz = -dx / length;
+            int yaw = (int) Math.round(Math.toDegrees(Math.atan2(-nx, nz)));
+            boolean gate = !a.tower() && !b.tower();
+            double[] spots = gate ? new double[] {0.1, 0.9} : length > 36 ? new double[] {0.33, 0.67} : new double[] {0.5};
+            for (double t : spots) {
+                c.spawn(o + (int) Math.round(a.x() + dx * t), height + 1, o + (int) Math.round(a.z() + dz * t),
+                        "archer:" + yaw);
+            }
+        }
     }
 
     /** Posicion del tramo {@code a} del lado, a {@code d} bloques del centro. 0 norte, 1 este, 2 sur, 3 oeste. */
@@ -53,67 +133,6 @@ public final class Walls {
 
     private static final String[] FACING = {"south", "west", "north", "east"};
     private static final int[] LOOK = {180, -90, 0, 90};
-
-    private static void side(Canvas c, int side, int r, int o, int height) {
-        String inward = FACING[side], outward = FACING[(side + 2) % 4];
-        String stairs = c.p.stoneStairs();
-        for (int a = -r - 1; a <= r + 1; a++) {
-            // Cuerpo: zocalo en talud, paño y cordon decorativo
-            for (int d = r - 1; d <= r + 1; d++) {
-                for (int y = 0; y <= height; y++) {
-                    String block = y < 2 ? c.p.base() : y == height - 2 && d == r + 1 ? c.p.wall2() : c.p.stone();
-                    if (y >= 2 && y < height - 2 && Math.floorMod(a * 7 + y * 13, 23) == 0) block = c.p.base();
-                    put(c, o, side, a, d, y, block);
-                }
-            }
-            put(c, o, side, a, r + 2, 1, stairs + "[facing=" + inward + "]");
-            put(c, o, side, a, r + 2, 0, c.p.base());
-            // Matacan y parapeto
-            put(c, o, side, a, r + 2, height, stairs + "[facing=" + inward + ",half=top]");
-            put(c, o, side, a, r + 2, height + 1, c.p.stone());
-            if (Math.floorMod(a, 3) != 0) put(c, o, side, a, r + 2, height + 2, c.p.stone());
-            else put(c, o, side, a, r + 2, height + 2, c.p.stoneWall());
-            // Barandilla interior
-            if (Math.floorMod(a, 9) == 0) {
-                put(c, o, side, a, r - 2, height, stairs + "[facing=" + outward + ",half=top]");
-                put(c, o, side, a, r - 2, height + 1, c.p.stoneWall());
-                put(c, o, side, a, r - 2, height + 2, "lantern");
-            }
-            // Contrafuertes y saeteras
-            if (Math.floorMod(a, 7) == 3) {
-                for (int y = 0; y <= height - 3; y++) put(c, o, side, a, r + 2, y, c.p.stone());
-                put(c, o, side, a, r + 2, height - 2, stairs + "[facing=" + inward + "]");
-                for (int y = 1; y <= 3; y++) put(c, o, side, a, r + 3, y, c.p.stone());
-                put(c, o, side, a, r + 3, 4, stairs + "[facing=" + inward + "]");
-            } else if (Math.floorMod(a, 7) == 0 && height > 5) {
-                put(c, o, side, a, r + 1, height - 4, Canvas.arrowSlit(outward, "bottom"));
-                put(c, o, side, a, r + 1, height - 3, Canvas.arrowSlit(outward, "top"));
-            }
-        }
-        // Escaleras para subir al adarve, por dentro y junto a la puerta
-        for (int i = 0; i <= height; i++) {
-            int a = 9 + i;
-            for (int y = 0; y < i; y++) put(c, o, side, a, r - 2, y, c.p.stone());
-            put(c, o, side, a, r - 2, i, stairs + "[facing=" + FACING[(side + 3) % 4] + "]");
-        }
-        // Arqueros repartidos por el adarve
-        for (int a = -r + 9; a <= r - 9; a += 22) {
-            if (Math.abs(a) < 8) continue;
-            int[] p = at(side, a, r);
-            c.spawn(o + p[0], height + 1, o + p[1], "archer:" + LOOK[side]);
-        }
-    }
-
-    private static void opening(Canvas c, int side, int a, int r, int o, int y, boolean corner) {
-        int reach = corner ? 5 : 4;
-        for (int da = -reach; da <= reach; da++) {
-            for (int d = r - 1; d <= r; d++) {
-                put(c, o, side, a + da, d, y, "air");
-                put(c, o, side, a + da, d, y + 1, "air");
-                put(c, o, side, a + da, d, y - 1, c.p.stone());
-            }
-        }
-    }
 
     private static void gatehouse(Canvas c, int side, int r, int o, int height) {
         String banner = c.p.color() + "_wall_banner[facing=" + FACING[(side + 2) % 4] + "]";
