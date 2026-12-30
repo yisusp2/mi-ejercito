@@ -40,8 +40,11 @@ Cada territorio (unos 2500 x 2500 bloques) es un reino, de una raza o mixto. Tie
 amuralladas y una **capital** con castillo sobre un peñasco, rey, reina y principes. Cada ciudad tiene un
 **cacique** y nobles. Las murallas son curvas, con torres redondas, y dentro hay catedral, casa del gremio con
 reloj, mercado, casas de entramado y talleres. Fuera hay huertas y sembrados.
-**Carreteras** que siguen el terreno (suben con losas y solo cruzan rios, con puentes variados) unen las
-ciudades de un reino y las capitales vecinas.
+**Carreteras** que van pegadas al terreno (excavan en las cuestas en vez de levantar terraplenes) unen las
+ciudades de un reino y las capitales vecinas. Todas las puertas tienen camino: a las que no llega una
+carretera les sale un camino de ronda. Rodean aldeas, templos y demas construcciones, talan el arbol
+entero si estorba, solo cruzan rios (con puentes variados) y a veces atraviesan una montana por un tunel
+de piedra con arcos de madera, faroles y jardineras. Los cambios se ven en zonas nuevas del mundo.
 
 - **Guardias:** llevan armadura de hierro y patrullan libremente. **Arqueros** vigilan desde las murallas.
 - Con trucos: `/locate structure miejercito:reino` y `/reino capital`.

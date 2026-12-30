@@ -83,9 +83,9 @@ public class KingdomStructure extends Structure {
     }
 
     /** Todas las ciudades que se generaran en un territorio, con la capital la primera. */
-    static List<Roads.City> cities(GenerationContext context, int regionX, int regionZ) {
+    static List<com.miejercito.mundo.RoadPlan.City> cities(GenerationContext context, int regionX, int regionZ) {
         Optional<ChunkPos> capital = capital(context, regionX, regionZ);
-        List<Roads.City> found = new ArrayList<>();
+        List<com.miejercito.mundo.RoadPlan.City> found = new ArrayList<>();
         for (int i = 0; i < TERRITORY; i++) {
             for (int j = 0; j < TERRITORY; j++) {
                 ChunkPos chunk = CITIES.getPotentialStructureChunk(context.seed(),
@@ -94,8 +94,9 @@ public class KingdomStructure extends Structure {
                 CityPlan.Size size = sizeOf(context.seed(), chunk, isCapital);
                 OptionalInt y = ground(context, chunk, size);
                 if (y.isEmpty()) continue;
-                found.add(isCapital ? 0 : found.size(), new Roads.City(chunk.getMiddleBlockX(), y.getAsInt(),
-                        chunk.getMiddleBlockZ(), size.radius));
+                found.add(isCapital ? 0 : found.size(), new com.miejercito.mundo.RoadPlan.City(chunk.getMiddleBlockX(),
+                        y.getAsInt(), chunk.getMiddleBlockZ(), size.radius,
+                        Math.max(size.fields, com.miejercito.mundo.Walls.MARGIN)));
             }
         }
         return found;
