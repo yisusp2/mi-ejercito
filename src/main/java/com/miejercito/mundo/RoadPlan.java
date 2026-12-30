@@ -108,7 +108,9 @@ public final class RoadPlan {
         int leave = side(a, b), arrive = side(b, a);
         // De la puerta se sale recto hasta dejar atras los campos
         int[] out = gate(a, leave, a.fields() + 16), in = gate(b, arrive, b.fields() + 16);
-        List<Way> found = search(terrain, out, in, avoid, used);
+        List<Way> found = search(terrain, out, in, avoid, used, true);
+        // Antes que dejar una ciudad aislada, se admite aguas hondas y pasar junto a construcciones
+        if (found == null) found = search(terrain, out, in, avoid, used, false);
         if (found == null) return null;
         List<Way> way = new ArrayList<>();
         int[] first = gate(a, leave, 3), last = gate(b, arrive, 3);
@@ -140,7 +142,8 @@ public final class RoadPlan {
      * @param used celdas por las que ya pasa otra carretera: se aprovechan en vez de abrir otra al lado.
      *             Se anaden las de este camino.
      */
-    public static List<Way> search(Terrain terrain, int[] start, int[] goal, List<City> avoid, Set<Long> used) {
+    public static List<Way> search(Terrain terrain, int[] start, int[] goal, List<City> avoid, Set<Long> used,
+                                   boolean strict) {
         int sx = Math.floorDiv(start[0], CELL), sz = Math.floorDiv(start[1], CELL);
         int gx = Math.floorDiv(goal[0], CELL), gz = Math.floorDiv(goal[1], CELL);
         int lowX = Math.floorDiv(Math.min(start[0], goal[0]) - DETOUR, CELL);
@@ -186,19 +189,19 @@ public final class RoadPlan {
                         long next = cell(nx, nz);
                         int px = centre(nx), pz = centre(nz);
                         boolean end = next == last || next == first;
-                        if (!end && !passable.computeIfAbsent(next, key -> free(terrain, avoid, px, pz))) {
+                        if (!end && !passable.computeIfAbsent(next, key -> free(terrain, avoid, px, pz, strict))) {
                             continue;
                         }
                         if (closed.contains(next)) continue;
                         // Tampoco se cuela entre dos celdas por encima de algo
                         if (k == 1 && (inCity(avoid, (hx + px) / 2, (hz + pz) / 2, 8) && !end && step.cell != first
-                                || terrain.blocked((hx + px) / 2, (hz + pz) / 2))) continue;
+                                || strict && terrain.blocked((hx + px) / 2, (hz + pz) / 2))) continue;
                         int there = terrain.rough(px, pz);
                         double length = Math.hypot(i, j) * CELL * k, weight;
                         if (k == 1) {
                             boolean river = terrain.river(px, pz), deep = deep(terrain, px, pz);
                             // Lagos y brazos de mar no se cruzan: solo lo que salva un puente
-                            if (deep && deepHere && !end) continue;
+                            if (strict && deep && deepHere && !end) continue;
                             double climb = Math.abs(there - here);
                             weight = 1.0D + climb * climb / 40.0D + (river ? 3.0D : deep ? 9.0D : 0.0D);
                         } else {
@@ -226,8 +229,9 @@ public final class RoadPlan {
         return false;
     }
 
-    private static boolean free(Terrain terrain, List<City> avoid, int x, int z) {
+    private static boolean free(Terrain terrain, List<City> avoid, int x, int z, boolean strict) {
         if (inCity(avoid, x, z, 8) || terrain.ocean(x, z)) return false;
+        if (!strict) return true;
         for (int dx = -12; dx <= 12; dx += 12) {
             for (int dz = -12; dz <= 12; dz += 12) {
                 if (terrain.blocked(x + dx, z + dz)) return false;
