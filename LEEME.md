@@ -62,7 +62,9 @@ Los reinos aparecen cuando te acercas a sus ciudades. Puedes hacerlo tambien hab
 - **Obsequio** (valor de 8 esmeraldas o mas): sube la relacion.
 - **Comercio** (relacion 20): 3 esmeraldas al dia.
 - **Alianza** (relacion 60): esmeraldas, oro y hierro cada dia, y soldados cuando entras en guerra.
-- **Guerra:** sus soldados te atacan y envian tropas contra ti. La **paz** cuesta 32 esmeraldas.
+- **Guerra:** toda la guardia de la ciudad en la que entres va a por ti, te vea o no, y ademas envian tropas
+  contra ti. Los arqueros se cubren y buscan un tiro limpio. Si te alejas unos 40 bloques de la ciudad, lo
+  dejan y vuelven. La **paz** cuesta 32 esmeraldas.
 - Atacar a su gente empeora la relacion y puede declarar la guerra.
 
 ## Muebles y decoracion (opcional)
@@ -76,8 +78,11 @@ modernos (nevera, television, microondas) para mantener el aire medieval.
 ## Magia: Iron's Spells 'n Spellbooks
 Opcional (instalalo con sus dependencias). Pon libros, pergaminos u objetos imbuidos en las manos, la mochila
 o la ranura de libro de un soldado. Lanza hechizos un soldado del escuadron **Magos**, o cualquiera que
-lleve el hechizo en la mano o la tenga vacia. Los pergaminos se gastan; no gastan mana. No usan
-hechizos de utilidad, movimiento ni invocacion. Probado en servidor con la version 3.16.5.
+lleve el hechizo en la mano o la tenga vacia. Los pergaminos se gastan; no gastan mana. Van alternando
+entre sus hechizos e invocan criaturas que luchan a su lado. No usan hechizos de utilidad ni de movimiento.
+Probado en servidor con la version 3.16.5.
+
+Las mejoras de edificios, murallas y torres solo se ven en ciudades nuevas (sin explorar).
 
 **Curios** añade ranuras al soldado; **Artifacts** usa esas ranuras (los efectos solo para jugadores no haran nada).
 
