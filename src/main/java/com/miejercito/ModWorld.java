@@ -31,6 +31,9 @@ public final class ModWorld {
     static final RegistryObject<Roads> ROADS =
             FEATURES.register("carreteras", () -> new Roads(NoneFeatureConfiguration.CODEC));
 
+    static final RegistryObject<Scenery> SCENERY =
+            FEATURES.register("paisaje", () -> new Scenery(NoneFeatureConfiguration.CODEC));
+
     private static final DeferredRegister<Codec<? extends ChunkGenerator>> GENERATORS =
             DeferredRegister.create(Registries.CHUNK_GENERATOR, MiEjercito.ID);
 

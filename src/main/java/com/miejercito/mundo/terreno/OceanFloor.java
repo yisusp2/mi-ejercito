@@ -37,6 +37,10 @@ final class OceanFloor {
             depth += open * 125 * m.trench * (0.85 + 0.3 * wave(seed + 8, x, z, 900));
             depth -= mounts(x, z, open);
         }
+        // Lagunas someras y claras junto a algunas costas
+        double lagoon = smooth(0.08, 0.3, wave(seed + 14, x, z, 1900)) * (1 - smooth(210, 420, e)) * smooth(4, 40, e);
+        if (lagoon > 0) depth = lerp(lagoon, depth, Math.min(depth, 5.5 + 5 * wave(seed + 15, x, z, 75)
+                + 2 * wave(seed + 16, x, z, 24)));
         // Arrecifes: un anillo casi a flor de agua a cierta distancia de la costa
         double reef = smooth(0.18, 0.42, wave(seed + 9, x, z, 2100));
         if (reef > 0 && e < 190) {

@@ -20,7 +20,8 @@ import static com.miejercito.mundo.terreno.Noise.*;
 public final class Caverns {
     /** Lo que hay en un bloque. ROCK es la piedra normal; el resto de rocas son formaciones. */
     public static final byte ROCK = 0, AIR = 1, WATER = 2, LAVA = 3, TUFF = 4, CALCITE = 5, BASALT = 6, CRYSTAL = 7,
-            GLOW = 8, DRIPSTONE = 9, MAGMA = 10, BLACKSTONE = 11, MOSS = 12;
+            GLOW = 8, DRIPSTONE = 9, MAGMA = 10, BLACKSTONE = 11, MOSS = 12, SOLID = 13, GRASS = 14, DIRT = 15,
+            PLANT = 16, FLOWER = 17, VINE = 18, VINE_LIT = 19, VINE_TIP = 20, COBBLE = 21;
 
     public static final class Result {
         /** Primer bloque del relleno y cuantos hay por columna. Indice (x * 16 + z) * height + y - bottom. */
@@ -28,6 +29,8 @@ public final class Caverns {
         public final byte[] blocks;
         /** Cascadas: {x, y, z} locales de bloques de agua que tienen que echar a correr. */
         public final List<int[]> springs = new ArrayList<>();
+        /** Por columna, el tramo que han cambiado las formas en tres dimensiones (0 y 0 si ninguno). */
+        public final short[] from = new short[256], to = new short[256];
 
         Result(int bottom, int height) {
             this.bottom = bottom;
@@ -72,13 +75,14 @@ public final class Caverns {
 
     /** El suelo y el techo de cada sala en una columna. */
     private static final class Slice {
-        final double[] open = new double[4], floor = new double[4], roof = new double[4], pillar = new double[4];
+        final double[] open = new double[4], floor = new double[4], roof = new double[4], pillar = new double[4],
+                roof0 = new double[4], floor0 = new double[4];
         final int[] kind = new int[4];
         boolean[] has = new boolean[4];
     }
 
-    Result carve(Geography geo, ChunkGeo chunk) {
-        int x0 = chunk.x * 16, z0 = chunk.z * 16, highest = GeoConfig.MIN_Y + 16;
+    Result carve(Geography geo, ChunkGeo chunk, int top) {
+        int x0 = chunk.x * 16, z0 = chunk.z * 16, highest = Math.max(GeoConfig.MIN_Y + 16, top);
         for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) highest = Math.max(highest, chunk.at(x, z).ground() + 1);
         int bottom = GeoConfig.MIN_Y, height = highest - bottom;
         Result out = new Result(bottom, height);
@@ -135,6 +139,11 @@ public final class Caverns {
                     block = AIR;
                 }
             }
+            for (int h = 0; h < 3 && block == ROCK && !open; h++) {
+                if (s.open[h] > 0.02 && (y >= s.roof[h] && y < s.roof0[h] || y <= s.floor[h] && y > s.floor0[h])) {
+                    block = (mix(seed + 6, floor(x / 26.0), floor(z / 26.0)) >>> 7 & 3) == 0 ? CALCITE : DRIPSTONE;
+                }
+            }
             if (block == ROCK && y < 24) {
                 grid.vein(y);
                 block = rock(s, x, y, z, strata, layered, grid.f);
@@ -166,12 +175,16 @@ public final class Caverns {
                 floor -= 7 * smooth(0.05, 0.01, stream) * smooth(0, 0.2, open);
             }
             double roof = middle + tall * (0.5 + 0.2 * wave(n + 9, x, z, 260) + 0.08 * wave(n + 13, x, z, 60));
-            // Estalactitas
-            double spike = wave(n + 10, x, z, 9);
-            roof -= tall * 0.22 * smooth(0.35, 0.8, spike);
-            floor += tall * 0.10 * smooth(0.45, 0.85, spike);
+            // Estalactitas del tamano de casas, y sus agujas en el suelo
+            s.roof0[h] = roof;
+            s.floor0[h] = floor;
+            if (h < 3 && open > 0.02) {
+                roof -= spikes(n + 14, x, z, 21, 2.2, 6.4, tall * 0.62, 5.2);
+                floor += spikes(n + 15, x, z, 17, 1.6, 4.6, tall * 0.34, 3.6);
+            }
             // Que no hunda el fondo del mar ni asome a la superficie
             roof = Math.min(roof, ground - (sea ? 16 : 11));
+            s.roof0[h] = Math.min(s.roof0[h], ground - (sea ? 16 : 11));
             floor = Math.max(floor, Math.max(config.deepest(), GeoConfig.MIN_Y + 7) + 1);
             s.floor[h] = floor;
             s.roof[h] = roof;
@@ -186,6 +199,22 @@ public final class Caverns {
                 if (s.roof[below] - s.floor[below] <= 2) s.has[below] = false;
             }
         }
+    }
+
+    /** Lo que asoma ahi una aguja de roca: conos de tamanos distintos repartidos en casillas. */
+    private static double spikes(int n, int x, int z, double size, double small, double large, double limit, double slim) {
+        double best = 0;
+        int ci = floor(x / size), cj = floor(z / size);
+        for (int i = ci - 1; i <= ci + 1; i++) {
+            for (int j = cj - 1; j <= cj + 1; j++) {
+                double roll = rand(n, i, j, 0);
+                if (roll > 0.72) continue;
+                double r = small + (large - small) * rand(n, i, j, 1) * rand(n, i, j, 4) * 1.6;
+                double d = Math.hypot(x - (i + rand(n, i, j, 2)) * size, z - (j + rand(n, i, j, 3)) * size) / r;
+                if (d < 1) best = Math.max(best, Math.min(limit, r * slim) * Math.pow(1 - d, 1.15));
+            }
+        }
+        return best;
     }
 
     /** Distancia a la columna natural mas cercana, en radios suyos. */

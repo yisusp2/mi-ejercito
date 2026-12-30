@@ -10,7 +10,7 @@ final class Rivers {
     /** Puntos que tienen que verter en uno para que lleve un rio de verdad. */
     private static final double SOURCE = 4;
     private static final int TILE = 128;
-    private static final double REACH = 235;
+    private static final double REACH = 245;
 
     private final int seed;
     private final Drainage net;
@@ -26,7 +26,7 @@ final class Rivers {
     }
 
     /** Media anchura del cauce segun lo que recoge. */
-    private static double half(double flow) { return clamp(1.45 * Math.pow(flow, 0.5), 3, 38); }
+    private static double half(double flow) { return clamp(3.5 * Math.pow(flow, 0.44), 6.5, 46); }
 
     /** Nivel del agua: algo por debajo del terreno, y siempre creciente con el. */
     private static double surface(double level) {
@@ -68,7 +68,7 @@ final class Rivers {
                             half(net.flow(pi, pj)), half, (surface(net.level(pi, pj)) + level) / 2, level, ml, cx, cz);
                 }
                 // El manantial o el lago del que nace
-                if (!fed) curve(found, x, z, (x + mx) / 2, (z + mz) / 2, mx, mz, Math.min(2, half), half, level,
+                if (!fed) curve(found, x, z, (x + mx) / 2, (z + mz) / 2, mx, mz, Math.min(5, half), half, level,
                         (level + ml) / 2, ml, cx, cz);
                 if (mouth) {
                     double ex = mx + (nx - mx) * 2, ez = mz + (nz - mz) * 2;
@@ -100,7 +100,7 @@ final class Rivers {
     private static void curve(List<Piece> found, double ax, double az, double bx, double bz, double cx, double cz,
                               double half0, double half1, double la, double lb, double lc, double tx, double tz) {
         int steps = 6;
-        double depth = 1.6 + half1 * 0.24, px = ax, pz = az, pl = la, ph = half0;
+        double depth = 2.2 + half1 * 0.23, px = ax, pz = az, pl = la, ph = half0;
         for (int s = 1; s <= steps; s++) {
             double t = s / (double) steps, u = 1 - t;
             double x = u * u * ax + 2 * u * t * bx + t * t * cx, z = u * u * az + 2 * u * t * bz + t * t * cz;
@@ -121,12 +121,72 @@ final class Rivers {
 
     /** Remansos y saltos: en vez de una rampa continua, tramos casi llanos separados por cascadas. */
     private static double falls(double level) {
-        double from = GeoConfig.WATER + 5, step = 14;
+        double from = GeoConfig.WATER + 5;
         if (level <= from) return level;
-        double t = (level - from) / step, band = Math.floor(t);
-        t -= band;
-        double drop = 0.006;
-        return from + step * (band + (t < 1 - drop ? 0.25 * t / (1 - drop) : 0.25 + 0.75 * (t - 1 + drop) / drop));
+        // Escalones desiguales: de saltos de diez bloques a cataratas de treinta
+        int band = 0;
+        double step;
+        while (level > from + (step = 15 + 27 * rand(4127, band, 0, 0))) {
+            from += step;
+            band++;
+        }
+        double t = (level - from) / step, drop = 0.09 / step;
+        return from + step * (t < 1 - drop ? 0.22 * t / (1 - drop) : 0.22 + 0.78 * (t - 1 + drop) / drop);
+    }
+
+    /** Un nacimiento en ladera: de ahi sale el rio, y (dx, dz) apunta hacia dentro del monte. */
+    record Source(double x, double z, double dx, double dz, int level, double length) {}
+
+    private final Cache<List<Source>> springs = new Cache<>(6000, this::spring);
+
+    interface Height {
+        int at(int x, int z);
+    }
+
+    /** Terreno ya tallado, para saber si detras del nacimiento hay monte. Lo pone la geografia. */
+    Height height;
+
+    private List<Source> spring(long key) {
+        int i = Cache.x(key), j = Cache.z(key);
+        if (!river(i, j) || net.lake(i, j) > 0) return List.of();
+        for (int n = 0; n < 8; n++) {
+            int pi = i + Drainage.DX[n], pj = j + Drainage.DZ[n], d = net.down(pi, pj);
+            if (d > 0 && pi + Drainage.DX[d - 1] == i && pj + Drainage.DZ[d - 1] == j && river(pi, pj)) return List.of();
+        }
+        double nx = net.x(i, j), nz = net.z(i, j), x = nx, z = nz;
+        // El cauce se dibuja deformado: se busca donde cae de verdad
+        for (int n = 0; n < 5; n++) {
+            double ox = 52 * wave(seed + 1, x, z, 310) + 13 * wave(seed + 2, x, z, 90);
+            double oz = 52 * wave(seed + 3, x, z, 310) + 13 * wave(seed + 4, x, z, 90);
+            x = nx - ox;
+            z = nz - oz;
+        }
+        int level = (int) Math.floor(falls(surface(net.level(i, j))));
+        // Hacia donde el monte sube antes
+        double best = 0, bx = 0, bz = 0;
+        for (int n = 0; n < 16; n++) {
+            double a = n * Math.PI / 8, dx = Math.cos(a), dz = Math.sin(a);
+            int near = height.at((int) (x + dx * 24), (int) (z + dz * 24)), far = height.at((int) (x + dx * 60), (int) (z + dz * 60));
+            double rise = Math.min(near - level, 24) + Math.min(far - level, 24) * 0.6;
+            if (near >= level + 12 && far >= level + 12 && rise > best) {
+                best = rise;
+                bx = dx;
+                bz = dz;
+            }
+        }
+        return best == 0 ? List.of() : List.of(new Source(x, z, bx, bz, level, 46 + 40 * rand(seed, i, j, 9)));
+    }
+
+    /** Los nacimientos cuya cueva puede llegar a ese punto. */
+    List<Source> sources(int x, int z) {
+        int ci = floor(x / Drainage.SPACING), cj = floor(z / Drainage.SPACING);
+        List<Source> found = new ArrayList<>();
+        for (int i = ci - 1; i <= ci + 1; i++) {
+            for (int j = cj - 1; j <= cj + 1; j++) {
+                for (Source s : springs.get(i, j)) if (Math.hypot(s.x - x, s.z - z) < s.length + 34) found.add(s);
+            }
+        }
+        return found;
     }
 
     static final class Cut {
@@ -177,7 +237,14 @@ final class Rivers {
             if (edge < 0) bed = Math.max(bed, p.depth * Math.pow(1 - (dist / half) * (dist / half), 0.7));
         }
         if (weights == 0) return;
-        double level = falls(sum / weights);
+        // El escalon de cada salto se pierde al alejarse del rio: no deja cicatrices en el valle
+        double calm = sum / weights, level = falls(calm);
+        if (best > 12) level = lerp(smooth(12, 70, best), level, calm - 0.35 * Math.min(12, calm - GeoConfig.WATER));
+        if (best < 0) {
+            // Pozas hondas y vados, y barras de grava
+            double pool = wave(seed + 6, x, z, 190) + 0.5 * wave(seed + 7, x, z, 70);
+            bed = Math.max(1.2, bed * clamp(0.95 + 1.15 * pool, 0.22, 2.3));
+        }
         // Por encima de las nieves el rio es un glaciar, mucho mas ancho que el agua que deja
         double frost = level - iceLevel;
         if (frost > 0) {
@@ -200,7 +267,7 @@ final class Rivers {
             return;
         }
         double above = Math.max(0, ground - level);
-        double open = clamp(48 + above * 0.85 + wide, 48, REACH - 10), gorge = clamp(13 + above * 0.16, 13, 60);
+        double open = clamp(44 + above * 0.85 + wide * 0.7, 44, REACH - 10), gorge = clamp(13 + above * 0.16, 13, 60);
         double width = lerp(canyon, open, gorge);
         double u = best / width;
         if (u >= 1) return;

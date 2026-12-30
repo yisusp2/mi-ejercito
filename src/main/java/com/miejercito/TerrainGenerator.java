@@ -5,6 +5,7 @@ import com.miejercito.mundo.terreno.GeoConfig;
 import com.miejercito.mundo.terreno.Geography;
 import com.miejercito.mundo.terreno.Geography.ChunkGeo;
 import com.miejercito.mundo.terreno.Geography.Column;
+import com.miejercito.mundo.terreno.Rock;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.Util;
@@ -22,6 +23,8 @@ import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CaveVines;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -65,7 +68,36 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
             Blocks.CALCITE.defaultBlockState(), Blocks.SMOOTH_BASALT.defaultBlockState(),
             Blocks.AMETHYST_BLOCK.defaultBlockState(), Blocks.GLOWSTONE.defaultBlockState(),
             Blocks.DRIPSTONE_BLOCK.defaultBlockState(), Blocks.MAGMA_BLOCK.defaultBlockState(),
-            Blocks.BLACKSTONE.defaultBlockState(), Blocks.MOSS_BLOCK.defaultBlockState()};
+            Blocks.BLACKSTONE.defaultBlockState(), Blocks.MOSS_BLOCK.defaultBlockState(), STONE,
+            Blocks.GRASS_BLOCK.defaultBlockState(), Blocks.DIRT.defaultBlockState(), Blocks.GRASS.defaultBlockState(), null,
+            Blocks.CAVE_VINES_PLANT.defaultBlockState(),
+            Blocks.CAVE_VINES_PLANT.defaultBlockState().setValue(CaveVines.BERRIES, true),
+            Blocks.CAVE_VINES.defaultBlockState(), Blocks.MOSSY_COBBLESTONE.defaultBlockState()};
+    /** Flores del jardin de las cuevas con claraboya. */
+    private static final BlockState[] FLOWERS = {Blocks.AZALEA.defaultBlockState(), Blocks.PINK_TULIP.defaultBlockState(),
+            Blocks.FLOWERING_AZALEA.defaultBlockState(), Blocks.LILY_OF_THE_VALLEY.defaultBlockState(),
+            Blocks.FERN.defaultBlockState(), Blocks.ALLIUM.defaultBlockState()};
+    private static final BlockState FALLING = Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 8);
+
+    /** Las rocas de los acantilados, por zonas: gris, blanca, terracota y caliza con musgo. */
+    private static final BlockState[][] FACES = {
+            states(Blocks.STONE, Blocks.ANDESITE, Blocks.STONE, Blocks.TUFF, Blocks.COBBLESTONE, Blocks.ANDESITE,
+                    Blocks.BASALT, Blocks.STONE),
+            states(Blocks.CALCITE, Blocks.CALCITE, Blocks.DIORITE, Blocks.CALCITE, Blocks.STONE, Blocks.DIORITE,
+                    Blocks.CALCITE, Blocks.ANDESITE),
+            states(Blocks.TERRACOTTA, Blocks.ORANGE_TERRACOTTA, Blocks.TERRACOTTA, Blocks.WHITE_TERRACOTTA,
+                    Blocks.ORANGE_TERRACOTTA, Blocks.SMOOTH_SANDSTONE, Blocks.BROWN_TERRACOTTA, Blocks.ORANGE_TERRACOTTA),
+            states(Blocks.STONE, Blocks.ANDESITE, Blocks.STONE, Blocks.MOSSY_COBBLESTONE, Blocks.STONE, Blocks.COBBLESTONE,
+                    Blocks.TUFF, Blocks.STONE)};
+
+    private static BlockState[] states(Block... blocks) {
+        BlockState[] out = new BlockState[blocks.length];
+        for (int i = 0; i < out.length; i++) out[i] = blocks[i].defaultBlockState();
+        return out;
+    }
+
+    /** El bloque de una pared de esa zona. */
+    static BlockState face(int rock, int x, int y, int z) { return FACES[rock][Rock.face(x, y, z)]; }
     /** Lo que la superficie pone y no pega ni en una pared de roca ni en el suelo de una cueva. */
     private static final Set<Block> SOIL = Set.of(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.COARSE_DIRT, Blocks.PODZOL,
             Blocks.MYCELIUM, Blocks.SAND, Blocks.RED_SAND, Blocks.GRAVEL, Blocks.MUD, Blocks.SNOW_BLOCK,
@@ -75,6 +107,8 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
     static final AtomicLong CHUNKS = new AtomicLong(), NANOS = new AtomicLong();
 
     private volatile Geography geography;
+    /** Lo que han tocado las formas de cada chunk, desde que se rellena hasta que se le pone la superficie. */
+    private final java.util.concurrent.ConcurrentHashMap<Long, short[][]> spans = new java.util.concurrent.ConcurrentHashMap<>();
 
     public TerrainGenerator(BiomeSource biomes) { this(biomes, new Link()); }
 
@@ -177,10 +211,12 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
             for (int x = 0; x < 16; x++) {
                 for (int z = 0; z < 16; z++) {
                     Column c = geo.at(x, z);
-                    int top = Math.min(limit, Math.max(c.top(), beard == null ? c.ground() : c.ground() + 24));
+                    int fall = geo.fall(x, z);
+                    int top = Math.min(limit, Math.max(Math.max(c.top(), beard == null ? c.ground() : c.ground() + 24),
+                            Math.max(fall, caves.to[x * 16 + z])));
                     boolean seen = false, landed = false;
                     for (int y = top; y >= bottom; y--) {
-                        BlockState state = natural(c, caves, x, y, z);
+                        BlockState state = natural(c, caves, fall, x, y, z);
                         if (beard != null) state = adapt(beard, c, pos, x, y, z, state);
                         if (state == AIR) continue;
                         int index = y - bottom;
@@ -189,7 +225,7 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
                             surface.update(x, y, z, state);
                             seen = true;
                         }
-                        if (!landed && state != WATER && state != LAVA) {
+                        if (!landed && state.blocksMotion()) {
                             floor.update(x, y, z, state);
                             landed = true;
                         }
@@ -200,17 +236,22 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
             for (LevelChunkSection section : sections) section.release();
         }
         flow(chunk, geo, caves);
+        spans.put(pos.toLong(), new short[][] {caves.from, caves.to});
     }
 
-    private static BlockState natural(Column c, Caverns.Result caves, int x, int y, int z) {
-        if (y > c.top()) return AIR;
+    private static BlockState natural(Column c, Caverns.Result caves, int fall, int x, int y, int z) {
+        int code = caves.at(x, y, z);
+        if (code == Caverns.FLOWER) return FLOWERS[Math.floorMod(x * 31 + z * 17 + y, FLOWERS.length)];
+        // Por encima del suelo solo cuentan los arcos, salientes y demas
+        if (y > c.ground() && code != Caverns.ROCK) return ROCKS[code];
+        if (y > c.top()) return y <= fall ? FALLING : AIR;
         if (y > c.ground()) {
             if (c.fluid() == Geography.WATER) return WATER;
             if (c.fluid() == Geography.LAVA) return LAVA;
             // Glaciar: nieve encima y hielo cada vez mas azul
             return y == c.top() ? SNOW : c.top() - y > 7 ? BLUE_ICE : ICE;
         }
-        return ROCKS[caves.at(x, y, z)];
+        return ROCKS[code];
     }
 
     /** Rellena o vacia junto a las estructuras, con el mismo criterio que el juego. */
@@ -251,32 +292,53 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
         super.buildSurface(region, structures, random, chunk);
         ChunkGeo geo = geography().chunkAt(chunk.getPos().x, chunk.getPos().z);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ();
+        short[][] span = spans.remove(chunk.getPos().toLong());
+        if (span == null) {
+            // Se relleno en otra sesion: se vuelve a calcular
+            Caverns.Result caves = geography().caves(chunk.getPos().x, chunk.getPos().z);
+            span = new short[][] {caves.from, caves.to};
+        }
         int from = geography().lowest(chunk.getPos().getMinBlockX(), chunk.getPos().getMinBlockZ()) - 12;
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 Column c = geo.at(x, z);
-                int slope = geo.slope(x, z), ground = c.ground();
-                // Dentro de las cuevas no crece hierba
-                for (int y = Math.max(from, chunk.getMinBuildHeight()); y < ground - 9; y++) {
-                    BlockState state = chunk.getBlockState(pos.set(x, y, z));
-                    if (SOIL.contains(state.getBlock())) chunk.setBlockState(pos, y < 0 ? DEEPSLATE : STONE, false);
+                int slope = geo.slope(x, z), ground = c.ground(), wx = x0 + x, wz = z0 + z;
+                // Dentro de las cuevas no crece hierba, salvo en las que tienen claraboya
+                if (!geography().garden(wx, wz)) {
+                    for (int y = Math.max(from, chunk.getMinBuildHeight()); y < ground - 9; y++) {
+                        BlockState state = chunk.getBlockState(pos.set(x, y, z));
+                        if (SOIL.contains(state.getBlock())) chunk.setBlockState(pos, y < 0 ? DEEPSLATE : STONE, false);
+                    }
                 }
-                // Los acantilados y paredes son de roca, con sus estratos
-                if (slope < 4 || c.wet()) continue;
-                for (int y = ground; y > ground - Math.min(slope + 2, 14); y--) {
+                int rock = geography().rock(wx, wz), column = x * 16 + z;
+                // Arcos, salientes y agujas: por fuera, de la roca de la zona
+                if (span[1][column] != 0) {
+                    for (int y = Math.max(span[0][column], 0) - 1; y <= span[1][column] + 1; y++) {
+                        if (chunk.getBlockState(pos.set(x, y, z)) == STONE) chunk.setBlockState(pos, face(rock, wx, y, wz), false);
+                    }
+                }
+                if (c.wet() && c.fall() < -900) continue;
+                if (slope == 3 && c.mountain() > 12 && Math.floorMod(wx * 31 + wz * 17 + wx * wz, 5) < 2) {
+                    // Pedreras
+                    if (SOIL.contains(chunk.getBlockState(pos.set(x, ground, z)).getBlock())) {
+                        chunk.setBlockState(pos, face(rock, wx, ground, wz), false);
+                    }
+                }
+                if (slope < 4) continue;
+                // Los acantilados son de roca, pero en los rellanos queda hierba y crecen arboles
+                int level = 0;
+                if (Math.abs(geo.at(x + 1, z).ground() - ground) <= 1) level++;
+                if (Math.abs(geo.at(x - 1, z).ground() - ground) <= 1) level++;
+                if (Math.abs(geo.at(x, z + 1).ground() - ground) <= 1) level++;
+                if (Math.abs(geo.at(x, z - 1).ground() - ground) <= 1) level++;
+                for (int y = level >= 2 ? ground - 1 : ground; y > ground - Math.min(slope + 3, 120); y--) {
                     BlockState state = chunk.getBlockState(pos.set(x, y, z));
                     if (state != STONE && !SOIL.contains(state.getBlock())) continue;
-                    chunk.setBlockState(pos, stratum(chunk.getPos().getMinBlockX() + x, y, chunk.getPos().getMinBlockZ() + z), false);
+                    chunk.setBlockState(pos, face(rock, wx, y, wz), false);
                 }
             }
         }
-    }
-
-    private static BlockState stratum(int x, int y, int z) {
-        double wave = y + 3 * Math.sin(x * 0.021) + 3 * Math.cos(z * 0.017) + Math.sin((x + z) * 0.09);
-        int band = Math.floorMod((int) Math.floor(wave), 23);
-        return band < 2 ? Blocks.ANDESITE.defaultBlockState() : band == 9 ? Blocks.TUFF.defaultBlockState()
-                : band == 15 || band == 16 ? Blocks.COBBLESTONE.defaultBlockState() : STONE;
     }
 
     /** Las cuevas ya van en el relleno: las del juego romperian lagos y mares subterraneos. */

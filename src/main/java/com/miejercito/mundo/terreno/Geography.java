@@ -29,8 +29,11 @@ public final class Geography {
     private final Drainage drainage;
     private final Rivers rivers;
     private final Caverns caverns;
+    private final Cascades cascades;
+    private final Forms forms;
     private final Cache<ChunkGeo> chunks = new Cache<>(3000, this::chunk);
-    private final Cache<Column> columns = new Cache<>(60000, key -> compute(Cache.x(key), Cache.z(key), new Scratch()));
+    private final Cache<Column> plains = new Cache<>(60000, key -> compute(Cache.x(key), Cache.z(key), new Scratch()));
+    private final Cache<Column> columns = new Cache<>(60000, key -> cascade(Cache.x(key), Cache.z(key), plain(Cache.x(key), Cache.z(key))));
     private final Cache<float[]> climates = new Cache<>(30000, key -> {
         int x = Cache.x(key) << 2, z = Cache.z(key) << 2;
         float[] out = new float[5];
@@ -49,10 +52,20 @@ public final class Geography {
      * @param coast  bloques aproximados hasta la costa (negativo en el mar)
      * @param shore  bloques hasta el rio o lago mas cercano (999 si no hay)
      * @param mountain altura de cordillera
+     * @param fall   hasta donde llega el agua que cae sobre la columna, o -999
+     * @param crag   cuanto pueden sobresalir las paredes en esa zona
      */
     public record Column(int ground, int top, byte fluid, boolean river, double coast, double shore, double mountain,
-                         double range, boolean fungal) {
+                         double range, boolean fungal, int fall, double crag) {
         public boolean wet() { return top > ground; }
+
+        Column falling(int from) {
+            return new Column(ground, top, fluid, river, coast, shore, mountain, range, fungal, from, crag);
+        }
+
+        Column pond(int bed, int level, int from) {
+            return new Column(bed, level, WATER, true, coast, 0, mountain, range, fungal, from, 0);
+        }
     }
 
     /** El sitio de una ciudad: el terreno se allana ahi. "big" si cabe una capital. */
@@ -63,7 +76,8 @@ public final class Geography {
     private static final class Scratch {
         final Macro macro = new Macro();
         final Rivers.Cut cut = new Rivers.Cut();
-        final double[] canyon = new double[1];
+        final double[] canyon = new double[2];
+        final Cascades.Cut cirque = new Cascades.Cut();
         double ground;
     }
 
@@ -77,18 +91,28 @@ public final class Geography {
         drainage = new Drainage(seed, relief);
         rivers = new Rivers(seed, drainage);
         caverns = new Caverns(config, seed);
+        cascades = new Cascades(seed, this, (x, z, out) -> {
+            Scratch s = new Scratch();
+            natural(x, z, s);
+            out[0] = s.ground;
+            out[1] = s.macro.c * 0.6;
+            out[2] = s.macro.mountain + s.macro.cone * 4;
+            out[3] = s.cut.shore;
+        });
+        rivers.height = (x, z) -> plain(x, z).ground;
+        forms = new Forms(seed, this, rivers);
     }
 
     // ---------- Clima ----------
 
     /** De -1 (helado) a 1 (desierto), a nivel del mar. */
     double heat(double x, double z) {
-        return clamp(2.1 * (0.75 * wave(seed + 61, x, z, 6200 * config.continentScale()) + 0.25 * wave(seed + 62, x, z, 1500))
+        return clamp(2.1 * (0.75 * wave(seed + 61, x, z, 4500 * config.continentScale()) + 0.25 * wave(seed + 62, x, z, 1150))
                 + 0.12 * wave(seed + 63, x, z, 260), -1, 1);
     }
 
     double rain(double x, double z) {
-        return clamp(2.2 * (0.6 * wave(seed + 64, x, z, 3600) + 0.4 * wave(seed + 65, x, z, 1100))
+        return clamp(2.2 * (0.6 * wave(seed + 64, x, z, 2700) + 0.4 * wave(seed + 65, x, z, 850))
                 + 0.12 * wave(seed + 66, x, z, 220), -1, 1);
     }
 
@@ -99,9 +123,22 @@ public final class Geography {
         return columns.get(x, z);
     }
 
+    /** La columna sin los saltos de agua. */
+    Column plain(int x, int z) { return plains.get(x, z); }
+
+    private Column cascade(int x, int z, Column plain) { return cascades.jump(x, z, plain); }
+
     private Column compute(int x, int z, Scratch s) {
         natural(x, z, s);
-        double ground = s.ground, water = s.cut.water, flat = 0;
+        double ground = s.ground, water = s.cut.water, flat = 0, fall = -999;
+        if (cascades.shape(x, z, ground, s.cirque)) {
+            ground = s.cirque.ground;
+            fall = s.cirque.fall;
+            water = s.cirque.water;
+            if (water > -900) s.cut.shore = 0;
+            s.cut.ice = false;
+            s.canyon[1] *= 0.5;
+        }
         int y = 0;
         // Llanos para las ciudades
         int ci = Math.floorDiv(x, CITY_SPACING * 16), cj = Math.floorDiv(z, CITY_SPACING * 16);
@@ -137,7 +174,8 @@ public final class Geography {
             fluid = WATER;
             river = m.c > 0;
         }
-        return new Column(g, top, fluid, river, m.c * 0.6, s.cut.shore, m.mountain, m.range, m.fungal);
+        return new Column(g, top, fluid, river, m.c * 0.6, s.cut.shore, m.mountain, m.range, m.fungal,
+                (int) fall, flat > 0 || top > g && river ? 0 : s.canyon[1]);
     }
 
     /** El terreno sin contar las ciudades. */
@@ -172,6 +210,18 @@ public final class Geography {
         return Math.abs(c[0] * 16 + 8 - x) < BIG + BLEND && Math.abs(c[1] * 16 + 8 - z) < BIG + BLEND;
     }
 
+    /** Si el juego podria intentar poner una ciudad cerca de ahi, la haya o no. */
+    boolean nearCity(double x, double z, double margin) {
+        int ci = Noise.floor(x / (CITY_SPACING * 16)), cj = Noise.floor(z / (CITY_SPACING * 16));
+        for (int i = ci - 1; i <= ci + 1; i++) {
+            for (int j = cj - 1; j <= cj + 1; j++) {
+                int[] c = cityChunk(worldSeed, i, j);
+                if (Math.abs(c[0] * 16 + 8 - x) < margin && Math.abs(c[1] * 16 + 8 - z) < margin && site(i, j).isPresent()) return true;
+            }
+        }
+        return false;
+    }
+
     /** El emplazamiento de una casilla de 40x40 chunks, si el terreno da para una ciudad. */
     public Optional<Site> site(int i, int j) { return sites.get(i, j); }
 
@@ -191,7 +241,7 @@ public final class Geography {
             for (int j = -3; j <= 3; j++) {
                 natural(x + i * reach / 3.0, z + j * reach / 3.0, s);
                 // Ni rios ni lagos dentro, ni un trozo grande de mar
-                if (s.cut.shore < 34) return null;
+                if (s.cut.shore < 28) return null;
                 if (s.macro.c < 0) wet++;
                 if (s.macro.mountain > 95 || s.macro.cone > 25) return null;
                 heights[n++] = s.ground;
@@ -200,7 +250,7 @@ public final class Geography {
         natural(x, z, s);
         if (wet > 5 || s.macro.c < 40) return null;
         Arrays.sort(heights);
-        if (heights[44] - heights[4] > 52) return null;
+        if (heights[44] - heights[4] > 62) return null;
         int y = (int) Math.round(heights[24] * 0.7 + heights[14] * 0.3);
         return new Site(x, z, Math.max(y, GeoConfig.WATER + 2), big);
     }
@@ -224,6 +274,19 @@ public final class Geography {
         /** Columna por coordenadas locales, de -1 a 16. */
         public Column at(int lx, int lz) { return columns[(lx + 1) * 18 + lz + 1]; }
 
+        /** Hasta donde cae agua sobre esa columna (de un salto o del tramo de rio de arriba), o -999. */
+        public int fall(int lx, int lz) {
+            Column c = at(lx, lz);
+            int from = c.fall;
+            if (c.wet() && c.river && c.fluid == WATER) {
+                for (int k = 0; k < 4; k++) {
+                    Column o = at(lx + (k == 0 ? 1 : k == 1 ? -1 : 0), lz + (k == 2 ? 1 : k == 3 ? -1 : 0));
+                    if (o.wet() && o.river && o.fluid == WATER && o.top > c.top + 1) from = Math.max(from, o.top);
+                }
+            }
+            return from > c.top ? from : -999;
+        }
+
         /** Desnivel con el vecino mas distinto. */
         public int slope(int lx, int lz) {
             int g = at(lx, lz).ground;
@@ -240,7 +303,7 @@ public final class Geography {
         int x0 = geo.x * 16, z0 = geo.z * 16;
         for (int lx = -1; lx <= 16; lx++) {
             for (int lz = -1; lz <= 16; lz++) {
-                Column c = compute(x0 + lx, z0 + lz, s);
+                Column c = cascade(x0 + lx, z0 + lz, compute(x0 + lx, z0 + lz, s));
                 geo.columns[(lx + 1) * 18 + lz + 1] = c;
                 geo.low = Math.min(geo.low, c.ground);
             }
@@ -257,9 +320,9 @@ public final class Geography {
      */
     private void climate(Column c, int x, int z, float[] out, int at) {
         double heat = heat(x, z), rain = rain(x, z);
-        double height = c.ground - GeoConfig.WATER, odd = wave(seed + 67, x, z, 1300) + 0.25 * wave(seed + 68, x, z, 240);
+        double height = c.ground - GeoConfig.WATER, odd = wave(seed + 67, x, z, 950) + 0.25 * wave(seed + 68, x, z, 240);
         double land, erosion, weird;
-        double wild = wave(seed + 69, x, z, 700);
+        double wild = wave(seed + 69, x, z, 540);
         if (c.wet() && c.fluid != LAVA && c.fluid != ICE && !c.river) {
             land = -0.195 - 0.007 * -height;
             erosion = 0.1;
@@ -325,7 +388,29 @@ public final class Geography {
     // ---------- Subsuelo ----------
 
     /** Que hay en cada bloque de un chunk por debajo de la superficie. Ver {@link Caverns}. */
-    public Caverns.Result caves(int x, int z) { return caverns.carve(this, chunkAt(x, z)); }
+    public Caverns.Result caves(int x, int z) {
+        ChunkGeo chunk = chunkAt(x, z);
+        Caverns.Result out = caverns.carve(this, chunk, forms.top(chunk));
+        forms.apply(chunk, out);
+        return out;
+    }
+
+    /** Si la hierba que haya bajo tierra ahi es a proposito. */
+    public boolean garden(int x, int z) { return forms.garden(x, z); }
+
+    /** Paisajes por los que no debe pasar una carretera. */
+    public boolean scenic(int x, int z) { return forms.blocked(x, z) || cascades.near(x, z, 60); }
+
+    /** Donde hay prados de flores (positivo) y de que color. */
+    public double bloom(int x, int z) { return wave(seed + 71, x, z, 330) + 0.3 * wave(seed + 72, x, z, 80); }
+
+    /** De que roca son las paredes de esa zona. Ver {@link Rock}. */
+    public int rock(int x, int z) {
+        double heat = heat(x, z), rain = rain(x, z), n = wave(seed + 70, x, z, 1500);
+        if (heat > 0.3 && rain < 0.15) return Rock.CLAY;
+        if (heat > 0.05 && rain > 0.2) return Rock.MOSSY;
+        return n > 0.02 ? Rock.WHITE : Rock.GREY;
+    }
 
     boolean built(int x, int z, int margin) {
         int ci = Math.floorDiv(x, CITY_SPACING * 16), cj = Math.floorDiv(z, CITY_SPACING * 16);

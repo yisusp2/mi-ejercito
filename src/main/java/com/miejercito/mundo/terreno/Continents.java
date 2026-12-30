@@ -20,7 +20,7 @@ final class Continents {
 
     /** Una masa de tierra eliptica; la costa de verdad la dibuja el ruido. kind: 0 continente, 1 mar interior, 2 isla. */
     record Blob(int kind, double x, double z, double r, double stretch, double cos, double sin, double relief,
-                boolean fungal) {
+                boolean fungal, double spire) {
         double inside(double px, double pz) {
             double dx = px - x, dz = pz - z;
             double u = (dx * cos + dz * sin) / stretch, v = (dz * cos - dx * sin) * stretch;
@@ -32,7 +32,7 @@ final class Continents {
         this.config = config;
         this.seed = seed;
         k = config.continentScale();
-        cell = 15000 * k;
+        cell = 12600 * k;
         plate = 8500 * Math.sqrt(k);
     }
 
@@ -40,7 +40,9 @@ final class Continents {
                       double relief) {
         double angle = rand(s, i, j, n) * Math.PI, stretch = Math.sqrt(1 + (maxStretch - 1) * rand(s, i, j, n + 1));
         return new Blob(kind, x, z, r, stretch, Math.cos(angle), Math.sin(angle), relief,
-                kind == 2 && r < 260 && rand(s, i, j, n + 2) < 0.14);
+                kind == 2 && r < 260 && rand(s, i, j, n + 2) < 0.10,
+                // Una de cada tres islas medianas es una torre de caliza escalonada
+                kind == 2 && r > 75 && r < 330 && rand(s, i, j, n + 2) > 0.66 ? 85 + r * 0.33 : 0);
     }
 
     /** Todas las masas cuyo efecto alcanza el cuadro. */
@@ -57,7 +59,7 @@ final class Continents {
                 double wander = home ? 0.12 : 0.27;
                 double x = (i + (rand(s, i, j, 1) - 0.5) * 2 * wander) * cell;
                 double z = (j + (rand(s, i, j, 2) - 0.5) * 2 * wander) * cell;
-                double r = cell * (home ? 0.30 + 0.10 * rand(s, i, j, 3) : 0.19 + 0.21 * rand(s, i, j, 3))
+                double r = cell * (home ? 0.33 + 0.09 * rand(s, i, j, 3) : 0.21 + 0.21 * rand(s, i, j, 3))
                         * config.continentSize();
                 add(found, blob(0, x, z, r, 1.9, s, i, j, 4, 0), cx, cz);
                 for (int n = 0; n < 2; n++) {
@@ -74,9 +76,9 @@ final class Continents {
                 }
             }
         }
-        islands(found, cx, cz, 5200, 0.42, 1);
-        islands(found, cx, cz, 6900, 0.5, 2);
-        islands(found, cx, cz, 3700, 0.3, 3);
+        islands(found, cx, cz, 3900, 0.55, 1);
+        islands(found, cx, cz, 4700, 0.72, 2);
+        islands(found, cx, cz, 1700, 0.42, 3);
         return found.toArray(new Blob[0]);
     }
 
@@ -128,6 +130,8 @@ final class Continents {
     /** Tierra o mar en un punto, y la tectonica que le toca. */
     void sample(double x, double z, Macro out) {
         plates(x, z, out);
+        out.spire = 0;
+        out.spireTall = 0;
         double wx = x + 1300 * k * fbm(seed + 1, x, z, 7000 * k, 2) + 210 * wave(seed + 2, x, z, 1500);
         double wz = z + 1300 * k * fbm(seed + 3, x, z, 7000 * k, 2) + 210 * wave(seed + 4, x, z, 1500);
         double land = -3400, sea = -9999, isle = -1100, relief = 0, fungal = 0;
@@ -144,7 +148,13 @@ final class Continents {
                 if (Double.isNaN(rough)) rough = fbm(seed + 12, x, z, 520, 3);
                 double coast = in + rough * Math.min(blob.r * 0.9, 420) + fine * Math.min(0.8, blob.r / 400);
                 if (coast > 0) {
-                    relief += blob.relief * Math.min(230, 20 + blob.r * 0.5) * smooth(0, blob.r * 0.95, coast);
+                    if (blob.spire > 0) {
+                        double t = Math.min(1, coast / (blob.r * 0.85));
+                        if (blob.spire * t > out.spireTall * out.spire) {
+                            out.spire = t;
+                            out.spireTall = blob.spire;
+                        }
+                    } else relief += blob.relief * Math.min(230, 20 + blob.r * 0.5) * smooth(0, blob.r * 0.95, coast);
                     if (blob.fungal) fungal = 1;
                 } else {
                     coast *= 1.7;
@@ -241,5 +251,7 @@ final class Continents {
         double mountain;
         /** Altura de cono volcanico. */
         double cone;
+        /** Isla de caliza: de 0 en la orilla a 1 en la cima, y su altura. */
+        double spire, spireTall;
     }
 }

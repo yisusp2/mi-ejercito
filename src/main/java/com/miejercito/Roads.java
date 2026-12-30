@@ -297,13 +297,13 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
             @Override
             public boolean river(int x, int z) {
                 Geography.Column c = geography.column(x, z);
-                return c.wet() && c.river() && c.top() - c.ground() < 9;
+                return c.wet() && c.river() && c.top() - c.ground() < 18;
             }
 
             @Override
             public boolean deep(int x, int z) {
                 Geography.Column c = geography.column(x, z);
-                return c.wet() && c.top() - c.ground() >= 9;
+                return c.wet() && c.top() - c.ground() >= 18;
             }
 
             @Override
@@ -316,7 +316,9 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
             public int stride() { return 1; }
 
             @Override
-            public boolean blocked(int x, int z) { return near(nearby(context, x >> 6, z >> 6), x, z); }
+            public boolean blocked(int x, int z) {
+                return geography.scenic(x, z) || near(nearby(context, x >> 6, z >> 6), x, z);
+            }
 
             @Override
             public int sea() { return GeoConfig.WATER; }

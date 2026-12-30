@@ -19,7 +19,7 @@ package com.miejercito.mundo.terreno;
 public record GeoConfig(double continentScale, double continentSize, double continentChance, double islandChance,
                         double mountainHeight, double mountainChance, double oceanDepth, double cavernSize,
                         double cavernChance, int deepest, double roughness) {
-    public static final GeoConfig DEFAULT = new GeoConfig(1.0, 1.0, 0.72, 1.0, 290, 0.5, 95, 1.0, 1.0, -248, 1.0);
+    public static final GeoConfig DEFAULT = new GeoConfig(1.0, 1.0, 0.78, 1.0, 290, 0.5, 95, 1.0, 1.0, -248, 1.0);
 
     /** El agua llena hasta este bloque incluido; el nivel del mar del juego es el siguiente. */
     public static final int WATER = 62;
