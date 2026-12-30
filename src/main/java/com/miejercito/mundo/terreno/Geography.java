@@ -145,7 +145,7 @@ public final class Geography {
         Macro m = s.macro;
         double base = relief.base(x, z, m);
         double ground = Relief.limit(base + relief.detail(x, z, m, s.canyon));
-        double ice = 205 + 110 * heat(x, z);
+        double ice = 185 + 90 * heat(x, z);
         rivers.cut(x, z, ground, s.canyon[0], ice, m.c, s.cut);
         s.ground = s.cut.ground;
     }

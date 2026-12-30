@@ -54,7 +54,8 @@ final class SelfTest {
         int cx = centre.getX() >> 4, cz = centre.getZ() >> 4, columns = 0, same = 0, sites = 0, matched = 0, caves = 0, deep = 0,
                 wet = 0, low = 999, high = -999;
         long before = TerrainGenerator.CHUNKS.get(), start = System.nanoTime();
-        java.util.Map<String, Integer> biomes = new java.util.TreeMap<>();
+        java.util.Map<String, Integer> biomes = new java.util.TreeMap<>(), surface = new java.util.TreeMap<>(),
+                rocks = new java.util.TreeMap<>();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int i = -4; i <= 4; i++) {
             for (int j = -4; j <= 4; j++) {
@@ -70,9 +71,11 @@ final class SelfTest {
                         high = Math.max(high, c.ground());
                         // Firme en el suelo previsto y libre (o agua) encima de el
                         if (!chunk.getBlockState(pos).isAir()) same++;
+                        surface.merge(ForgeRegistries.BLOCKS.getKey(chunk.getBlockState(pos).getBlock()).getPath(), 1, Integer::sum);
                         for (int y = -250; y < 40; y += 5) {
                             boolean open = !chunk.getBlockState(pos.setY(y)).blocksMotion();
                             if (open) caves++;
+                            if (y < -110) rocks.merge(ForgeRegistries.BLOCKS.getKey(chunk.getBlockState(pos).getBlock()).getPath(), 1, Integer::sum);
                             if (open && y < -110) deep++;
                         }
                     }
@@ -95,7 +98,7 @@ final class SelfTest {
         String text = "TERRENO: firme donde se preveia " + same + " de " + columns + "; con agua " + wet + "; alturas " + low + " a "
                 + high + "; huecos bajo tierra " + caves + " (hondos " + deep + "); sorteo de ciudades igual al del juego " + matched
                 + " de " + sites + "; " + (made - before) + " chunks nuevos en " + (System.nanoTime() - start) / 1000000 + " ms; relleno medio "
-                + TerrainGenerator.NANOS.get() / 10000 / Math.max(1, made) / 100.0 + " ms en " + made + " chunks; biomas " + biomes;
+                + TerrainGenerator.NANOS.get() / 10000 / Math.max(1, made) / 100.0 + " ms en " + made + " chunks; biomas " + biomes + "; suelo " + surface + "; en lo hondo " + rocks;
         LOG.info(text);
         source.sendSuccess(() -> Component.literal(text), true);
         return 1;

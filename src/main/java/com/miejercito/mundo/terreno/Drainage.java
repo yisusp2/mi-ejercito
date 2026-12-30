@@ -65,14 +65,16 @@ final class Drainage {
         int at = index(i, j);
         float known = tile.flow[at];
         if (known > 0) return known;
-        double sum = 1;
+        // En la montana llueve y se funde mas: los rios nacen arriba
+        double sum = 1 + 3 * Noise.smooth(105, 210, height(i, j));
         for (int n = 0; n < 8; n++) {
             int pi = i + DX[n], pj = j + DZ[n];
             int down = down(pi, pj);
             if (down > 0 && pi + DX[down - 1] == i && pj + DZ[down - 1] == j) sum += flow(pi, pj);
         }
+        // Se devuelve lo mismo que se guarda: si no, el resultado dependeria de quien pregunte primero
         tile.flow[at] = (float) sum;
-        return sum;
+        return tile.flow[at];
     }
 
     private record Open(int at, int from, double cost, double height) {}
@@ -99,7 +101,7 @@ final class Drainage {
                 if (!pit) continue;
                 List<Integer> way = escape(e, a, b);
                 double size = Noise.rand(seed, i0 + a, j0 + b, 2);
-                double radius = 34 + 270 * size * size * size;
+                double radius = 42 + 310 * size * size;
                 if (way == null) {
                     lake[at] = (float) Math.min(260, radius * 1.3 + 25);
                     continue;

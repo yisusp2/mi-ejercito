@@ -8,7 +8,7 @@ import static com.miejercito.mundo.terreno.Noise.*;
 /** Los cauces y lagos que salen de la red de drenaje, y como tallan el terreno. */
 final class Rivers {
     /** Puntos que tienen que verter en uno para que lleve un rio de verdad. */
-    private static final double SOURCE = 5;
+    private static final double SOURCE = 4;
     private static final int TILE = 128;
     private static final double REACH = 235;
 
@@ -26,7 +26,7 @@ final class Rivers {
     }
 
     /** Media anchura del cauce segun lo que recoge. */
-    private static double half(double flow) { return clamp(1.15 * Math.pow(flow, 0.5), 2.6, 34); }
+    private static double half(double flow) { return clamp(1.45 * Math.pow(flow, 0.5), 3, 38); }
 
     /** Nivel del agua: algo por debajo del terreno, y siempre creciente con el. */
     private static double surface(double level) {
@@ -50,7 +50,7 @@ final class Rivers {
                     lake(found, i, j, x, z, lake, level, 5 + lake * (0.05 + 0.1 * rand(seed, i, j, 0)), cx, cz);
                 } else if (river && rand(seed, i, j, 1) < 0.06 && net.flow(i, j) > 14) {
                     // Un lago en mitad del curso
-                    double r = 34 + 80 * rand(seed, i, j, 2);
+                    double r = 38 + 100 * rand(seed, i, j, 2);
                     lake(found, i, j, x, z, r, level, 5 + r * 0.1, cx, cz);
                 }
                 if (!river) continue;

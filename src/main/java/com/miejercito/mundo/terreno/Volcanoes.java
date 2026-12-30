@@ -30,7 +30,7 @@ final class Volcanoes {
         Macro m = new Macro();
         double base = ground.at(x, z, m), roll = rand(seed, i, j, 0);
         // Mas volcanes donde chocan placas y en las islas
-        double chance = m.c < 60 ? 0 : 0.09 + 0.3 * m.range + (m.islandRelief > 25 ? 0.4 : 0);
+        double chance = m.c < 60 ? 0 : 0.16 + 0.3 * m.range + (m.islandRelief > 25 ? 0.4 : 0);
         double size = rand(seed, i, j, 3);
         if (roll < chance && m.mountain < 190) {
             double tall = 70 + 130 * size, r = tall * 2.5;

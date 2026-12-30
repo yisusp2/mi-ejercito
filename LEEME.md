@@ -1,12 +1,12 @@
-# Mi Ejercito y Reinos (Forge 1.20.1) - version 4.0
+# Mi Ejercito y Reinos (Forge 1.20.1) - version 5.0
 
 ## Conseguir el .jar
 **Con GitHub:** pestaña *Actions*, abre la ultima ejecucion y descarga `miejercito-jar`.
 **En tu PC** (Java 17 JDK e internet): `gradlew.bat build` (Windows) o `sh gradlew build`. Queda en `build/libs/`.
 Copialo a `.minecraft/mods` (Forge 1.20.1, 47.x).
 
-**Usa un mundo nuevo:** la version 4.0 quita objetos y bloques antiguos, y las ciudades y carreteras
-nuevas solo se generan en terreno sin explorar.
+**Usa un mundo nuevo:** el terreno propio solo se aplica a los mundos que crees desde la version 5.0. Los que
+ya tengas siguen con el suyo, sin cortes ni cambios.
 
 ## Tu ejercito
 Sus objetos estan en la pestaña del creativo "Mi Ejército y Reino" y en el libro de recetas.
@@ -34,6 +34,27 @@ Sus objetos estan en la pestaña del creativo "Mi Ejército y Reino" y en el lib
 ensillados que hayas domado), Arqueros (mas alcance y fuerza), Artilleros (canion y mortero), Magos (hechizos).
 **Rangos** por bajas: Recluta 0, Soldado 3, Cabo 10, Sargento 25, Capitan 50. Un cabo o superior puede dar mando.
 **Escudos, tridentes y pociones:** los usan solos.
+
+## El terreno
+Al crear un mundo con el tipo *Por defecto* se usa un generador propio (de y=-256 a y=512). Si prefieres el de
+Minecraft, elige *Terreno clásico (vanilla)* en "Tipo de mundo". Al abrir el mundo, el juego puede avisar de
+"ajustes experimentales": es por la altura ampliada, acepta y sigue.
+
+- **Planeta:** continentes de miles de bloques separados por oceanos, mares interiores, archipielagos, arcos de
+  islas volcanicas e islotes remotos. Las cordilleras salen de los choques entre placas.
+- **Relieve:** picos de mas de y=400, macizos, mesetas con canones, valles de rift, volcanes, crateres, agujas de
+  roca, acantilados y playas.
+- **Agua:** los rios nacen en lo alto, reciben afluentes, forman lagos y bajan siempre hasta el mar o hasta una
+  cuenca cerrada; con cascadas, deltas y glaciares en las cumbres frias.
+- **Fondo del mar:** plataforma, talud, llanuras abisales, dorsales, fosas, montes submarinos y arrecifes.
+- **Subsuelo:** galerias y pozos que unen cuatro familias de grandes cavernas; las mas hondas tienen mares, y en
+  el fondo hay basalto y lava. Los diamantes estan sobre todo por debajo de y=-176.
+
+**Ajustes:** `saves/tu_mundo/serverconfig/miejercito-terreno.toml` (escala, continentes, islas, oceanos, montanas,
+cavernas...). Cambialos antes de explorar. Para que valgan en todos los mundos nuevos, copia el archivo a la
+carpeta `defaultconfigs`. Para operadores: `/reino terreno` compara lo generado con lo calculado.
+
+No necesita ninguna biblioteca. Los biomas son los del juego y los de otros mods, tambien los de TerraBlender.
 
 ## Reinos del mundo
 Cada territorio (unos 2500 x 2500 bloques) es un reino, de una raza o mixto. Tiene aldeas, villas, ciudades

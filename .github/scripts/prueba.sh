@@ -22,6 +22,10 @@ esperar 'Done (' 600 || fallo "el servidor no arranca"
 echo "reino terreno" >&3
 echo "execute positioned 5000 90 0 run reino terreno" >&3
 echo "execute positioned -9000 90 9000 run reino terreno" >&3
+# Un glaciar, alta mar y un volcan de esa semilla
+echo "execute positioned 14457 90 -2989 run reino terreno" >&3
+echo "execute positioned -9000 90 -9000 run reino terreno" >&3
+echo "execute positioned 13908 90 13847 run reino terreno" >&3
 esperar 'TERRENO: .*TERRENO\|TERRENO' 300 || echo "say SIN TERRENO" >&3
 echo "locate structure miejercito:reino" >&3
 esperar 'nearest miejercito:reino is at' 300 || fallo "no se encuentra ninguna ciudad"
@@ -88,6 +92,23 @@ sleep 3
 echo "save-all" >&3
 echo "stop" >&3
 esperar 'BUILD SUCCESSFUL' 300 || fallo "el servidor no se cierra bien"
+
+# El mismo mundo, cerrado y vuelto a abrir
+mv servidor.log servidor-nuevo.log
+exec 3>&-
+rm -f entrada; mkfifo entrada
+sh gradlew runServer --no-daemon --args="nogui" < entrada > servidor.log 2>&1 &
+exec 3> entrada
+esperar 'Done (' 600 || fallo "el mundo no se vuelve a abrir"
+echo "reino terreno" >&3
+echo "execute positioned 5300 90 0 run reino terreno" >&3
+echo "stop" >&3
+esperar 'BUILD SUCCESSFUL' 300 || fallo "el mundo reabierto no se cierra bien"
+echo "===== REABIERTO ====="
+grep -E "SelfTest.*TERRENO|Done \\(" servidor.log | cut -c1-400
+grep -nE "ERROR|Exception" servidor.log | head
+cat run/world/serverconfig/miejercito-terreno.toml | grep -v "#" | head -30
+mv servidor-nuevo.log servidor.log
 
 # Otro servidor con el terreno clasico, para comparar tiempos y ver que la opcion funciona
 mv servidor.log servidor-nuevo.log
