@@ -17,7 +17,7 @@ public final class Geography {
     /** Deben coincidir con structure_set/reinos.json. */
     public static final int CITY_SPACING = 40, CITY_SEPARATION = 16, CITY_SALT = 741236589;
     /** Llano de una ciudad: hasta donde es plano segun quepa o no una capital, y lo que tarda en fundirse. */
-    private static final int BIG = 134, SMALL = 108, BLEND = 75;
+    private static final int BIG = 134, SMALL = 108, TINY = 76, BLEND = 70;
 
     public static final byte DRY = 0, WATER = 1, LAVA = 2, ICE = 3;
 
@@ -68,9 +68,13 @@ public final class Geography {
         }
     }
 
-    /** El sitio de una ciudad: el terreno se allana ahi. "big" si cabe una capital. */
-    public record Site(int x, int z, int y, boolean big) {
-        int reach() { return big ? BIG : SMALL; }
+    /** El sitio de una ciudad: el terreno se allana ahi. "reach" es lo que mide el llano desde el centro. */
+    public record Site(int x, int z, int y, int reach) {
+        /** Si cabe una capital. */
+        public boolean big() { return reach >= BIG; }
+
+        /** Si solo cabe una aldea. */
+        public boolean tiny() { return reach < SMALL; }
     }
 
     private static final class Scratch {
@@ -228,12 +232,15 @@ public final class Geography {
     private Optional<Site> findSite(long key) {
         int[] c = cityChunk(worldSeed, Cache.x(key), Cache.z(key));
         int x = c[0] * 16 + 8, z = c[1] * 16 + 8;
-        Site big = fit(x, z, true);
-        return Optional.ofNullable(big != null ? big : fit(x, z, false));
+        for (int reach : new int[] {BIG, SMALL, TINY}) {
+            Site site = fit(x, z, reach);
+            if (site != null) return Optional.of(site);
+        }
+        return Optional.empty();
     }
 
-    private Site fit(int x, int z, boolean big) {
-        int reach = (big ? BIG : SMALL) + 30;
+    private Site fit(int x, int z, int size) {
+        int reach = size + 24;
         Scratch s = new Scratch();
         double[] heights = new double[49];
         int n = 0, wet = 0;
@@ -252,7 +259,7 @@ public final class Geography {
         Arrays.sort(heights);
         if (heights[44] - heights[4] > 62) return null;
         int y = (int) Math.round(heights[24] * 0.7 + heights[14] * 0.3);
-        return new Site(x, z, Math.max(y, GeoConfig.WATER + 2), big);
+        return new Site(x, z, Math.max(y, GeoConfig.WATER + 2), size);
     }
 
     // ---------- Chunks ----------

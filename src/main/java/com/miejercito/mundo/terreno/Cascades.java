@@ -110,7 +110,7 @@ final class Cascades {
         out.water = out.fall = -999;
         double theta = turn(Math.atan2(z - c.z, x - c.x) - c.facing);
         double bend = 7 * wave(c.id, x, z, 46);
-        double edge = rho * (1 + 0.1 * wave(c.id + 1, x, z, 60)) - c.r;
+        double edge = rho * (1 + 0.1 * wave(c.id + 1, x, z, 60)) - c.r + 9 * wave(c.id + 3, x, z, 34);
         if (edge < 0) {
             // La laguna
             out.water = c.level;

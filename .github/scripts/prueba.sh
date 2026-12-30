@@ -26,6 +26,10 @@ echo "execute positioned -9000 90 9000 run reino terreno" >&3
 echo "execute positioned 14457 90 -2989 run reino terreno" >&3
 echo "execute positioned -9000 90 -9000 run reino terreno" >&3
 echo "execute positioned 13908 90 13847 run reino terreno" >&3
+# Paisajes de esa semilla: circo de cascadas, puente natural, claraboya, cueva de rio, arco de mar e isla de caliza
+for sitio in "-2339 90 4003" "-3998 90 871" "-4514 90 2775" "-5406 90 -883" "-11876 90 -6816" "-4771 90 -8300"; do
+  echo "execute positioned $sitio run reino terreno" >&3
+done
 esperar 'TERRENO: .*TERRENO\|TERRENO' 300 || echo "say SIN TERRENO" >&3
 echo "locate structure miejercito:reino" >&3
 esperar 'nearest miejercito:reino is at' 300 || fallo "no se encuentra ninguna ciudad"
@@ -131,7 +135,7 @@ grep -nE "ERROR|Exception" servidor.log | head
 mv servidor-nuevo.log servidor.log
 
 echo "===== RESULTADO ====="
-grep -E "entity data: \[-?[0-9]|nearest miejercito|La capital|arretera|CIUDADANOS|GUARDIAS|REY|REINA|CACIQUE|TOTAL|ARCO|SelfTest.*TERRENO|Done \(|ASEDIO|No entity was found|Can.t keep up|Test passed|Test failed|has the following entity data" servidor.log | cut -c1-600
+grep -E "entity data: \[-?[0-9]|nearest miejercito|La capital|arretera|CIUDADANOS|GUARDIAS|REY|REINA|CACIQUE|TOTAL|ARCO|SelfTest.*TERRENO|PAISAJE|Done \(|ASEDIO|No entity was found|Can.t keep up|Test passed|Test failed|has the following entity data" servidor.log | cut -c1-600
 echo "===== ERRORES ====="
 grep -nE "ERROR|Exception|Parsing error|Couldn't (parse|load)|miejercito.*(WARN|rror)" servidor.log | head -60
 grep -A12 -m5 -E "Exception" servidor.log | head -80

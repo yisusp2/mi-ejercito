@@ -36,6 +36,27 @@ final class SelfTest {
         return 1;
     }
 
+    /** Lo que adorna una columna: agua que cae, salientes, enredaderas, flores, matas y nenufares. */
+    private static void scenery(net.minecraft.world.level.chunk.ChunkAccess chunk, BlockPos.MutableBlockPos pos,
+                                com.miejercito.mundo.terreno.Geography.Column c, java.util.Map<String, Integer> found) {
+        boolean open = false;
+        for (int y = 40; y < Math.max(c.top(), c.fall()) + 45; y++) {
+            var state = chunk.getBlockState(pos.setY(y));
+            if (state.isAir()) {
+                open = true;
+                continue;
+            }
+            String name = ForgeRegistries.BLOCKS.getKey(state.getBlock()).getPath();
+            if (name.contains("vine")) found.merge("enredadera", 1, Integer::sum);
+            else if (name.equals("lily_pad")) found.merge("nenufar", 1, Integer::sum);
+            else if (state.is(net.minecraft.tags.BlockTags.FLOWERS)) found.merge("flor", 1, Integer::sum);
+            else if (state.is(net.minecraft.tags.BlockTags.LEAVES)) found.merge("hojas", 1, Integer::sum);
+            else if (!state.getFluidState().isEmpty() && y > c.top()) found.merge("agua cayendo", 1, Integer::sum);
+            else if (open && state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)) found.merge("techo de roca", 1, Integer::sum);
+            open = false;
+        }
+    }
+
     /** Compara el terreno generado alrededor con la geografia calculada, y dice lo que ha costado. */
     static int terrain(CommandSourceStack source) {
         ServerLevel level = source.getLevel();
@@ -55,7 +76,7 @@ final class SelfTest {
                 wet = 0, low = 999, high = -999;
         long before = TerrainGenerator.CHUNKS.get(), start = System.nanoTime();
         java.util.Map<String, Integer> biomes = new java.util.TreeMap<>(), surface = new java.util.TreeMap<>(),
-                rocks = new java.util.TreeMap<>();
+                rocks = new java.util.TreeMap<>(), scenic = new java.util.TreeMap<>();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int i = -4; i <= 4; i++) {
             for (int j = -4; j <= 4; j++) {
@@ -66,6 +87,8 @@ final class SelfTest {
                         var c = geo.at(x, z);
                         pos.set(chunk.getPos().getMinBlockX() + x, c.ground(), chunk.getPos().getMinBlockZ() + z);
                         columns++;
+                        scenery(chunk, pos, c, scenic);
+                        pos.setY(c.ground());
                         if (c.wet()) wet++;
                         low = Math.min(low, c.ground());
                         high = Math.max(high, c.ground());
@@ -95,6 +118,7 @@ final class SelfTest {
             }
         }
         long made = TerrainGenerator.CHUNKS.get();
+        LOG.info("PAISAJE: {}", scenic);
         String text = "TERRENO: firme donde se preveia " + same + " de " + columns + "; con agua " + wet + "; alturas " + low + " a "
                 + high + "; huecos bajo tierra " + caves + " (hondos " + deep + "); sorteo de ciudades igual al del juego " + matched
                 + " de " + sites + "; " + (made - before) + " chunks nuevos en " + (System.nanoTime() - start) / 1000000 + " ms; relleno medio "

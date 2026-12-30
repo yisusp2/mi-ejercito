@@ -490,7 +490,16 @@ public final class RoadPlan {
         boolean[] tunnel = new boolean[n];
         for (int[] bore : bores) {
             int a = bore[0], b = Math.min(n - 1, bore[1]);
-            int floor = (int) Math.round(Math.max(sea + 1.0D, Math.min(ground[a], ground[b])));
+            // Que desde los puentes y ciudades cercanos se llegue a la boca sin un escalon
+            double least = sea + 1.0D, most = 1000.0D;
+            for (int i = 0; i < n; i++) {
+                if (!fixed[i] || borrowed[i] || i > a && i < b) continue;
+                double room = SLOPE * Math.max(0, (i <= a ? along[a] - along[i] : along[i] - along[b]) - 12);
+                least = Math.max(least, y[i] - room);
+                most = Math.min(most, y[i] + room);
+            }
+            if (least > most + 1) continue;
+            int floor = (int) Math.round(Math.max(least, Math.min(most, Math.min(ground[a], ground[b]))));
             int first = -1, last = -1;
             double top = 0;
             for (int i = a; i <= b; i++) {
@@ -504,6 +513,7 @@ public final class RoadPlan {
             Arrays.fill(tunnel, first, last + 1, true);
             int start = Math.max(0, first - 5), stop = Math.min(n - 1, last + 5);
             for (int i = start; i <= stop; i++) {
+                if (water[i]) continue;
                 y[i] = floor;
                 fixed[i] = true;
                 borrowed[i] = false;
@@ -518,6 +528,13 @@ public final class RoadPlan {
         }
         // Rampas hasta todas esas alturas fijas
         ramp(y, along, fixed);
+        // Si dos alturas fijas no casan (dos puentes seguidos a distinto nivel), se levanta la mas baja
+        for (int i = 1; i < n; i++) {
+            if (!tunnel[i]) y[i] = Math.max(y[i], y[i - 1] - SLOPE * (along[i] - along[i - 1]));
+        }
+        for (int i = n - 2; i >= 0; i--) {
+            if (!tunnel[i]) y[i] = Math.max(y[i], y[i + 1] - SLOPE * (along[i + 1] - along[i]));
+        }
 
         Node[] nodes = new Node[n];
         int style = 0;

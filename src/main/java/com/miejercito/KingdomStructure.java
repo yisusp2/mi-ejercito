@@ -76,7 +76,12 @@ public class KingdomStructure extends Structure {
         return found;
     }
 
-    private static CityPlan.Size sizeOf(long worldSeed, ChunkPos chunk, boolean capital) {
+    private static CityPlan.Size sizeOf(GenerationContext context, ChunkPos chunk, boolean capital) {
+        long worldSeed = context.seed();
+        // En los llanos pequenos solo cabe una aldea
+        if (!capital && context.chunkGenerator() instanceof TerrainGenerator terrain
+                && terrain.geography().site(Math.floorDiv(chunk.x, SPACING), Math.floorDiv(chunk.z, SPACING))
+                        .filter(com.miejercito.mundo.terreno.Geography.Site::tiny).isPresent()) return CityPlan.Size.VILLAGE;
         int roll = new Random(worldSeed ^ chunk.x * 341873128712L ^ chunk.z * 132897987541L).nextInt(100);
         return capital ? CityPlan.Size.CAPITAL : roll < 40 ? CityPlan.Size.VILLAGE
                 : roll < 80 ? CityPlan.Size.TOWN : CityPlan.Size.CITY;
@@ -91,7 +96,7 @@ public class KingdomStructure extends Structure {
                 ChunkPos chunk = CITIES.getPotentialStructureChunk(context.seed(),
                         (regionX * TERRITORY + i) * SPACING, (regionZ * TERRITORY + j) * SPACING);
                 boolean isCapital = capital.map(chunk::equals).orElse(false);
-                CityPlan.Size size = sizeOf(context.seed(), chunk, isCapital);
+                CityPlan.Size size = sizeOf(context, chunk, isCapital);
                 OptionalInt y = ground(context, chunk, size);
                 if (y.isEmpty()) continue;
                 found.add(isCapital ? 0 : found.size(), new com.miejercito.mundo.RoadPlan.City(chunk.getMiddleBlockX(),
@@ -168,7 +173,7 @@ public class KingdomStructure extends Structure {
         long seed = context.seed() ^ chunk.x * 341873128712L ^ chunk.z * 132897987541L;
         Random random = new Random(seed);
         random.nextInt(100);
-        CityPlan.Size size = sizeOf(context.seed(), chunk, capital);
+        CityPlan.Size size = sizeOf(context, chunk, capital);
 
         OptionalInt height = ground(context, chunk, size);
         if (height.isEmpty()) return Optional.empty();

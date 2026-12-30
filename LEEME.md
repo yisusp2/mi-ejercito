@@ -1,12 +1,12 @@
-# Mi Ejercito y Reinos (Forge 1.20.1) - version 5.0
+# Mi Ejercito y Reinos (Forge 1.20.1) - version 5.1
 
 ## Conseguir el .jar
 **Con GitHub:** pestaña *Actions*, abre la ultima ejecucion y descarga `miejercito-jar`.
 **En tu PC** (Java 17 JDK e internet): `gradlew.bat build` (Windows) o `sh gradlew build`. Queda en `build/libs/`.
 Copialo a `.minecraft/mods` (Forge 1.20.1, 47.x).
 
-**Usa un mundo nuevo:** el terreno propio solo se aplica a los mundos que crees desde la version 5.0. Los que
-ya tengas siguen con el suyo, sin cortes ni cambios.
+**Usa un mundo nuevo:** la 5.1 cambia la forma del terreno. En un mundo creado con la 5.0 habria cortes entre lo
+ya explorado y lo nuevo. Los mundos anteriores a la 5.0 siguen con el terreno de Minecraft, sin cambios.
 
 ## Tu ejercito
 Sus objetos estan en la pestaña del creativo "Mi Ejército y Reino" y en el libro de recetas.
@@ -44,7 +44,11 @@ Minecraft, elige *Terreno clásico (vanilla)* en "Tipo de mundo". Al abrir el mu
   islas volcanicas e islotes remotos. Las cordilleras salen de los choques entre placas.
 - **Relieve:** picos de mas de y=400, macizos, mesetas con canones, valles de rift, volcanes, crateres, agujas de
   roca, acantilados y playas.
-- **Agua:** los rios nacen en lo alto, reciben afluentes, forman lagos y bajan siempre hasta el mar o hasta una
+- **Paisajes:** circos de paredes escalonadas con varias cascadas sobre una laguna, saltos de agua en los
+  acantilados, gargantas con salientes, puentes naturales con enredaderas, arcos y agujas en el mar, islas de caliza
+  en terrazas, cuevas con claraboya y jardin, cuevas por las que sale un rio, y salas de estalactitas enormes.
+  Encima van prados de flores, matas en los rellanos, rocas sueltas, nenufares y palmeras.
+- **Agua:** los rios (de 13 a 92 bloques de ancho, con pozas y vados) nacen en lo alto, reciben afluentes, forman lagos y bajan siempre hasta el mar o hasta una
   cuenca cerrada; con cascadas, deltas y glaciares en las cumbres frias.
 - **Fondo del mar:** plataforma, talud, llanuras abisales, dorsales, fosas, montes submarinos y arrecifes.
 - **Subsuelo:** galerias y pozos que unen cuatro familias de grandes cavernas; las mas hondas tienen mares, y en
