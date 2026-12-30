@@ -23,6 +23,13 @@ final class Cache<V> {
 
     static int z(long key) { return (int) key; }
 
+    /** Lo ya calculado, o null: no calcula nada. */
+    V peek(int x, int z) {
+        Long key = key(x, z);
+        V value = young.get(key);
+        return value != null ? value : old.get(key);
+    }
+
     V get(int x, int z) {
         Long key = key(x, z);
         V value = young.get(key);

@@ -89,8 +89,28 @@ echo "save-all" >&3
 echo "stop" >&3
 esperar 'BUILD SUCCESSFUL' 300 || fallo "el servidor no se cierra bien"
 
+# Otro servidor con el terreno clasico, para comparar tiempos y ver que la opcion funciona
+mv servidor.log servidor-nuevo.log
+exec 3>&-
+rm -rf run/world entrada; mkfifo entrada
+printf 'level-seed=12345\nlevel-type=miejercito\\:clasico\nonline-mode=false\nmax-tick-time=-1\nspawn-protection=0\n' > run/server.properties
+sh gradlew runServer --no-daemon --args="nogui" < entrada > servidor.log 2>&1 &
+exec 3> entrada
+esperar 'Done (' 600 || fallo "el servidor clasico no arranca"
+echo "reino terreno" >&3
+echo "execute positioned 5000 90 0 run reino terreno" >&3
+echo "execute positioned -9000 90 9000 run reino terreno" >&3
+echo "locate structure miejercito:reino" >&3
+esperar 'nearest miejercito:reino is at' 300 || fallo "no hay ciudades en el terreno clasico"
+echo "stop" >&3
+esperar 'BUILD SUCCESSFUL' 300 || fallo "el servidor clasico no se cierra bien"
+echo "===== CLASICO ====="
+grep -E "SelfTest.*TERRENO|nearest miejercito|Done \(" servidor.log | cut -c1-300
+grep -nE "ERROR|Exception" servidor.log | head
+mv servidor-nuevo.log servidor.log
+
 echo "===== RESULTADO ====="
-grep -E "entity data: \[-?[0-9]|nearest miejercito|La capital|arretera|CIUDADANOS|GUARDIAS|REY|REINA|CACIQUE|TOTAL|ARCO|TERRENO|ASEDIO|No entity was found|Can.t keep up|Test passed|Test failed|has the following entity data" servidor.log | cut -c1-600
+grep -E "entity data: \[-?[0-9]|nearest miejercito|La capital|arretera|CIUDADANOS|GUARDIAS|REY|REINA|CACIQUE|TOTAL|ARCO|SelfTest.*TERRENO|Done \(|ASEDIO|No entity was found|Can.t keep up|Test passed|Test failed|has the following entity data" servidor.log | cut -c1-600
 echo "===== ERRORES ====="
 grep -nE "ERROR|Exception|Parsing error|Couldn't (parse|load)|miejercito.*(WARN|rror)" servidor.log | head -60
 grep -A12 -m5 -E "Exception" servidor.log | head -80

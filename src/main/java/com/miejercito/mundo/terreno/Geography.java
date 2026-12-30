@@ -31,6 +31,12 @@ public final class Geography {
     private final Caverns caverns;
     private final Cache<ChunkGeo> chunks = new Cache<>(3000, this::chunk);
     private final Cache<Column> columns = new Cache<>(60000, key -> compute(Cache.x(key), Cache.z(key), new Scratch()));
+    private final Cache<float[]> climates = new Cache<>(30000, key -> {
+        int x = Cache.x(key) << 2, z = Cache.z(key) << 2;
+        float[] out = new float[5];
+        climate(column(x + 2, z + 2), x, z, out, 0);
+        return out;
+    });
     private final Cache<Optional<Site>> sites = new Cache<>(4000, this::findSite);
 
     /**
@@ -289,8 +295,10 @@ public final class Geography {
 
     /** Un parametro del clima en cualquier punto (0 calor, 1 lluvia, 2 continentalidad, 3 erosion, 4 rareza). */
     public double climate(int x, int z, int which) {
-        ChunkGeo geo = chunkAt(x >> 4, z >> 4);
-        return geo.climate[((x >> 2 & 3) * 4 + (z >> 2 & 3)) * 5 + which];
+        ChunkGeo geo = chunks.peek(x >> 4, z >> 4);
+        if (geo != null) return geo.climate[((x >> 2 & 3) * 4 + (z >> 2 & 3)) * 5 + which];
+        // Lejos de lo que se esta generando (buscar estructuras, trazar caminos) basta con el punto
+        return climates.get(x >> 2, z >> 2)[which];
     }
 
     /**
@@ -302,7 +310,10 @@ public final class Geography {
         return y < -70 ? Math.min(down, 1.0) : clamp(down, -1, 1.1);
     }
 
-    public int surface(int x, int z) { return chunkAt(x >> 4, z >> 4).at(x & 15, z & 15).ground; }
+    public int surface(int x, int z) {
+        ChunkGeo geo = chunks.peek(x >> 4, z >> 4);
+        return geo != null ? geo.at(x & 15, z & 15).ground : column(x, z).ground;
+    }
 
     /** Lo mas bajo del terreno en ese chunk y sus vecinos. */
     public int lowest(int x, int z) {

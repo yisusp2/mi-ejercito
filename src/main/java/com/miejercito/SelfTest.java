@@ -16,6 +16,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.items.IItemHandlerModifiable;
@@ -39,8 +40,14 @@ final class SelfTest {
     static int terrain(CommandSourceStack source) {
         ServerLevel level = source.getLevel();
         if (!(level.getChunkSource().getGenerator() instanceof TerrainGenerator generator)) {
-            source.sendFailure(Component.literal("Este mundo no usa el terreno de Mi Ejercito"));
-            return 0;
+            // Con el terreno clasico solo se mide el tiempo, para comparar
+            ChunkPos at = new ChunkPos(BlockPos.containing(source.getPosition()));
+            long begin = System.nanoTime();
+            for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) level.getChunk(at.x + i, at.z + j);
+            String text = "TERRENO clasico: 81 chunks en " + (System.nanoTime() - begin) / 1000000 + " ms";
+            LOG.info(text);
+            source.sendSuccess(() -> Component.literal(text), true);
+            return 1;
         }
         var geography = generator.geography();
         BlockPos centre = BlockPos.containing(source.getPosition());
@@ -315,6 +322,13 @@ final class SelfTest {
     }
 
     private static void reader(ServerLevel level, int x, int z, SpellCompat.Spell spell, boolean mage) {
+        // Sobre una tarima en alto: que el resultado no dependa de los arboles que haya debajo
+        for (int i = -6; i <= 6; i++) {
+            for (int j = -4; j <= 13; j++) {
+                level.setBlock(new BlockPos(x + i, 170, z + j),
+                        net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+            }
+        }
         SoldierEntity reader = soldier(level, x, z);
         var target = net.minecraft.world.entity.EntityType.HUSK.create(level);
         target.moveTo(reader.getX(), reader.getY(), reader.getZ() + 8, 180, 0);
