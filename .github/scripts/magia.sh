@@ -25,7 +25,7 @@ while pending:
     open("mods/" + file["filename"], "wb").write(get(file["url"]).read())
     pending += [d["project_id"] for d in version["dependencies"] if d["dependency_type"] == "required" and d["project_id"]]
 # Muebles, ventanas, vallas y lamparas
-for project in ["macaws-windows", "macaws-fences-and-walls", "macaws-lights-and-lamps"]:
+for project in ["terrablender", "lithostitched", "macaws-windows", "macaws-fences-and-walls", "macaws-lights-and-lamps"]:
     version = json.load(get(f"https://api.modrinth.com/v2/project/{project}/version?{query}"))[0]
     file = next((f for f in version["files"] if f["primary"]), version["files"][0])
     print("descargado", file["filename"])

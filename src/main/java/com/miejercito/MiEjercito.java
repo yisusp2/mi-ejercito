@@ -11,7 +11,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.extensions.IForgeMenuType;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -73,6 +75,7 @@ public class MiEjercito {
         MENUS.register(bus);
         TABS.register(bus);
         ModWorld.register(bus);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, TerrainConfig.SPEC, TerrainConfig.FILE);
         Net.register();
         bus.addListener(this::attributes);
     }

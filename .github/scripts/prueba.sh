@@ -19,6 +19,10 @@ esperar() { # texto segundos
 fallo() { echo "FALLO: $1"; tail -150 servidor.log; exit 1; }
 
 esperar 'Done (' 600 || fallo "el servidor no arranca"
+echo "reino terreno" >&3
+echo "execute positioned 5000 90 0 run reino terreno" >&3
+echo "execute positioned -9000 90 9000 run reino terreno" >&3
+esperar 'TERRENO: .*TERRENO\|TERRENO' 300 || echo "say SIN TERRENO" >&3
 echo "locate structure miejercito:reino" >&3
 esperar 'nearest miejercito:reino is at' 300 || fallo "no se encuentra ninguna ciudad"
 linea=$(grep 'nearest miejercito:reino is at' servidor.log | head -1)
@@ -86,7 +90,7 @@ echo "stop" >&3
 esperar 'BUILD SUCCESSFUL' 300 || fallo "el servidor no se cierra bien"
 
 echo "===== RESULTADO ====="
-grep -E "entity data: \[-?[0-9]|nearest miejercito|La capital|arretera|CIUDADANOS|GUARDIAS|REY|REINA|CACIQUE|TOTAL|ARCO|ASEDIO|No entity was found|Can.t keep up|Test passed|Test failed|has the following entity data" servidor.log | cut -c1-600
+grep -E "entity data: \[-?[0-9]|nearest miejercito|La capital|arretera|CIUDADANOS|GUARDIAS|REY|REINA|CACIQUE|TOTAL|ARCO|TERRENO|ASEDIO|No entity was found|Can.t keep up|Test passed|Test failed|has the following entity data" servidor.log | cut -c1-600
 echo "===== ERRORES ====="
 grep -nE "ERROR|Exception|Parsing error|Couldn't (parse|load)|miejercito.*(WARN|rror)" servidor.log | head -60
 grep -A12 -m5 -E "Exception" servidor.log | head -80

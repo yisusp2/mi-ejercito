@@ -29,6 +29,8 @@ public final class KingdomCommands {
         // Comprobaciones tecnicas, solo para operadores
         root.then(Commands.literal("caminos").requires(s -> s.hasPermission(2))
                 .executes(c -> SelfTest.roads(c.getSource())));
+        root.then(Commands.literal("terreno").requires(s -> s.hasPermission(2))
+                .executes(c -> SelfTest.terrain(c.getSource())));
         root.then(Commands.literal("prueba_magia").requires(s -> s.hasPermission(2))
                 .executes(c -> SelfTest.magic(c.getSource())));
         root.then(Commands.literal("prueba_arco").requires(s -> s.hasPermission(2))

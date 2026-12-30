@@ -4,6 +4,8 @@ import com.miejercito.mundo.RoadPlan;
 import com.miejercito.mundo.RoadPlan.City;
 import com.miejercito.mundo.RoadPlan.Node;
 import com.miejercito.mundo.RoadPlan.Way;
+import com.miejercito.mundo.terreno.GeoConfig;
+import com.miejercito.mundo.terreno.Geography;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -229,6 +231,7 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
      * juego, mucho mas barata que calcular la columna entera.
      */
     private static RoadPlan.Terrain terrain(Structure.GenerationContext context, Road road) {
+        if (context.chunkGenerator() instanceof TerrainGenerator generator) return terrain(context, generator.geography());
         int sea = context.chunkGenerator().getSeaLevel() - 1;
         return new RoadPlan.Terrain() {
             @Override
@@ -269,18 +272,62 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
             public boolean river(int x, int z) { return biome(context, x, z) == 1; }
 
             @Override
-            public boolean blocked(int x, int z) {
-                for (BoundingBox box : nearby(context, x >> 6, z >> 6)) {
-                    if (x >= box.minX() - 4 && x <= box.maxX() + 4 && z >= box.minZ() - 4 && z <= box.maxZ() + 4) {
-                        return true;
-                    }
-                }
-                return false;
-            }
+            public boolean blocked(int x, int z) { return near(nearby(context, x >> 6, z >> 6), x, z); }
 
             @Override
             public int sea() { return sea; }
         };
+    }
+
+    /** Con el terreno propio no hay que estimar nada: se le pregunta a la geografia, que contesta al momento. */
+    private static RoadPlan.Terrain terrain(Structure.GenerationContext context, Geography geography) {
+        return new RoadPlan.Terrain() {
+            @Override
+            public int rough(int x, int z) { return geography.column(x, z).top(); }
+
+            @Override
+            public int height(int x, int z) { return geography.column(x, z).ground(); }
+
+            @Override
+            public boolean ocean(int x, int z) {
+                Geography.Column c = geography.column(x, z);
+                return c.wet() && !c.river() || c.fluid() == Geography.LAVA;
+            }
+
+            @Override
+            public boolean river(int x, int z) {
+                Geography.Column c = geography.column(x, z);
+                return c.wet() && c.river() && c.top() - c.ground() < 9;
+            }
+
+            @Override
+            public boolean deep(int x, int z) {
+                Geography.Column c = geography.column(x, z);
+                return c.wet() && c.top() - c.ground() >= 9;
+            }
+
+            @Override
+            public int water(int x, int z) {
+                Geography.Column c = geography.column(x, z);
+                return c.wet() ? c.top() : Integer.MIN_VALUE / 2;
+            }
+
+            @Override
+            public int stride() { return 1; }
+
+            @Override
+            public boolean blocked(int x, int z) { return near(nearby(context, x >> 6, z >> 6), x, z); }
+
+            @Override
+            public int sea() { return GeoConfig.WATER; }
+        };
+    }
+
+    private static boolean near(List<BoundingBox> boxes, int x, int z) {
+        for (BoundingBox box : boxes) {
+            if (x >= box.minX() - 4 && x <= box.maxX() + 4 && z >= box.minZ() - 4 && z <= box.maxZ() + 4) return true;
+        }
+        return false;
     }
 
     /**

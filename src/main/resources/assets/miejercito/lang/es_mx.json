@@ -48,5 +48,6 @@
   "msg.miejercito.orden.libre": "%s soldados: ¡Descansad!",
   "msg.miejercito.sigueme": "%s te sigue",
   "msg.miejercito.descansa": "%s queda libre por aquí",
-  "itemGroup.miejercito": "Mi Ejército y Reino"
+  "itemGroup.miejercito": "Mi Ejército y Reino",
+  "generator.miejercito.clasico": "Terreno clásico (vanilla)"
 }

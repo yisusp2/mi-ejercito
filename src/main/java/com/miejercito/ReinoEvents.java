@@ -1,6 +1,7 @@
 package com.miejercito;
 
 import com.miejercito.reino.*;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -15,6 +16,7 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -23,6 +25,16 @@ import java.util.*;
 @Mod.EventBusSubscriber(modid = MiEjercito.ID)
 public final class ReinoEvents {
     private ReinoEvents() {}
+
+    /** Se empieza en tierra firme, no en mitad de un oceano. */
+    @SubscribeEvent
+    public static void onSpawn(LevelEvent.CreateSpawnPosition event) {
+        if (!(event.getLevel() instanceof ServerLevel level)
+                || !(level.getChunkSource().getGenerator() instanceof TerrainGenerator generator)) return;
+        int[] at = generator.geography().spawn();
+        event.getSettings().setSpawn(new BlockPos(at[0], at[1], at[2]), 0.0F);
+        event.setCanceled(true);
+    }
 
     /** Aldeanos y mercaderes tambien reciben nombre, pasado y familia. */
     @SubscribeEvent

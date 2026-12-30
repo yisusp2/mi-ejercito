@@ -44,7 +44,7 @@ public class KingdomStructure extends Structure {
     public StructureType<?> type() { return ModWorld.KINGDOM.get(); }
 
     /** Los mismos valores que structure_set/reinos.json y la distribucion vanilla de las aldeas. */
-    private static final RandomSpreadStructurePlacement CITIES =
+    static final RandomSpreadStructurePlacement CITIES =
             new RandomSpreadStructurePlacement(SPACING, 16, RandomSpreadType.LINEAR, 741236589);
     private static final RandomSpreadStructurePlacement VILLAGES =
             new RandomSpreadStructurePlacement(34, 8, RandomSpreadType.LINEAR, 10387312);
@@ -124,8 +124,18 @@ public class KingdomStructure extends Structure {
                 if (Math.abs(village.x - chunk.x) <= near && Math.abs(village.z - chunk.z) <= near) return OptionalInt.empty();
             }
         }
-        // Terreno: se descartan el mar y las montanas muy abruptas
         int x = chunk.getMiddleBlockX(), z = chunk.getMiddleBlockZ(), r = size.radius;
+        if (context.chunkGenerator() instanceof TerrainGenerator terrain) {
+            // El terreno propio ya trae un llano preparado para la ciudad
+            var site = terrain.geography().site(Math.floorDiv(chunk.x, SPACING), Math.floorDiv(chunk.z, SPACING));
+            if (site.isEmpty() || site.get().x() != x || site.get().z() != z || capital && !site.get().big()) {
+                return OptionalInt.empty();
+            }
+            int y = site.get().y();
+            return context.validBiome().test(context.chunkGenerator().getBiomeSource().getNoiseBiome(x >> 2, y >> 2,
+                    z >> 2, context.randomState().sampler())) ? OptionalInt.of(y) : OptionalInt.empty();
+        }
+        // Terreno: se descartan el mar y las montanas muy abruptas
         int[] heights = new int[25];
         int water = 0, n = 0;
         for (int i = -2; i <= 2; i++) {

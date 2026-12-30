@@ -55,7 +55,18 @@ public final class RoadPlan {
         boolean blocked(int x, int z);
 
         int sea();
+
+        /** Ultimo bloque de agua en ese punto, o un numero muy bajo si esta seco. */
+        default int water(int x, int z) { return height(x, z) < sea() ? sea() : DRY; }
+
+        /** Agua demasiado honda para vadearla con un puente corriente. */
+        default boolean deep(int x, int z) { return !river(x, z) && rough(x, z) < sea() - 3; }
+
+        /** Cada cuantos puntos del trazado se mide el terreno: 1 si medir es barato. */
+        default int stride() { return 4; }
     }
+
+    private static final int DRY = -9999;
 
     // ---------- Puertas ----------
 
@@ -155,7 +166,7 @@ public final class RoadPlan {
             int steps = Math.max(1, (int) (length / 8));
             for (int s = 0; s < steps; s++) {
                 int x = a.x + (b.x - a.x) * s / steps, z = a.z + (b.z - a.z) * s / steps;
-                if (!a.tunnel && terrain.height(x, z) < terrain.sea()) {
+                if (!a.tunnel && terrain.water(x, z) > terrain.height(x, z)) {
                     wet += length / steps;
                     run.add(cell(Math.floorDiv(x, CELL), Math.floorDiv(z, CELL)));
                     if (wet > BRIDGE) {
@@ -290,7 +301,7 @@ public final class RoadPlan {
     }
 
     private static boolean deep(Terrain terrain, int x, int z) {
-        return !terrain.river(x, z) && terrain.rough(x, z) < terrain.sea() - 3;
+        return terrain.deep(x, z);
     }
 
     /** Si entre las dos bocas hay una montana grande de verdad. */
@@ -364,17 +375,27 @@ public final class RoadPlan {
         for (int i = 2; i < n - 2; i++) if (!straight[i]) merge(points.get(i), before);
 
         double[] ground = new double[n], along = new double[n];
-        // Se mide uno de cada cuatro puntos (unos 8 bloques) y el resto se interpola
-        for (int i = 0; i < n; i += 4) ground[i] = height(terrain, points.get(i));
+        // Si medir es caro, uno de cada cuatro puntos (unos 8 bloques) y el resto se interpola
+        int stride = terrain.stride();
+        double[] pool = new double[n];
+        Arrays.fill(pool, DRY);
+        for (int i = 0; i < n; i += stride) ground[i] = height(terrain, points.get(i));
         ground[n - 1] = height(terrain, points.get(n - 1));
         for (int i = 0; i < n; i++) {
-            if (i % 4 != 0 && i != n - 1) {
-                int low = i - i % 4, high = Math.min(n - 1, low + 4);
+            if (i % stride != 0 && i != n - 1) {
+                int low = i - i % stride, high = Math.min(n - 1, low + stride);
                 ground[i] = ground[low] + (ground[high] - ground[low]) * (i - low) / (high - low);
             }
         }
         boolean[] water = new boolean[n];
-        for (int i = 0; i < n; i++) water[i] = !straight[i] && ground[i] < sea - 0.5D;
+        for (int i = 0; i < n; i++) {
+            double level = stride > 1 ? sea : terrain.water((int) Math.round(points.get(i)[0]), (int) Math.round(points.get(i)[1]));
+            water[i] = !straight[i] && ground[i] < level - 0.5D;
+            if (!water[i]) continue;
+            pool[i] = level;
+            // Para las cuestas cuenta la superficie del agua, no el fondo
+            ground[i] = level;
+        }
         // Dos brazos de agua muy juntos se cruzan con un solo puente
         for (int i = 0, last = -100; i < n; i++) {
             if (!water[i]) continue;
@@ -387,6 +408,10 @@ public final class RoadPlan {
             int end = i;
             while (end + 1 < n && water[end + 1]) end++;
             int a = Math.max(0, i - 3), b = Math.min(n - 1, end + 3);
+            // Un solo tablero, por encima del agua mas alta que cruza
+            double top = DRY;
+            for (int k = i; k <= end; k++) top = Math.max(top, pool[k]);
+            Arrays.fill(pool, a, b + 1, top);
             double[] from = points.get(a).clone(), to = points.get(b).clone();
             // Un puente larguisimo no se construye
             if (Math.hypot(to[0] - from[0], to[1] - from[1]) > BRIDGE + 48) return new Node[0];
@@ -420,7 +445,11 @@ public final class RoadPlan {
         }
         double[] y = new double[n];
         // Nunca por debajo del nivel del agua: se inundaria
-        for (int i = 0; i < n; i++) y[i] = Math.max(sea + 1.0D, low[i] * 0.8D + high[i] * 0.2D);
+        for (int i = 0; i < n; i++) {
+            double wet = sea;
+            for (int j = Math.max(0, i - 5); j <= Math.min(n - 1, i + 5); j++) wet = Math.max(wet, pool[j]);
+            y[i] = Math.max(wet + 1.0D, low[i] * 0.8D + high[i] * 0.2D);
+        }
 
         boolean[] fixed = new boolean[n];
         // Junto a una ciudad el terreno se iguala a ella: alli la calzada va a su altura
@@ -435,7 +464,7 @@ public final class RoadPlan {
         }
         for (int i = 0; i < n; i++) {
             if (water[i]) {
-                y[i] = sea + 2.0D;
+                y[i] = pool[i] + 2.0D;
                 fixed[i] = true;
             }
         }

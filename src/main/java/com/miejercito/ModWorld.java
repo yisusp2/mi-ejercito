@@ -1,6 +1,8 @@
 package com.miejercito;
 
+import com.mojang.serialization.Codec;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 import net.minecraft.world.level.levelgen.structure.StructureType;
@@ -29,7 +31,15 @@ public final class ModWorld {
     static final RegistryObject<Roads> ROADS =
             FEATURES.register("carreteras", () -> new Roads(NoneFeatureConfiguration.CODEC));
 
+    private static final DeferredRegister<Codec<? extends ChunkGenerator>> GENERATORS =
+            DeferredRegister.create(Registries.CHUNK_GENERATOR, MiEjercito.ID);
+
+    static {
+        GENERATORS.register("terreno", () -> TerrainGenerator.CODEC);
+    }
+
     static void register(IEventBus bus) {
+        GENERATORS.register(bus);
         FEATURES.register(bus);
         STRUCTURES.register(bus);
         PIECES.register(bus);

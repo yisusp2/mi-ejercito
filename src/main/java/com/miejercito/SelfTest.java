@@ -35,6 +35,65 @@ final class SelfTest {
         return 1;
     }
 
+    /** Compara el terreno generado alrededor con la geografia calculada, y dice lo que ha costado. */
+    static int terrain(CommandSourceStack source) {
+        ServerLevel level = source.getLevel();
+        if (!(level.getChunkSource().getGenerator() instanceof TerrainGenerator generator)) {
+            source.sendFailure(Component.literal("Este mundo no usa el terreno de Mi Ejercito"));
+            return 0;
+        }
+        var geography = generator.geography();
+        BlockPos centre = BlockPos.containing(source.getPosition());
+        int cx = centre.getX() >> 4, cz = centre.getZ() >> 4, columns = 0, same = 0, sites = 0, matched = 0, caves = 0, deep = 0,
+                wet = 0, low = 999, high = -999;
+        long before = TerrainGenerator.CHUNKS.get(), start = System.nanoTime();
+        java.util.Map<String, Integer> biomes = new java.util.TreeMap<>();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int i = -4; i <= 4; i++) {
+            for (int j = -4; j <= 4; j++) {
+                var chunk = level.getChunk(cx + i, cz + j);
+                var geo = geography.chunkAt(cx + i, cz + j);
+                for (int x = 0; x < 16; x += 3) {
+                    for (int z = 0; z < 16; z += 3) {
+                        var c = geo.at(x, z);
+                        pos.set(chunk.getPos().getMinBlockX() + x, c.ground(), chunk.getPos().getMinBlockZ() + z);
+                        columns++;
+                        if (c.wet()) wet++;
+                        low = Math.min(low, c.ground());
+                        high = Math.max(high, c.ground());
+                        // Firme en el suelo previsto y libre (o agua) encima de el
+                        if (!chunk.getBlockState(pos).isAir()) same++;
+                        for (int y = -250; y < 40; y += 5) {
+                            boolean open = !chunk.getBlockState(pos.setY(y)).blocksMotion();
+                            if (open) caves++;
+                            if (open && y < -110) deep++;
+                        }
+                    }
+                }
+                String biome = level.getBiome(new BlockPos(chunk.getPos().getMiddleBlockX(),
+                                geography.column(chunk.getPos().getMiddleBlockX(), chunk.getPos().getMiddleBlockZ()).top() + 1,
+                                chunk.getPos().getMiddleBlockZ())).unwrapKey().map(k -> k.location().getPath()).orElse("?");
+                biomes.merge(biome, 1, Integer::sum);
+            }
+        }
+        for (int i = -6; i < 6; i++) {
+            for (int j = -6; j < 6; j++) {
+                int[] at = com.miejercito.mundo.terreno.Geography.cityChunk(level.getSeed(), i, j);
+                var game = KingdomStructure.CITIES.getPotentialStructureChunk(level.getSeed(), i * 40, j * 40);
+                sites++;
+                if (game.x == at[0] && game.z == at[1]) matched++;
+            }
+        }
+        long made = TerrainGenerator.CHUNKS.get();
+        String text = "TERRENO: firme donde se preveia " + same + " de " + columns + "; con agua " + wet + "; alturas " + low + " a "
+                + high + "; huecos bajo tierra " + caves + " (hondos " + deep + "); sorteo de ciudades igual al del juego " + matched
+                + " de " + sites + "; " + (made - before) + " chunks nuevos en " + (System.nanoTime() - start) / 1000000 + " ms; relleno medio "
+                + TerrainGenerator.NANOS.get() / 10000 / Math.max(1, made) / 100.0 + " ms en " + made + " chunks; biomas " + biomes;
+        LOG.info(text);
+        source.sendSuccess(() -> Component.literal(text), true);
+        return 1;
+    }
+
     /** Comprueba los textos de todos los bloques que usan las ciudades, de mods y sus sustitutos. */
     static int furniture(CommandSourceStack source) {
         java.util.Set<String> texts = new java.util.TreeSet<>();
