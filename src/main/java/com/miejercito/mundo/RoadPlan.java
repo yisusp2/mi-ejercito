@@ -106,7 +106,7 @@ public final class RoadPlan {
 
     public static final int CELL = 32;
     /** Lo que puede desviarse un camino de la linea entre sus extremos. */
-    public static final int DETOUR = 160;
+    public static final int DETOUR = 288;
 
     /** El recorrido completo de puerta a puerta entre dos ciudades, o null si no hay por donde. */
     public static List<Way> connect(Terrain terrain, City a, City b, List<City> avoid, Set<Long> used) {
@@ -143,7 +143,7 @@ public final class RoadPlan {
     }
 
     /** El puente mas largo que se admite: un rio ancho, nunca un brazo de mar. */
-    private static final int BRIDGE = 96;
+    private static final int BRIDGE = 144;
 
     private static boolean longWater(Terrain terrain, List<Way> way, Set<Long> banned) {
         List<Long> run = new ArrayList<>();
@@ -201,7 +201,7 @@ public final class RoadPlan {
         Set<Long> closed = new HashSet<>();
         costs.put(first, 0.0D);
         open.add(new Step(first, 0, 0));
-        while (!open.isEmpty() && closed.size() < 4000) {
+        while (!open.isEmpty() && closed.size() < 9000) {
             Step step = open.poll();
             if (!closed.add(step.cell)) continue;
             int cx = (int) (step.cell >> 32), cz = (int) step.cell;
@@ -252,7 +252,8 @@ public final class RoadPlan {
                             // Lagos y brazos de mar no se cruzan: solo lo que salva un puente
                             if (strict && deep && deepHere && !end) continue;
                             double climb = Math.abs(there - here);
-                            weight = 1.0D + climb * climb / 40.0D + (river ? 3.0D : deep ? 9.0D : 0.0D);
+                            boolean wet = !river && !deep && terrain.height(px, pz) < terrain.sea();
+                            weight = 1.0D + climb * climb / 40.0D + (river ? 3.0D : deep ? 9.0D : wet ? 6.0D : 0.0D);
                         } else {
                             if (Math.abs(there - here) > 12 || deepHere
                                     || !mountain(terrain, avoid, cx, cz, i, j, k, Math.max(here, there))) continue;
@@ -389,7 +390,7 @@ public final class RoadPlan {
             int a = Math.max(0, i - 3), b = Math.min(n - 1, end + 3);
             double[] from = points.get(a).clone(), to = points.get(b).clone();
             // Un puente larguisimo no se construye
-            if (Math.hypot(to[0] - from[0], to[1] - from[1]) > BRIDGE + 24) return new Node[0];
+            if (Math.hypot(to[0] - from[0], to[1] - from[1]) > BRIDGE + 48) return new Node[0];
             for (int k = a; k <= b; k++) {
                 double t = (k - a) / (double) Math.max(1, b - a);
                 points.set(k, new double[] {from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t});

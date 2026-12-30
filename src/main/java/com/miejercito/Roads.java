@@ -541,12 +541,16 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         int traced = 0, bridges = 0, tunnels = 0;
         double steepest = 0;
         Node land = null, water = null, bore = null;
+        StringBuilder failed = new StringBuilder();
         List<Road> all = new ArrayList<>(roads);
         List<Road> rings = rings(context, rx, rz);
         all.addAll(rings);
         for (Road road : all) {
             Node[] route = road.route(context);
-            if (route.length == 0) continue;
+            if (route.length == 0) {
+                if (road.fixed == null) failed.append(why(context, road));
+                continue;
+            }
             if (road.fixed == null) traced++;
             if (land == null) land = route[route.length / 2];
             for (int i = 1; i < route.length; i++) {
@@ -568,10 +572,28 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
                 + "%; trazadas en " + time + " ms; total de trazados " + SPENT.get() + " ms, el peor " + SLOWEST.get()
                 + " ms; construcciones ajenas previstas " + NEARBY.values().stream().flatMap(List::stream)
                 .distinct().count();
+        text += failed;
         if (land != null) text += "; calzada en tierra: " + paving(level, land);
         if (water != null) text += "; calzada en el puente x=" + (int) water.x() + " z=" + (int) water.z() + ": " + paving(level, water);
         if (bore != null) text += "; suelo del tunel x=" + (int) bore.x() + " z=" + (int) bore.z() + ": " + paving(level, bore);
         return text;
+    }
+
+    /** Cuanta agua hay en linea recta entre dos ciudades que no se han podido unir. */
+    private static String why(Structure.GenerationContext context, Road road) {
+        RoadPlan.Terrain terrain = terrain(context, road);
+        City a = road.from, b = road.to;
+        double length = Math.hypot(a.x() - b.x(), a.z() - b.z()), run = 0, longest = 0;
+        int steps = (int) (length / 16), wet = 0;
+        for (int i = 0; i <= steps; i++) {
+            int x = a.x() + (b.x() - a.x()) * i / Math.max(1, steps), z = a.z() + (b.z() - a.z()) * i / Math.max(1, steps);
+            boolean water = terrain.ocean(x, z) || terrain.height(x, z) < terrain.sea();
+            if (water) wet++;
+            run = water ? run + 16 : 0;
+            longest = Math.max(longest, run);
+        }
+        return " [sin unir: " + (int) length + " bloques, agua " + wet * 100 / (steps + 1) + "%, seguida " + (int) longest
+                + "]";
     }
 
     private static int paving(net.minecraft.server.level.ServerLevel level, Node node) {
