@@ -63,7 +63,7 @@ sleep 10
 echo "execute positioned 832 70 832 run reino caminos" >&3
 esperar 'en el territorio' 300 || echo "say SIN CAMINOS" >&3
 echo "forceload remove all" >&3
-echo "forceload add -16 -48 48 48" >&3
+echo "forceload add -16 -48 64 176" >&3
 sleep 15
 echo "reino prueba_arco" >&3
 sleep 40
@@ -71,6 +71,16 @@ echo "say ARCO (sin datos = diana abatida)" >&3
 echo "data get entity @e[tag=diana_techo,limit=1] Health" >&3
 echo "data get entity @e[tag=diana_lejos,limit=1] Health" >&3
 sleep 5
+echo "reino prueba_asedio 1" >&3
+sleep 25
+echo "reino prueba_asedio 2" >&3
+sleep 8
+echo "reino prueba_asedio 3" >&3
+sleep 10
+echo "reino prueba_asedio 4" >&3
+sleep 5
+echo "reino prueba_asedio 5" >&3
+sleep 3
 echo "save-all" >&3
 echo "stop" >&3
 esperar 'BUILD SUCCESSFUL' 300 || fallo "el servidor no se cierra bien"

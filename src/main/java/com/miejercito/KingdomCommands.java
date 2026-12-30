@@ -33,6 +33,10 @@ public final class KingdomCommands {
                 .executes(c -> SelfTest.magic(c.getSource())));
         root.then(Commands.literal("prueba_arco").requires(s -> s.hasPermission(2))
                 .executes(c -> SelfTest.archers(c.getSource())));
+        root.then(Commands.literal("prueba_asedio").requires(s -> s.hasPermission(2))
+                .then(Commands.argument("paso", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 5))
+                        .executes(c -> SelfTest.siege(c.getSource(),
+                                com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "paso")))));
         root.then(Commands.literal("prueba_muebles").requires(s -> s.hasPermission(2))
                 .executes(c -> SelfTest.furniture(c.getSource())));
         root.then(Commands.literal("contar_muebles").requires(s -> s.hasPermission(2))

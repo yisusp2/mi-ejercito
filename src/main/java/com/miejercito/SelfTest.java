@@ -104,6 +104,130 @@ final class SelfTest {
         return 1;
     }
 
+    private static final java.util.List<SoldierEntity> SQUADRON = new java.util.ArrayList<>();
+    private static LivingEntity dummy;
+    private static net.minecraftforge.common.util.FakePlayer invader;
+    private static net.minecraft.world.phys.Vec3 lastSpot;
+
+    /** Puestos de tiro contra una diana, y una guardia contra un jugador que se esconde. */
+    static int siege(CommandSourceStack source, int step) {
+        ServerLevel level = source.getLevel();
+        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        switch (step) {
+            case 1 -> {
+                floor(level, 70, 100);
+                // Una terraza de cuatro de alto con su escalinata
+                for (int x = 33; x <= 44; x++) {
+                    for (int z = 74; z <= 96; z++) {
+                        for (int up = 0; up < Math.min(4, x - 32); up++) level.setBlock(new BlockPos(x, 150 + up, z), stone, 2);
+                    }
+                }
+                var husk = net.minecraft.world.entity.EntityType.HUSK.create(level);
+                husk.moveTo(12.5D, 150, 85.5D, 0, 0);
+                husk.setNoAi(true);
+                husk.setInvulnerable(true);
+                level.addFreshEntity(husk);
+                dummy = husk;
+                java.util.UUID nation = java.util.UUID.randomUUID();
+                for (int i = 0; i < 6; i++) {
+                    SoldierEntity archer = guard(level, nation, new BlockPos(26, 150, 85), true);
+                    archer.attack(husk);
+                }
+                say(source, "PRUEBA ASEDIO puestos preparados");
+            }
+            case 2 -> {
+                double closest = 999.0D;
+                StringBuilder where = new StringBuilder();
+                for (SoldierEntity a : SQUADRON) {
+                    for (SoldierEntity b : SQUADRON) if (a != b) closest = Math.min(closest, a.distanceTo(b));
+                    where.append(String.format(java.util.Locale.ROOT, " [altura %.0f distancia %.0f]",
+                            a.getY() - 150.0D, a.distanceTo(dummy)));
+                }
+                say(source, String.format(java.util.Locale.ROOT,
+                        "PRUEBA ASEDIO puestos: separacion minima %.1f;%s", closest, where));
+                clearSquadron();
+                dummy.discard();
+
+                floor(level, 120, 165);
+                java.util.UUID nation = java.util.UUID.randomUUID();
+                invader = net.minecraftforge.common.util.FakePlayerFactory.get(level,
+                        new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Invasor"));
+                invader.moveTo(12.5D, 150, 135.5D, 0, 0);
+                level.addNewPlayer(invader);
+                Embassy.get(level.getServer()).of(invader.getUUID()).relation(nation).stance = Embassy.Stance.WAR;
+                for (int i = 0; i < 8; i++) guard(level, nation, new BlockPos(28 + i % 2 * 3, 150, 128 + i * 2), i >= 6);
+                say(source, "PRUEBA ASEDIO invasor a la vista");
+            }
+            case 3 -> {
+                say(source, "PRUEBA ASEDIO viendolo: " + tally());
+                lastSpot = invader.position();
+                // Se mete en una caja cerrada, lejos de donde lo vieron
+                for (int x = 6; x <= 12; x++) {
+                    for (int z = 156; z <= 162; z++) {
+                        for (int y = 150; y <= 154; y++) {
+                            boolean shell = x == 6 || x == 12 || z == 156 || z == 162 || y == 154;
+                            if (shell) level.setBlock(new BlockPos(x, y, z), stone, 2);
+                        }
+                    }
+                }
+                invader.moveTo(9.5D, 150, 159.5D, 0, 0);
+            }
+            case 4 -> {
+                net.minecraft.world.phys.Vec3 known = WarPlan.lastSeen(SQUADRON.get(0), invader);
+                say(source, "PRUEBA ASEDIO escondido: " + tally() + String.format(java.util.Locale.ROOT,
+                        "; lo que saben dista %.1f de donde se le vio y %.1f de donde esta",
+                        known == null ? -1.0D : known.distanceTo(lastSpot),
+                        known == null ? -1.0D : known.distanceTo(invader.position())));
+                level.removePlayerImmediately(invader, net.minecraft.world.entity.Entity.RemovalReason.DISCARDED);
+            }
+            default -> {
+                say(source, "PRUEBA ASEDIO sin invasor: " + tally());
+                clearSquadron();
+            }
+        }
+        return 1;
+    }
+
+    private static void say(CommandSourceStack source, String text) {
+        source.sendSuccess(() -> Component.literal(text), true);
+        LOG.info(text);
+    }
+
+    private static String tally() {
+        long aiming = SQUADRON.stream().filter(s -> s.getTarget() == invader).count();
+        long alerted = SQUADRON.stream().filter(s -> s.alert != null).count();
+        long alive = SQUADRON.stream().filter(SoldierEntity::isAlive).count();
+        return "guardias " + alive + ", le apuntan " + aiming + ", en alerta " + alerted;
+    }
+
+    private static void floor(ServerLevel level, int z1, int z2) {
+        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        for (int x = 0; x <= 48; x++) {
+            for (int z = z1; z <= z2; z++) level.setBlock(new BlockPos(x, 149, z), stone, 2);
+        }
+    }
+
+    private static SoldierEntity guard(ServerLevel level, java.util.UUID nation, BlockPos at, boolean bow) {
+        SoldierEntity guard = MiEjercito.SOLDIER.get().create(level);
+        guard.moveTo(at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D, 90, 0);
+        guard.serve(nation, at);
+        if (bow) {
+            while (guard.getSquad() != Squad.ARCHERS) guard.cycleSquad();
+            guard.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.BOW));
+            guard.getBackpack().setItem(0, new ItemStack(net.minecraft.world.item.Items.ARROW, 64));
+        } else {
+            guard.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+        }
+        level.addFreshEntity(guard);
+        SQUADRON.add(guard);
+        return guard;
+    }
+
+    private static void clearSquadron() {
+        SQUADRON.forEach(SoldierEntity::discard);
+        SQUADRON.clear();
+    }
+
     private static void archer(ServerLevel level, int y, int z, int distance, boolean roof, String tag) {
         var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
         for (int x = -4; x <= distance + 4; x++) {

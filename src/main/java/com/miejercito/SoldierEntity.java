@@ -151,7 +151,7 @@ public class SoldierEntity extends PathfinderMob implements Identified {
             }
         });
         goalSelector.addGoal(6, new SoldierGoals.Roam(this));
-        goalSelector.addGoal(2, new SoldierGoals.Formation(this));
+        goalSelector.addGoal(2, new SoldierGoals.Orders(this));
         goalSelector.addGoal(4, new SoldierGoals.Chase(this));
         targetSelector.addGoal(1, new SoldierGoals.Alarm(this));
         goalSelector.addGoal(7, new SoldierGoals.Patrol(this));
@@ -692,6 +692,8 @@ public class SoldierEntity extends PathfinderMob implements Identified {
     public boolean hurt(DamageSource source, float amount) {
         Entity attacker = source.getEntity();
         if (attacker != null && isFriend(attacker)) return false;
+        // Un golpe suyo delata donde esta
+        if (attacker instanceof Player player && besieges(player)) WarPlan.report(this, player);
         return super.hurt(source, amount);
     }
 
@@ -713,7 +715,7 @@ public class SoldierEntity extends PathfinderMob implements Identified {
         if (personId == null || genes() == 0L || tickCount % 100 == 0) updateIdentity();
         if (order == Order.FREE && guardPos.equals(BlockPos.ZERO)) guardPos = blockPosition();
         // En plena pelea no hay limite de zona: si no, dejan de perseguir a pocos pasos de su puesto
-        if (order == Order.FREE && getTarget() == null) {
+        if (order == Order.FREE && getTarget() == null && alert == null) {
             restrictTo(guardPos, nationGuard ? 40 : 20);
         } else if (hasRestriction()) {
             restrictTo(BlockPos.ZERO, -1); // sin limite
@@ -737,6 +739,29 @@ public class SoldierEntity extends PathfinderMob implements Identified {
             doHurtTarget(target);
         }
         if (tickCount % 60 == 0 && getHealth() < getMaxHealth()) eat();
+    }
+
+    /** El invasor al que busca o persigue la guardia, y el puesto de tiro que ha elegido. */
+    @Nullable UUID alert;
+    @Nullable BlockPos perch;
+
+    /** Si lo tiene a la vista: hace falta linea de vision y que no este demasiado lejos. */
+    boolean spots(LivingEntity other) {
+        double range = walksBeat() || getSquad() == Squad.ARCHERS ? 64.0D : 48.0D;
+        if (other.isInvisible()) range = 4.0D;
+        return distanceToSqr(other) < range * range && getSensing().hasLineOfSight(other);
+    }
+
+    /** Centinela que sigue arriba, en su adarve. */
+    boolean onWall() {
+        return walksBeat() && getY() >= guardPos.getY() - 1;
+    }
+
+    /** Lo pone al servicio de un reino sin ficha del censo (para las pruebas del servidor). */
+    void serve(UUID nation, BlockPos home) {
+        ownerId = nation;
+        nationGuard = true;
+        free(home);
     }
 
     /** El centro y el radio de la ciudad que guarda. */

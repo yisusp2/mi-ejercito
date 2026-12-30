@@ -62,10 +62,10 @@ Los reinos aparecen cuando te acercas a sus ciudades. Puedes hacerlo tambien hab
 - **Obsequio** (valor de 8 esmeraldas o mas): sube la relacion.
 - **Comercio** (relacion 20): 3 esmeraldas al dia.
 - **Alianza** (relacion 60): esmeraldas, oro y hierro cada dia, y soldados cuando entras en guerra.
-- **Guerra:** toda la guardia de la ciudad en la que entres va a por ti, te vea o no, y ademas envian tropas
-  contra ti. Los arqueros disparan en cuanto tienen tiro y, si desde la muralla no lo tienen, bajan a por ti.
-  La guardia se reparte: unos te atacan, otros corren a cerrar las puertas y el resto te rodea. Cuando escapas,
-  los arqueros vuelven a sus puestos. Si te alejas unos 40 bloques de la ciudad, lo
+- **Guerra:** en cuanto un guardia te ve, toda la guardia de la ciudad queda avisada, y ademas envian tropas
+  contra ti. Solo saben de ti lo que ven: si te escondes, van a donde te vieron, baten los alrededores y
+  vigilan las puertas; si en minuto y medio no apareces, lo dejan. Los arqueros buscan cada uno su puesto,
+  en alto y lejos, y disparan en cuanto tienen tiro. Si te alejas unos 40 bloques de la ciudad, lo
   dejan y vuelven. La **paz** cuesta 32 esmeraldas.
 - Atacar a su gente empeora la relacion y puede declarar la guerra.
 
