@@ -44,7 +44,8 @@ reloj, mercado, casas de entramado y talleres. Fuera hay huertas y sembrados.
 ciudades de un reino y las capitales vecinas. Todas las puertas tienen camino: a las que no llega una
 carretera les sale un camino de ronda. Rodean aldeas, templos y demas construcciones, talan el arbol
 entero si estorba, solo cruzan rios (con puentes variados) y a veces atraviesan una montana por un tunel
-de piedra con arcos de madera, faroles y jardineras. Los cambios se ven en zonas nuevas del mundo.
+de piedra con arcos de madera, faroles y jardineras; los tuneles son rectos, llanos y solo en montanas
+grandes. Los cambios se ven en zonas nuevas del mundo.
 
 - **Guardias:** llevan armadura de hierro y patrullan libremente. **Arqueros** vigilan desde las murallas.
 - Con trucos: `/locate structure miejercito:reino` y `/reino capital`.

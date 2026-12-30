@@ -55,6 +55,7 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         final int minX, minZ, maxX, maxZ;
         private Node[] route;
         private Set<Long> cells;
+        private List<RoadPlan.Tunnel> tunnels;
 
         private Road(City from, City to, List<City> avoid, List<Road> before, List<Way> fixed) {
             this.from = from;
@@ -67,6 +68,11 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
             minZ = Math.min(from.z(), to.z()) - margin;
             maxX = Math.max(from.x(), to.x()) + margin;
             maxZ = Math.max(from.z(), to.z()) + margin;
+        }
+
+        synchronized List<RoadPlan.Tunnel> tunnels(Structure.GenerationContext context) {
+            if (tunnels == null) tunnels = RoadPlan.tunnels(route(context));
+            return tunnels;
         }
 
         synchronized Node[] route(Structure.GenerationContext context) {
@@ -250,8 +256,7 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
                 Key key = new Key(context.seed(), x, z);
                 Integer known = EXACT.get(key);
                 if (known != null) return known;
-                int height = biome(context, x, z) == 2 ? sea
-                        : context.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG,
+                int height = context.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG,
                                 context.heightAccessor(), context.randomState());
                 EXACT.put(key, height);
                 return height;
@@ -391,11 +396,19 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         }
         int x0 = chunk.getMinBlockX(), z0 = chunk.getMinBlockZ();
         List<RoadPlan.Segment> segments = new ArrayList<>();
+        List<RoadPlan.Tunnel> tunnels = new ArrayList<>();
         int id = 0;
         for (Road road : near) {
             id++;
             if (road.minX > x0 + 31 || road.maxX < x0 - 16 || road.minZ > z0 + 31 || road.maxZ < z0 - 16) continue;
             Node[] route = road.route(context);
+            for (RoadPlan.Tunnel t : road.tunnels(context)) {
+                int ex = t.x() + t.dx() * t.length(), ez = t.z() + t.dz() * t.length();
+                if (!tunnels.contains(t) && Math.min(t.x(), ex) - 7 <= x0 + 15 && Math.max(t.x(), ex) + 7 >= x0
+                        && Math.min(t.z(), ez) - 7 <= z0 + 15 && Math.max(t.z(), ez) + 7 >= z0) {
+                    tunnels.add(t);
+                }
+            }
             for (int i = 0; i + 1 < route.length; i++) {
                 Node a = route[i], b = route[i + 1];
                 if (Math.min(a.x(), b.x()) - 7 <= x0 + 31 && Math.max(a.x(), b.x()) + 7 >= x0 - 16
@@ -404,8 +417,8 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
                 }
             }
         }
-        if (segments.isEmpty()) return false;
-        return RoadPlan.build(world(level, chunk, cities, built(level, chunk)), segments, x0, z0);
+        if (segments.isEmpty() && tunnels.isEmpty()) return false;
+        return RoadPlan.build(world(level, chunk, cities, built(level, chunk)), segments, tunnels, x0, z0);
     }
 
     private static RoadPlan.World world(WorldGenLevel level, ChunkPos chunk, List<City> cities,
@@ -474,6 +487,24 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
                 BlockState state = state(x, y, z);
                 return state.getBlock() instanceof LeavesBlock && !state.getValue(LeavesBlock.PERSISTENT)
                         || state.is(Blocks.NETHER_WART_BLOCK);
+            }
+
+            @Override
+            public int leafDistance(int x, int y, int z) {
+                BlockState state = state(x, y, z);
+                return state.getBlock() instanceof LeavesBlock ? state.getValue(LeavesBlock.DISTANCE) : 0;
+            }
+
+            @Override
+            public void lower(int x, int z, int from, int to) {
+                BlockState top = state(x, from, z);
+                boolean snow = state(x, from + 1, z).is(Blocks.SNOW);
+                BlockState layer = state(x, from + 1, z);
+                for (int y = from + 6; y > to; y--) {
+                    if (!state(x, y, z).isAir()) level.setBlock(pos.set(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+                }
+                level.setBlock(pos.set(x, to, z), top, 2);
+                if (snow) level.setBlock(pos.set(x, to + 1, z), layer, 2);
             }
 
             @Override
