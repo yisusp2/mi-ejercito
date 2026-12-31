@@ -12,6 +12,8 @@ import json, urllib.parse, urllib.request
 def get(url):
     return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "yisusp2/mi-ejercito CI"}))
 query = urllib.parse.urlencode({"loaders": '["forge"]', "game_versions": '["1.20.1"]'})
+# Versiones publicadas que no arrancan ni sin este mod (a irons_lib 2.5.1 le falta el refmap de sus mixins)
+broken = {"irons_lib-1.20.1-2.5.1.jar"}
 pending, seen = ["irons-spells-n-spellbooks", "geckolib", "curios", "caelus", "playeranimator"], set()
 while pending:
     project = pending.pop(0)
@@ -19,7 +21,8 @@ while pending:
     if info["id"] in seen:
         continue
     seen.add(info["id"])
-    version = json.load(get(f"https://api.modrinth.com/v2/project/{info['id']}/version?{query}"))[0]
+    version = next(v for v in json.load(get(f"https://api.modrinth.com/v2/project/{info['id']}/version?{query}"))
+                   if not any(f["filename"] in broken for f in v["files"]))
     file = next((f for f in version["files"] if f["primary"]), version["files"][0])
     print("descargado", file["filename"])
     open("mods/" + file["filename"], "wb").write(get(file["url"]).read())
