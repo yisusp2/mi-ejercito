@@ -15,7 +15,7 @@ esperar() { # texto segundos archivo
   done
   return 1
 }
-fallo() { echo "FALLO: $1"; grep -m3 -B2 -A40 -E "Exception|error:" "$2"; tail -80 "$2"; exit 1; }
+fallo() { echo "FALLO: $1"; for f in run/crash-reports/*.txt; do [ -f "$f" ] && head -60 "$f"; done; grep -v "narrator\|flite" "$2" | tail -60 | cut -c1-400; exit 1; }
 esperar 'Done (' 700 bestia.log || fallo "el servidor no arranca" bestia.log
 echo "forceload add -16 -16 144 48" >&3
 sleep 12
@@ -33,6 +33,7 @@ done
 echo "stop" >&3
 esperar 'BUILD SUCCESSFUL' 300 bestia.log || fallo "el servidor no se cierra bien" bestia.log
 echo "===== BESTIA ====="
+tail -25 bestia.log | cut -c1-300
 grep "BESTIA" bestia.log | sed -E 's/^.*BESTIA/BESTIA/' | cut -c1-2500
 grep -nE "ERROR|Exception|Couldn't (parse|load)" bestia.log | head -40
 grep -q "apunta a hostil true" bestia.log && fallo "ataca a otra criatura hostil" bestia.log
