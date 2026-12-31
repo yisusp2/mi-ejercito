@@ -6,8 +6,14 @@ import static com.miejercito.mundo.terreno.Noise.*;
 public final class Rock {
     private Rock() {}
 
-    /** Gris, blanca, terracota y caliza con musgo. */
-    public static final int GREY = 0, WHITE = 1, CLAY = 2, MOSSY = 3;
+    /** Gris, blanca, terracota, caliza con musgo, arenisca a franjas y la montana de colores. */
+    public static final int GREY = 0, WHITE = 1, CLAY = 2, MOSSY = 3, BANDS = 4, RAINBOW = 5;
+
+    /** De que esta hecha una comarca: la roca y, si va a franjas, desde que altura y cuanto miden. */
+    public record Paint(int rock, int base, int tall) {}
+
+    /** Donde acaba cada franja de la montana de colores (en milesimas de su altura). */
+    private static final int[] RAINBOW_TOP = {70, 85, 170, 185, 270, 330, 345, 450, 470, 590, 635, 755, 795, 825, 880, 2000};
 
     /** La columna a la que pertenece un punto: centro y dos sorteos de 0 a 1. */
     static final class Joint {
@@ -33,12 +39,26 @@ public final class Rock {
         out.b = rand(seed, bi, bj, 3);
     }
 
+    /**
+     * La franja que toca a esa altura: de 0 a 7 en la arenisca (y se repite) y de 0 a 15 en la montana de
+     * colores. Ondulan un poco y cada columna las corta a su altura, como en una falla.
+     */
+    public static int band(Paint paint, int x, int y, int z) {
+        Joint j = new Joint();
+        joint(977, x, z, 3.2, j);
+        double at = y + 3.5 * wave(978, x, z, 60) + 2.4 * (j.a - 0.5);
+        if (paint.rock == BANDS) return Math.floorMod(floor((at + 5 * wave(979, x, z, 340)) / 3.1), 8);
+        int f = (int) ((at - paint.base) * 1000 / Math.max(1, paint.tall)), band = 0;
+        while (f > RAINBOW_TOP[band]) band++;
+        return band;
+    }
+
     /** Que variante de roca (0 a 7) toca en una pared: la misma en tramos verticales de cada columna. */
     public static int face(int x, int y, int z) {
         Joint j = new Joint();
         joint(977, x, z, 3.2, j);
         int cell = mix(31, (int) Math.round(j.x * 8), (int) Math.round(j.z * 8));
-        int part = Math.floorDiv(y + (cell >>> 4 & 15), 6 + (cell >>> 9 & 7));
+        int part = Math.floorDiv(y + (cell >>> 4 & 15), 8 + (cell >>> 9 & 15));
         return mix(cell, part, 7) >>> 6 & 7;
     }
 }

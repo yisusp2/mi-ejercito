@@ -26,8 +26,10 @@ echo "execute positioned -9000 90 9000 run reino terreno" >&3
 echo "execute positioned 14457 90 -2989 run reino terreno" >&3
 echo "execute positioned -9000 90 -9000 run reino terreno" >&3
 echo "execute positioned 13908 90 13847 run reino terreno" >&3
-# Paisajes de esa semilla: circo de cascadas, puente natural, claraboya, cueva de rio, arco de mar e isla de caliza
-for sitio in "-2339 90 4003" "-3998 90 871" "-4514 90 2775" "-5406 90 -883" "-11876 90 -6816" "-4771 90 -8300"; do
+# Paisajes de esa semilla: circo, rio subterraneo, sima de lava, montana de colores, acantilado, arco, red de arcos,
+# anillo, arco de valle, catedral, esqueleto, arboleda y dragos
+for sitio in "2390 90 -1847" "-48 90 -1563" "1248 90 2475" "1826 90 965" "1320 90 -4080" "4688 90 3001" "3780 90 -5390" \
+    "2183 90 -4662" "-2902 90 -1233" "2315 90 -329" "540 90 2049" "1752 90 2279" "-576 90 -2122"; do
   echo "execute positioned $sitio run reino terreno" >&3
 done
 esperar 'TERRENO: .*TERRENO\|TERRENO' 300 || echo "say SIN TERRENO" >&3

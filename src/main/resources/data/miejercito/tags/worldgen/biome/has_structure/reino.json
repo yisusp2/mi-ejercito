@@ -1,6 +1,31 @@
 {
-  "values": ["minecraft:plains", "minecraft:sunflower_plains", "minecraft:meadow", "minecraft:savanna",
-    "minecraft:savanna_plateau", "minecraft:snowy_plains", "minecraft:desert", "minecraft:taiga",
-    "minecraft:snowy_taiga", "minecraft:forest", "minecraft:birch_forest", "minecraft:flower_forest",
-    "minecraft:cherry_grove", "minecraft:sparse_jungle"]
+  "values": [
+    "#minecraft:is_forest",
+    "#minecraft:is_taiga",
+    "#minecraft:is_savanna",
+    "#minecraft:is_jungle",
+    "#minecraft:is_badlands",
+    "#minecraft:is_hill",
+    "#minecraft:is_mountain",
+    "minecraft:plains",
+    "minecraft:sunflower_plains",
+    "minecraft:snowy_plains",
+    "minecraft:desert",
+    "minecraft:swamp",
+    "minecraft:mangrove_swamp",
+    "minecraft:beach",
+    "minecraft:snowy_beach",
+    {
+      "id": "#forge:is_plains",
+      "required": false
+    },
+    {
+      "id": "#forge:is_desert",
+      "required": false
+    },
+    {
+      "id": "#forge:is_snowy",
+      "required": false
+    }
+  ]
 }

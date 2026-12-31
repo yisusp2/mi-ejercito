@@ -1,12 +1,12 @@
-# Mi Ejercito y Reinos (Forge 1.20.1) - version 5.1
+# Mi Ejercito y Reinos (Forge 1.20.1) - version 5.2
 
 ## Conseguir el .jar
 **Con GitHub:** pestaña *Actions*, abre la ultima ejecucion y descarga `miejercito-jar`.
 **En tu PC** (Java 17 JDK e internet): `gradlew.bat build` (Windows) o `sh gradlew build`. Queda en `build/libs/`.
 Copialo a `.minecraft/mods` (Forge 1.20.1, 47.x).
 
-**Usa un mundo nuevo:** la 5.1 cambia la forma del terreno. En un mundo creado con la 5.0 habria cortes entre lo
-ya explorado y lo nuevo. Los mundos anteriores a la 5.0 siguen con el terreno de Minecraft, sin cambios.
+**Usa un mundo nuevo:** la 5.2 cambia la forma del terreno. En un mundo creado con la 5.0 o la 5.1 habria cortes entre
+lo ya explorado y lo nuevo. Los mundos anteriores a la 5.0 siguen con el terreno de Minecraft, sin cambios.
 
 ## Tu ejercito
 Sus objetos estan en la pestaña del creativo "Mi Ejército y Reino" y en el libro de recetas.
@@ -44,12 +44,17 @@ Minecraft, elige *Terreno clásico (vanilla)* en "Tipo de mundo". Al abrir el mu
   islas volcanicas e islotes remotos. Las cordilleras salen de los choques entre placas.
 - **Relieve:** picos de mas de y=400, macizos, mesetas con canones, valles de rift, volcanes, crateres, agujas de
   roca, acantilados y playas.
-- **Paisajes:** circos de paredes escalonadas con varias cascadas sobre una laguna, saltos de agua en los
-  acantilados, gargantas con salientes, puentes naturales con enredaderas, arcos y agujas en el mar, islas de caliza
-  en terrazas, cuevas con claraboya y jardin, cuevas por las que sale un rio, y salas de estalactitas enormes.
-  Encima van prados de flores, matas en los rellanos, rocas sueltas, nenufares y palmeras.
-- **Agua:** los rios (de 13 a 92 bloques de ancho, con pozas y vados) nacen en lo alto, reciben afluentes, forman lagos y bajan siempre hasta el mar o hasta una
-  cuenca cerrada; con cascadas, deltas y glaciares en las cumbres frias.
+- **Paisajes singulares**, mas o menos uno cada 400 bloques:
+  - *Costa:* paredones a plomo con rocas al pie, arcos nudosos con cuernos, redes de arcos sobre lagunas, agujas e
+    islas de caliza en terrazas.
+  - *Valles y montes:* circos con varias cascadas, arcos de lado a lado del rio, puentes naturales, anillos de piedra.
+  - *Desierto:* crestas talladas por el viento, montanas de franjas de colores, catedrales de roca con el techo
+    agujereado y esqueletos de bestias enormes.
+  - *Bosque y costa calida:* arboledas gigantes con charcas y helechos, y dragos sobre losas de caliza.
+  - *Bajo tierra:* cuevas con claraboya y jardin, simas con rios y cascadas de lava, salas de estalactitas.
+- **Agua:** los rios (de 13 a 92 bloques de ancho, con pozas y vados) nacen en lo alto, reciben afluentes, forman
+  lagos y bajan hasta el mar o hasta una cuenca cerrada. Si se meten en una cueva siguen por dentro: llanos, en
+  rapidos o cayendo en cascada, hasta un lago subterraneo. Nunca cruzan una ciudad: la rodean.
 - **Fondo del mar:** plataforma, talud, llanuras abisales, dorsales, fosas, montes submarinos y arrecifes.
 - **Subsuelo:** galerias y pozos que unen cuatro familias de grandes cavernas; las mas hondas tienen mares, y en
   el fondo hay basalto y lava. Los diamantes estan sobre todo por debajo de y=-176.
@@ -61,6 +66,10 @@ carpeta `defaultconfigs`. Para operadores: `/reino terreno` compara lo generado 
 No necesita ninguna biblioteca. Los biomas son los del juego y los de otros mods, tambien los de TerraBlender.
 
 ## Reinos del mundo
+Las ciudades se adaptan al lugar: arenisca en el desierto, arenisca roja en las tierras rojas, ladrillo con musgo en la
+selva, casas blancas en la costa, andesita en la montana. Donde hay desnivel se asientan en bancales de roca, y si
+tienen agua cerca llevan embarcaderos.
+
 Cada territorio (unos 2500 x 2500 bloques) es un reino, de una raza o mixto. Tiene aldeas, villas, ciudades
 amuralladas y una **capital** con castillo sobre un peñasco, rey, reina y principes. Cada ciudad tiene un
 **cacique** y nobles. Las murallas son curvas, con torres redondas, y dentro hay catedral, casa del gremio con

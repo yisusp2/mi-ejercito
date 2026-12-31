@@ -390,8 +390,8 @@ public final class RoadPlan {
         boolean[] water = new boolean[n];
         for (int i = 0; i < n; i++) {
             double level = stride > 1 ? sea : terrain.water((int) Math.round(points.get(i)[0]), (int) Math.round(points.get(i)[1]));
-            water[i] = !straight[i] && ground[i] < level - 0.5D;
-            if (!water[i]) continue;
+            if (ground[i] >= level - 0.5D) continue;
+            water[i] = !straight[i];
             pool[i] = level;
             // Para las cuestas cuenta la superficie del agua, no el fondo
             ground[i] = level;
@@ -528,6 +528,11 @@ public final class RoadPlan {
         }
         // Rampas hasta todas esas alturas fijas
         ramp(y, along, fixed);
+        for (int i = 0; i < n; i++) {
+            if (tunnel[i] || pool[i] <= DRY || y[i] > pool[i] + 2.0D) continue;
+            y[i] = pool[i] + 2.0D;
+            water[i] = true;
+        }
         // Si dos alturas fijas no casan (dos puentes seguidos a distinto nivel), se levanta la mas baja
         for (int i = 1; i < n; i++) {
             if (!tunnel[i]) y[i] = Math.max(y[i], y[i - 1] - SLOPE * (along[i] - along[i - 1]));
@@ -536,11 +541,16 @@ public final class RoadPlan {
             if (!tunnel[i]) y[i] = Math.max(y[i], y[i + 1] - SLOPE * (along[i + 1] - along[i]));
         }
 
+        // El puente sigue hasta donde la calzada llega al suelo: junto a una ciudad en alto, un buen trecho
+        boolean[] deck = water.clone();
+        for (int i = 1; i < n; i++) deck[i] |= deck[i - 1] && !tunnel[i] && y[i] - ground[i] > 3.0D;
+        for (int i = n - 2; i >= 0; i--) deck[i] |= deck[i + 1] && !tunnel[i] && y[i] - ground[i] > 3.0D;
+
         Node[] nodes = new Node[n];
         int style = 0;
         boolean onBridge = false;
         for (int i = 0; i < n; i++) {
-            boolean bridge = water[i] || i > 0 && water[i - 1] || i + 1 < n && water[i + 1];
+            boolean bridge = deck[i] || i > 0 && deck[i - 1] || i + 1 < n && deck[i + 1];
             if (bridge && !onBridge) {
                 style = Math.floorMod((int) points.get(i)[0] * 31 + (int) points.get(i)[1], styles);
             }
@@ -882,7 +892,7 @@ public final class RoadPlan {
         boolean onPier = pier < 1.6D;
         // Pilares hasta el lecho y arcos que arrancan de ellos
         if (onPier) {
-            for (int down = y - 1; down > y - 24; down--) {
+            for (int down = y - 1; down > y - 70; down--) {
                 if (!world.water(x, down, z) && !world.air(x, down, z) && !world.loose(x, down, z)) break;
                 world.set(x, down, z, kind.pier);
             }

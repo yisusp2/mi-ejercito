@@ -15,13 +15,72 @@ final class Relief {
     private final Continents continents;
     private final OceanFloor floor;
     private final Volcanoes volcanoes;
+    private final Climate climate;
+    private final double windX, windZ;
+    private final Cache<java.util.Optional<Mesa>> mesas = new Cache<>(2000, this::mesa);
 
-    Relief(GeoConfig config, int seed, Continents continents) {
+    /** Una montana escalonada de franjas de colores. */
+    record Mesa(double x, double z, double r, double tall, int base, int id) {}
+
+    static final double MESA = 1300;
+
+    Relief(GeoConfig config, int seed, Continents continents, Climate climate) {
         this.config = config;
         this.seed = seed + 5000;
         this.continents = continents;
         floor = new OceanFloor(config, seed + 9000);
         volcanoes = new Volcanoes(seed + 9500, this::ground);
+        this.climate = climate;
+        double wind = rand(seed, 5, 9, 1) * Math.PI;
+        windX = Math.cos(wind);
+        windZ = Math.sin(wind);
+    }
+
+    private java.util.Optional<Mesa> mesa(long key) {
+        int i = Cache.x(key), j = Cache.z(key), s = seed + 60;
+        if (rand(s, i, j, 0) > 0.85) return java.util.Optional.empty();
+        Macro m = new Macro();
+        for (int n = 0; n < 8; n++) {
+            double x = (i + 0.2 + 0.6 * rand(s, i, j, 1 + n * 2)) * MESA, z = (j + 0.2 + 0.6 * rand(s, i, j, 2 + n * 2)) * MESA;
+            if (Climate.arid(climate.heat(x, z), climate.rain(x, z)) < 0.5) continue;
+            double h = base(x, z, m);
+            if (m.c < 420 || m.mountain > 90 || m.cone > 10) continue;
+            double tall = 95 + 75 * rand(s, i, j, 30);
+            return java.util.Optional.of(new Mesa(x, z, 120 + tall * (0.55 + 0.35 * rand(s, i, j, 31)), tall, (int) h, mix(s, i, j)));
+        }
+        return java.util.Optional.empty();
+    }
+
+    /** La montana de colores que haya ahi, o null. */
+    Mesa mesaAt(double x, double z) {
+        int ci = floor(x / MESA), cj = floor(z / MESA);
+        for (int i = ci - 1; i <= ci + 1; i++) {
+            for (int j = cj - 1; j <= cj + 1; j++) {
+                if (Math.abs(x - (i + 0.5) * MESA) > MESA * 0.3 + 330 || Math.abs(z - (j + 0.5) * MESA) > MESA * 0.3 + 330) continue;
+                Mesa k = mesas.get(i, j).orElse(null);
+                if (k != null && Math.hypot(x - k.x, z - k.z) < k.r * 1.25) return k;
+            }
+        }
+        return null;
+    }
+
+    /** Si ese punto es ya ladera de la montana. */
+    boolean slope(Mesa k, double x, double z) {
+        Rock.Joint j = JOINT.get();
+        Rock.joint(seed + 30, x, z, 4.6, j);
+        return mesa(k, x, z, j) > 5 + 6 * (j.b - 0.5);
+    }
+
+    /** Lo que levanta: rellanos cortados en columnas, con barrancos que bajan de la cima. */
+    private static double mesa(Mesa k, double x, double z, Rock.Joint j) {
+        double dx = j.x - k.x, dz = j.z - k.z, d = Math.sqrt(dx * dx + dz * dz), a = Math.atan2(dz, dx);
+        double gully = Math.abs(at(k.id + 1, Math.cos(a) * 3.4 + 9, Math.sin(a) * 3.4)) * 0.34;
+        double t = d / k.r * (1 + 0.24 * wave(k.id, x, z, 130)) + (0.17 - gully) * smooth(0.12, 0.5, d / k.r);
+        if (t >= 1) return 0;
+        double q = Math.pow(1 - t, 1.12) * 13 + (j.a - 0.5) * 0.5, step = Math.floor(q);
+        // Cada cuerpo, una pared y un rellano en rampa
+        double rise = (step + 0.72 * smooth(0, 0.16, q - step) + 0.28 * smooth(0.16, 1, q - step)) / 13;
+        return Math.min(k.tall, k.tall * 1.12 * rise) + 3.2 * (j.b - 0.5);
     }
 
     /** Altura general en un punto; deja en "m" todo lo planetario. */
@@ -61,10 +120,26 @@ final class Relief {
         canyon[0] = 0;
         // "canyon[1]": cuanto pueden sobresalir aqui las paredes
         canyon[1] = 0;
-        if (m.c <= 0) return volcanoes.crater(x, z);
+        if (m.c <= 0) return volcanoes.crater(x, z) + (m.c > -95 ? foot(x, z, m) : 0);
         double d = m.c * 0.6, rough = config.roughness(), up = 0;
         Rock.Joint j = JOINT.get();
         Rock.joint(seed + 30, x, z, 4.6, j);
+        double heat = climate.heat(x, z), rain = climate.rain(x, z), arid = Climate.arid(heat, rain);
+        if (arid > 0) {
+            Mesa k = d > 120 ? mesaAt(x, z) : null;
+            double rise = k == null ? 0 : mesa(k, x, z, j) * smooth(120, 250, d);
+            up += rise;
+            if (rise > 1) canyon[0] = 1;
+            double windy = climate.windy(x, z, arid) * smooth(60, 200, d) * (1 - smooth(20, 70, m.mountain))
+                    * (1 - smooth(0, 8, rise));
+            if (windy > 0) up += windy * ridges(x, z, j);
+        }
+        // Caliza desnuda: losas a distinta altura, con grietas entre ellas
+        double slabs = climate.limestone(x, z, heat, rain, d);
+        if (slabs > 0) {
+            double crack = Math.abs(wave(seed + 45, x, z, 26));
+            up += slabs * (3.4 * (j.b - 0.5) + 6 * smooth(-0.2, 0.5, wave(seed + 46, j.x, j.z, 48)) - 3 * smooth(0.07, 0.0, crack));
+        }
         // Mesetas de bordes abruptos, en dos escalones
         double plateau = smooth(0.12, 0.3, fbm(seed + 11, x, z, 3100, 2)) * smooth(350, 900, d)
                 * (1 - smooth(60, 150, m.mountain));
@@ -83,8 +158,16 @@ final class Relief {
             double in = d + 9 * (j.a - 0.5) + 7 * wave(seed + 31, x, z, 70);
             double tall = 20 + 62 * smooth(-0.6, 0.6, wave(seed + 15, x, z, 800));
             double steps = 0.5 * smooth(13, 16, in) + 0.32 * smooth(25, 28, in) + 0.18 * smooth(44, 48, in);
+            // Otros caen a plomo de una sola vez, con nervios de arriba abajo
+            double sheer = sheer(x, z);
+            if (sheer > 0) {
+                double rib = 9 * ridged(seed + 38, x, z, 44, 2) + 3.5 * (j.a - 0.5);
+                double face = d + rib - 7 + 5 * wave(seed + 31, x, z, 120);
+                steps = lerp(sheer, steps, 0.2 * smooth(2, 5, face) + 0.8 * smooth(8, 10.5, face));
+                tall = lerp(sheer, tall, 58 + 52 * smooth(-0.5, 0.5, wave(seed + 15, x, z, 800)));
+            }
             up += cliff * (tall * steps + (steps > 0 ? 5 * (j.b - 0.5) : 0)) * (1 - 0.8 * smooth(130, 900, d));
-            canyon[1] = Math.max(canyon[1], 8 * cliff * (1 - smooth(60, 110, d)));
+            canyon[1] = Math.max(canyon[1], 8 * cliff * (1 - smooth(60, 110, d)) * (1 - 0.75 * sheer));
         }
         // Farallones: murallas de columnas al pie de la montana, con su pedrera
         double wall = smooth(0.0, 0.16, fbm(seed + 32, x, z, 2100, 2)) * smooth(300, 800, d)
@@ -114,11 +197,42 @@ final class Relief {
         if (karst > 0) {
             double tower = tower(j.x, j.z);
             up += karst * (tower + (tower > 4 ? 7 * (j.b - 0.5) : 0));
-            canyon[1] = Math.max(canyon[1], 9 * karst);
+            canyon[1] = Math.max(canyon[1], 5.5 * karst);
         }
         up += rough * (2.6 + 3 * hilly) * wave(seed + 26, x, z, 88) * smooth(8, 120, d);
         up += rough * (1.1 + m.mountain * 0.012) * wave(seed + 22, x, z, 31);
         return up + volcanoes.crater(x, z);
+    }
+
+    /** Donde el acantilado es un solo paredon. */
+    private double sheer(double x, double z) { return smooth(-0.1, 0.02, wave(seed + 37, x, z, 1700)); }
+
+    /** Rocas y bajios al pie de los acantilados. */
+    private double foot(double x, double z, Macro m) {
+        double cliff = smooth(-0.02, 0.2, fbm(seed + 14, x, z, 1500, 2));
+        if (cliff <= 0 || m.spire > 0) return 0;
+        double best = 0, size = 19;
+        int ci = floor(x / size), cj = floor(z / size), s = seed + 39;
+        for (int i = ci - 1; i <= ci + 1; i++) {
+            for (int j = cj - 1; j <= cj + 1; j++) {
+                if (rand(s, i, j, 0) > 0.42 * (1 + m.c / 95)) continue;
+                double r = 3 + 7 * rand(s, i, j, 1) * rand(s, i, j, 4) + 2;
+                double t = Math.hypot(x - (i + rand(s, i, j, 2)) * size, z - (j + rand(s, i, j, 3)) * size) / r;
+                if (t < 1) best = Math.max(best, (0.35 + rand(s, i, j, 5)) * r * smooth(1, 0.35, t) + 1);
+            }
+        }
+        if (best <= 0) return 0;
+        double top = GeoConfig.WATER - 1 + best * cliff;
+        return top > m.base ? Math.min(top - m.base, 26) : 0;
+    }
+
+    /** Crestas talladas por el viento: paralelas, de lados rectos y lomo casi plano. */
+    private double ridges(double x, double z, Rock.Joint j) {
+        double u = j.x * windX + j.z * windZ, v = j.z * windX - j.x * windZ + 14 * wave(seed + 41, x, z, 260);
+        double n = at(seed + 42, u / 210, v / 33) + 0.3 * at(seed + 43, u / 80, v / 16);
+        if (n < 0.1) return 0;
+        double tall = 15 + 22 * smooth(-0.5, 0.5, wave(seed + 44, x, z, 420));
+        return tall * (0.16 * smooth(0.1, 0.17, n) + 0.62 * smooth(0.17, 0.2, n) + 0.22 * smooth(0.27, 0.3, n)) + (n > 0.19 ? 3.5 * (j.b - 0.5) : 0);
     }
 
     private static final ThreadLocal<Rock.Joint> JOINT = ThreadLocal.withInitial(Rock.Joint::new);
@@ -127,7 +241,7 @@ final class Relief {
     private double spire(double x, double z, Macro m, Rock.Joint j, double[] canyon) {
         double t = m.spire * (0.86 + 0.3 * wave(seed + 35, x, z, 85)) + (j.a - 0.5) * 0.07;
         double q = clamp(t, 0, 1) * 5, step = Math.floor(q), rise = (step + smooth(0.02, 0.16, q - step)) / 6;
-        canyon[1] = 9;
+        canyon[1] = 7;
         // Mas alto por un lado que por el otro
         double lean = 0.72 + 0.42 * smooth(-0.5, 0.5, wave(seed + 36, x, z, 230));
         return m.spireTall * rise * lean + (q > 0.1 ? 3.5 * (j.b - 0.5) : 0) + 9 * Math.max(0, t - 0.8) * 9;

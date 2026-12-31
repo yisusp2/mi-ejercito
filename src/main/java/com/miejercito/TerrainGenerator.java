@@ -72,7 +72,22 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
             Blocks.GRASS_BLOCK.defaultBlockState(), Blocks.DIRT.defaultBlockState(), Blocks.GRASS.defaultBlockState(), null,
             Blocks.CAVE_VINES_PLANT.defaultBlockState(),
             Blocks.CAVE_VINES_PLANT.defaultBlockState().setValue(CaveVines.BERRIES, true),
-            Blocks.CAVE_VINES.defaultBlockState(), Blocks.MOSSY_COBBLESTONE.defaultBlockState()};
+            Blocks.CAVE_VINES.defaultBlockState(), Blocks.MOSSY_COBBLESTONE.defaultBlockState(),
+            Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 8), Blocks.LAVA.defaultBlockState().setValue(LiquidBlock.LEVEL, 8),
+            Blocks.BONE_BLOCK.defaultBlockState(), Blocks.OAK_WOOD.defaultBlockState(), Blocks.SPRUCE_WOOD.defaultBlockState(),
+            leaves(Blocks.OAK_LEAVES), Blocks.ACACIA_WOOD.defaultBlockState(), Blocks.MANGROVE_WOOD.defaultBlockState(),
+            leaves(Blocks.DARK_OAK_LEAVES), Blocks.BLACKSTONE.defaultBlockState(), Blocks.SMOOTH_SANDSTONE.defaultBlockState()};
+    /** Las paredes de las simas de lava. */
+    private static final BlockState[] EMBERS = states(Blocks.BLACKSTONE, Blocks.BASALT, Blocks.SMOOTH_BASALT, Blocks.BLACKSTONE,
+            Blocks.SMOOTH_BASALT, Blocks.DEEPSLATE, Blocks.BLACKSTONE, Blocks.BASALT);
+    /** La roca de las catedrales del desierto. */
+    private static final BlockState[] SANDS = states(Blocks.SMOOTH_SANDSTONE, Blocks.SANDSTONE, Blocks.SMOOTH_SANDSTONE,
+            Blocks.ORANGE_TERRACOTTA, Blocks.SMOOTH_SANDSTONE, Blocks.SANDSTONE, Blocks.WHITE_TERRACOTTA, Blocks.SMOOTH_SANDSTONE);
+
+    private static BlockState leaves(Block block) {
+        return block.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+    }
+
     /** Flores del jardin de las cuevas con claraboya. */
     private static final BlockState[] FLOWERS = {Blocks.AZALEA.defaultBlockState(), Blocks.PINK_TULIP.defaultBlockState(),
             Blocks.FLOWERING_AZALEA.defaultBlockState(), Blocks.LILY_OF_THE_VALLEY.defaultBlockState(),
@@ -88,7 +103,15 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
             states(Blocks.TERRACOTTA, Blocks.ORANGE_TERRACOTTA, Blocks.TERRACOTTA, Blocks.WHITE_TERRACOTTA,
                     Blocks.ORANGE_TERRACOTTA, Blocks.SMOOTH_SANDSTONE, Blocks.BROWN_TERRACOTTA, Blocks.ORANGE_TERRACOTTA),
             states(Blocks.STONE, Blocks.ANDESITE, Blocks.STONE, Blocks.MOSSY_COBBLESTONE, Blocks.STONE, Blocks.COBBLESTONE,
-                    Blocks.TUFF, Blocks.STONE)};
+                    Blocks.TUFF, Blocks.STONE),
+            // Arenisca a franjas, de abajo arriba
+            states(Blocks.SMOOTH_SANDSTONE, Blocks.SANDSTONE, Blocks.SMOOTH_SANDSTONE, Blocks.ORANGE_TERRACOTTA, Blocks.TERRACOTTA,
+                    Blocks.ORANGE_TERRACOTTA, Blocks.RED_TERRACOTTA, Blocks.LIGHT_GRAY_TERRACOTTA),
+            // La montana de colores, de abajo arriba
+            states(Blocks.RED_TERRACOTTA, Blocks.LIGHT_GRAY_TERRACOTTA, Blocks.TERRACOTTA, Blocks.LIGHT_GRAY_TERRACOTTA,
+                    Blocks.RED_TERRACOTTA, Blocks.SMOOTH_RED_SANDSTONE, Blocks.LIGHT_GRAY_TERRACOTTA, Blocks.ORANGE_TERRACOTTA,
+                    Blocks.WHITE_TERRACOTTA, Blocks.YELLOW_TERRACOTTA, Blocks.CALCITE, Blocks.OXIDIZED_COPPER,
+                    Blocks.LIGHT_BLUE_TERRACOTTA, Blocks.WHITE_TERRACOTTA, Blocks.CYAN_TERRACOTTA, Blocks.RED_TERRACOTTA)};
 
     private static BlockState[] states(Block... blocks) {
         BlockState[] out = new BlockState[blocks.length];
@@ -97,7 +120,10 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
     }
 
     /** El bloque de una pared de esa zona. */
-    static BlockState face(int rock, int x, int y, int z) { return FACES[rock][Rock.face(x, y, z)]; }
+    static BlockState face(Rock.Paint paint, int x, int y, int z) {
+        return FACES[paint.rock()][paint.rock() >= Rock.BANDS ? Rock.band(paint, x, y, z) : Rock.face(x, y, z)];
+    }
+
     /** Lo que la superficie pone y no pega ni en una pared de roca ni en el suelo de una cueva. */
     private static final Set<Block> SOIL = Set.of(Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.COARSE_DIRT, Blocks.PODZOL,
             Blocks.MYCELIUM, Blocks.SAND, Blocks.RED_SAND, Blocks.GRAVEL, Blocks.MUD, Blocks.SNOW_BLOCK,
@@ -216,7 +242,7 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
                             Math.max(fall, caves.to[x * 16 + z])));
                     boolean seen = false, landed = false;
                     for (int y = top; y >= bottom; y--) {
-                        BlockState state = natural(c, caves, fall, x, y, z);
+                        BlockState state = natural(c, caves, fall, pos.getMinBlockX(), pos.getMinBlockZ(), x, y, z);
                         if (beard != null) state = adapt(beard, c, pos, x, y, z, state);
                         if (state == AIR) continue;
                         int index = y - bottom;
@@ -239,8 +265,10 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
         spans.put(pos.toLong(), new short[][] {caves.from, caves.to});
     }
 
-    private static BlockState natural(Column c, Caverns.Result caves, int fall, int x, int y, int z) {
+    private static BlockState natural(Column c, Caverns.Result caves, int fall, int x0, int z0, int x, int y, int z) {
         int code = caves.at(x, y, z);
+        if (code == Caverns.EMBER) return EMBERS[(x * 7349 ^ y * 9151 ^ z * 6521) >>> 4 & 7];
+        if (code == Caverns.SANDSTONE) return SANDS[Rock.face(x0 + x, y, z0 + z)];
         if (code == Caverns.FLOWER) return FLOWERS[Math.floorMod(x * 31 + z * 17 + y, FLOWERS.length)];
         // Por encima del suelo solo cuentan los arcos, salientes y demas
         if (y > c.ground() && code != Caverns.ROCK) return ROCKS[code];
@@ -311,7 +339,8 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
                         if (SOIL.contains(state.getBlock())) chunk.setBlockState(pos, y < 0 ? DEEPSLATE : STONE, false);
                     }
                 }
-                int rock = geography().rock(wx, wz), column = x * 16 + z;
+                int column = x * 16 + z;
+                Rock.Paint rock = geography().paint(wx, wz);
                 // Arcos, salientes y agujas: por fuera, de la roca de la zona
                 if (span[1][column] != 0) {
                     for (int y = Math.max(span[0][column], 0) - 1; y <= span[1][column] + 1; y++) {
@@ -324,6 +353,19 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
                     if (SOIL.contains(chunk.getBlockState(pos.set(x, ground, z)).getBlock())) {
                         chunk.setBlockState(pos, face(rock, wx, ground, wz), false);
                     }
+                }
+                boolean soft = SOIL.contains(chunk.getBlockState(pos.set(x, ground, z)).getBlock());
+                if (soft && slope < 4 && rock.rock() == Rock.RAINBOW && Rock.face(wx, 1, wz) != 3) {
+                    // La montana de colores va pintada tambien en los rellanos
+                    for (int y = ground; y > ground - 5; y--) {
+                        BlockState state = chunk.getBlockState(pos.set(x, y, z));
+                        if (state == STONE || SOIL.contains(state.getBlock())) chunk.setBlockState(pos, face(rock, wx, y, wz), false);
+                    }
+                    continue;
+                }
+                if (soft && slope < 4 && rock.rock() == Rock.WHITE && Rock.face(wx, 1, wz) < 5 && geography().limestone(wx, wz)) {
+                    // Losas de caliza, con tierra en las grietas
+                    chunk.setBlockState(pos.set(x, ground, z), face(rock, wx, ground, wz), false);
                 }
                 if (slope < 4) continue;
                 // Los acantilados son de roca, pero en los rellanos queda hierba y crecen arboles

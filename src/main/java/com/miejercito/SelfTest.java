@@ -40,7 +40,7 @@ final class SelfTest {
     private static void scenery(net.minecraft.world.level.chunk.ChunkAccess chunk, BlockPos.MutableBlockPos pos,
                                 com.miejercito.mundo.terreno.Geography.Column c, java.util.Map<String, Integer> found) {
         boolean open = false;
-        for (int y = 40; y < Math.max(c.top(), c.fall()) + 45; y++) {
+        for (int y = 40; y < Math.max(c.top(), c.fall()) + 95; y++) {
             var state = chunk.getBlockState(pos.setY(y));
             if (state.isAir()) {
                 open = true;
@@ -49,10 +49,14 @@ final class SelfTest {
             String name = ForgeRegistries.BLOCKS.getKey(state.getBlock()).getPath();
             if (name.contains("vine")) found.merge("enredadera", 1, Integer::sum);
             else if (name.equals("lily_pad")) found.merge("nenufar", 1, Integer::sum);
+            else if (name.equals("bone_block")) found.merge("hueso", 1, Integer::sum);
+            else if (name.endsWith("_wood")) found.merge("tronco gigante", 1, Integer::sum);
+            else if (name.equals("lava")) found.merge("lava", 1, Integer::sum);
+            else if (name.equals("oxidized_copper") || name.equals("yellow_terracotta")) found.merge("franjas", 1, Integer::sum);
             else if (state.is(net.minecraft.tags.BlockTags.FLOWERS)) found.merge("flor", 1, Integer::sum);
             else if (state.is(net.minecraft.tags.BlockTags.LEAVES)) found.merge("hojas", 1, Integer::sum);
             else if (!state.getFluidState().isEmpty() && y > c.top()) found.merge("agua cayendo", 1, Integer::sum);
-            else if (open && state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)) found.merge("techo de roca", 1, Integer::sum);
+            else if (open && (state.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) || name.contains("sandstone") || name.equals("calcite"))) found.merge("techo de roca", 1, Integer::sum);
             open = false;
         }
     }
@@ -118,7 +122,7 @@ final class SelfTest {
             }
         }
         long made = TerrainGenerator.CHUNKS.get();
-        LOG.info("PAISAJE: {}", scenic);
+        LOG.info("PAISAJE en {} ({}): {}", centre.toShortString(), geography.wonder(centre.getX(), centre.getZ()), scenic);
         String text = "TERRENO: firme donde se preveia " + same + " de " + columns + "; con agua " + wet + "; alturas " + low + " a "
                 + high + "; huecos bajo tierra " + caves + " (hondos " + deep + "); sorteo de ciudades igual al del juego " + matched
                 + " de " + sites + "; " + (made - before) + " chunks nuevos en " + (System.nanoTime() - start) / 1000000 + " ms; relleno medio "
@@ -134,7 +138,9 @@ final class SelfTest {
         String[] types = {"house", "tavern", "temple", "barracks", "manor", "mansion", "palace", "bench", "cart",
                 "statue", "flowerbed", "crates", "stall", "well", "fountain", "tower", "tree", "lamp", "shop_0",
                 "shop_5", "cathedral", "guild"};
-        for (Palette palette : Palette.ALL) {
+        java.util.List<Palette> palettes = new java.util.ArrayList<>();
+        for (Palette palette : Palette.ALL) for (int place = 0; place < 7; place++) palettes.add(palette.local(place));
+        for (Palette palette : palettes) {
             for (int seed = 0; seed < 12; seed++) {
                 for (String type : types) texts.addAll(Architecture.build(type, seed, palette).blocks.values());
             }

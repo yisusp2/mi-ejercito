@@ -13,11 +13,11 @@ import static com.miejercito.mundo.terreno.Noise.*;
 
 /**
  * Las formas que no caben en un mapa de alturas: arcos y agujas en la costa, puentes naturales sobre las
- * gargantas, paredes con salientes, cuevas con claraboya y cuevas de las que sale un rio. Se escriben sobre
+ * gargantas, paredes con salientes, cuevas con claraboya y rios subterraneos. Se escriben sobre
  * los bloques del chunk, y como cada una se define por su sitio en el mundo, casan entre chunks.
  */
 final class Forms {
-    private static final double COAST = 470, GORGE = 260, SKYLIGHT = 620;
+    private static final double COAST = 470, GORGE = 260, SKYLIGHT = 560;
 
     private final int seed;
     private final Geography geo;
@@ -36,7 +36,7 @@ final class Forms {
     /** Un puente natural: va de una pared a otra a la altura "deck". */
     private record Bridge(double x, double z, double dx, double dz, double half, double deck, double thick, double wide) {}
 
-    private record Skylight(double x, double z, int top, double r, double exit, int id) {}
+    private record Skylight(double x, double z, int top, double r, double exit, int id, boolean ember) {}
 
     Forms(int seed, Geography geo, Rivers rivers) {
         this.seed = seed + 17000;
@@ -119,8 +119,8 @@ final class Forms {
 
     private Optional<Skylight> skylight(long key) {
         int i = Cache.x(key), j = Cache.z(key), s = seed + 2;
-        if (rand(s, i, j, 0) > 0.7) return Optional.empty();
-        for (int n = 0; n < 5; n++) {
+        if (rand(s, i, j, 0) > 0.85) return Optional.empty();
+        for (int n = 0; n < 14; n++) {
             double x = (i + 0.2 + 0.6 * rand(s, i, j, 1 + n * 2)) * SKYLIGHT, z = (j + 0.2 + 0.6 * rand(s, i, j, 2 + n * 2)) * SKYLIGHT;
             Column c = geo.plain(floor(x), floor(z));
             double r = 34 + 24 * rand(s, i, j, 20);
@@ -135,8 +135,8 @@ final class Forms {
                 high = Math.max(high, o.ground());
                 dry &= !o.wet();
             }
-            if (!dry || high - low > 16) continue;
-            return Optional.of(new Skylight(x, z, low, r, rand(s, i, j, 21) * Math.PI * 2, mix(s, i, j)));
+            if (!dry || high - low > 21) continue;
+            return Optional.of(new Skylight(x, z, low, r, rand(s, i, j, 21) * Math.PI * 2, mix(s, i, j), rand(s, i, j, 22) < 0.3));
         }
         return Optional.empty();
     }
@@ -147,7 +147,19 @@ final class Forms {
         for (int i = ci - 1; i <= ci + 1; i++) {
             for (int j = cj - 1; j <= cj + 1; j++) {
                 Optional<Skylight> k = skylights.get(i, j);
-                if (k.isPresent() && Math.hypot(x - k.get().x, z - k.get().z) < k.get().r + 4) return true;
+                if (k.isPresent() && !k.get().ember && Math.hypot(x - k.get().x, z - k.get().z) < k.get().r + 4) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Si hay una de estas cuevas a menos de esa distancia. */
+    boolean cave(double x, double z, double margin) {
+        int ci = floor(x / SKYLIGHT), cj = floor(z / SKYLIGHT);
+        for (int i = ci - 1; i <= ci + 1; i++) {
+            for (int j = cj - 1; j <= cj + 1; j++) {
+                Optional<Skylight> k = skylights.get(i, j);
+                if (k.isPresent() && Math.hypot(x - k.get().x, z - k.get().z) < k.get().r + margin) return true;
             }
         }
         return false;
@@ -155,14 +167,14 @@ final class Forms {
 
     /** Si hay algo ahi que una carretera no deberia pisar. */
     boolean blocked(int x, int z) {
-        if (garden(x, z)) return true;
+        if (cave(x, z, 4)) return true;
         Optional<Bridge> b = bridges.get(floor(x / GORGE), floor(z / GORGE));
         return b.isPresent() && Math.hypot(x - b.get().x, z - b.get().z) < 14;
     }
 
     // ---------- Bloques ----------
 
-    private static final class Edit {
+    static final class Edit {
         final Result out;
         final int x0, z0;
 
@@ -227,7 +239,7 @@ final class Forms {
                         .filter(k -> Math.hypot(k.x - x0 - 8, k.z - z0 - 8) < k.r + 175).ifPresent(holes::add);
             }
         }
-        List<Rivers.Source> sources = rivers.sources(x0 + 8, z0 + 8);
+        List<Burrow> burrows = rivers.burrows(x0 + 8, z0 + 8);
         Rock.Joint j = new Rock.Joint();
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
@@ -238,7 +250,7 @@ final class Forms {
                 for (Shore s : near) coast(edit, s, c, j, x, z, lx, lz);
                 for (Bridge b : spans) span(edit, b, c, j, x, z, lx, lz);
                 for (Skylight k : holes) hollow(edit, k, c, x, z, lx, lz);
-                for (Rivers.Source s : sources) spring(edit, s, c, x, z, lx, lz);
+                for (Burrow b : burrows) b.write(edit, c, x, z, lx, lz);
             }
         }
     }
@@ -259,8 +271,8 @@ final class Forms {
         double steep = smooth(9, 24, high - low);
         if (steep <= 0) return;
         for (int y = Math.max(low, GeoConfig.WATER - 20) + 1; y <= high + 3; y++) {
-            double wx = at3(seed + 4, x / 27.0, y / 11.0, z / 27.0), wz = at3(seed + 5, x / 27.0, y / 11.0, z / 27.0);
-            int other = geo.surface(x + (int) Math.round(wx * reach * 1.25 * steep), z + (int) Math.round(wz * reach * 1.25 * steep));
+            double wx = at3(seed + 4, x / 27.0, y / 16.0, z / 27.0), wz = at3(seed + 5, x / 27.0, y / 16.0, z / 27.0);
+            int other = geo.surface(x + (int) Math.round(wx * reach * 0.95 * steep), z + (int) Math.round(wz * reach * 0.95 * steep));
             if (y <= g && y > other) {
                 edit.set(lx, y, lz, y <= GeoConfig.WATER && c.coast() < 70 ? WATER : AIR);
             } else if (y > g && y <= other) {
@@ -305,16 +317,17 @@ final class Forms {
         for (int y = Math.max(c.top() + 1, (int) under); y <= deck; y++) edit.set(lx, y, lz, SOLID);
         // Enredaderas que cuelgan del arco
         if (rand(seed + 11, x, z, 0) > 0.17 || across > 0.95) return;
-        vine(edit, lx, lz, (int) under - 1, c.top() + 3, 4 + (int) (13 * rand(seed + 11, x, z, 1)), x, z);
+        vine(edit, lx, lz, (int) under - 1, c.top() + 3, 4 + (int) (13 * rand(seed + 11, x, z, 1)), x, z, seed + 12);
     }
 
-    private void vine(Edit edit, int lx, int lz, int from, int floor, int length, int x, int z) {
-        if (edit.out.at(lx, from + 1, lz) == AIR) return;
+    static void vine(Edit edit, int lx, int lz, int from, int floor, int length, int x, int z, int seed) {
+        byte above = edit.out.at(lx, from + 1, lz);
+        if (above == AIR || above == WATER) return;
         for (int k = 0; k < length; k++) {
             int y = from - k;
             if (y <= floor) return;
             boolean last = k == length - 1 || y == floor + 1;
-            edit.set(lx, y, lz, last ? VINE_TIP : (mix(seed + 12, x + y * 7, z) >>> 6 & 7) == 0 ? VINE_LIT : VINE);
+            edit.set(lx, y, lz, last ? VINE_TIP : (mix(seed, x + y * 7, z) >>> 6 & 7) == 0 ? VINE_LIT : VINE);
         }
     }
 
@@ -331,6 +344,10 @@ final class Forms {
                 for (int y = floor + 1; y <= floor + 5 - (Math.abs(v) > 2.6 ? 1 : 0); y++) edit.set(lx, y, lz, AIR);
                 if (edit.out.at(lx, floor, lz) != ROCK) edit.set(lx, floor, lz, ROCK);
             }
+        }
+        if (k.ember) {
+            ember(edit, k, c, x, z, lx, lz);
+            return;
         }
         double rough = 1 + 0.16 * wave(k.id, x, z, 24), t = d * rough / k.r;
         if (t >= 1) return;
@@ -363,37 +380,52 @@ final class Forms {
         else if (roll < 0.42) edit.set(lx, f + 1, lz, FLOWER);
         // Enredaderas del techo y del borde de la claraboya
         double hang = d < mouth + 5 ? 0.22 : 0.06;
-        if (!open && rand(k.id + 7, x, z, 0) < hang) vine(edit, lx, lz, ceiling, f + 4, 3 + (int) (14 * rand(k.id + 7, x, z, 1)), x, z);
+        if (!open && rand(k.id + 7, x, z, 0) < hang) vine(edit, lx, lz, ceiling, f + 4, 3 + (int) (14 * rand(k.id + 7, x, z, 1)), x, z, seed + 12);
     }
 
-    /** El rio sale de una cueva: boca de roca con musgo, agua dentro y una sala al fondo. */
-    private void spring(Edit edit, Rivers.Source s, Column c, int x, int z, int lx, int lz) {
-        double t = (x - s.x()) * s.dx() + (z - s.z()) * s.dz(), v = (z - s.z()) * s.dx() - (x - s.x()) * s.dz()
-                - 5 * Math.sin(Math.max(0, t) / 17.0);
-        if (t < -6 || t > s.length() + 16) return;
-        double r = 6.2 + 1.4 * wave(seed + 13, x, z, 15);
-        double far = Math.hypot(t - s.length() + 4, v);
-        boolean room = far < 13;
-        double side = room ? far * 0.5 : Math.abs(v);
-        int level = s.level();
-        if (c.ground() <= level || c.wet() || side > r + 3) return;
-        if (side >= r || t > s.length() && !room) {
-            // El marco y las paredes, siempre macizos para que el agua no se escape
-            for (int y = level - 5; y <= level + 10; y++) {
-                if (y > c.ground()) break;
-                byte was = edit.out.at(lx, y, lz);
-                if (was == AIR || was == WATER) edit.set(lx, y, lz, ROCK);
-                else if (t < 9 && y > level - 1) edit.set(lx, y, lz, COBBLE);
-            }
-            return;
+    /** Una sima de lava: un rio que baja a escalones entre bloques de basalto, y chorros que caen del techo. */
+    private void ember(Edit edit, Skylight k, Column c, int x, int z, int lx, int lz) {
+        double cos = Math.cos(k.exit), sin = Math.sin(k.exit), dx = x - k.x, dz = z - k.z;
+        // "s" va de la charca (hacia la salida) a lo alto del rio
+        double s = -(dx * cos + dz * sin), v = dz * cos - dx * sin, half = k.r * 0.98, wide = k.r * 0.62;
+        double e = Math.sqrt(s * s / (half * half) + v * v / (wide * wide)) * (1 + 0.2 * wave(k.id, x, z, 22) + 0.07 * wave(k.id + 1, x, z, 8));
+        if (e >= 1) return;
+        int low = k.top - 57;
+        Rock.Joint j = new Rock.Joint();
+        Rock.joint(k.id, x, z, 3.4, j);
+        double js = -((j.x - k.x) * cos + (j.z - k.z) * sin), jv = (j.z - k.z) * cos - (j.x - k.x) * sin;
+        double t = clamp((js + half * 0.35) / (half * 1.25), 0, 1);
+        int step = low + (int) (Math.floor(t * 9) * 2.4);
+        double bend = wide * 0.3 * Math.sin(s / 13.0 + k.id), off = Math.abs(v - bend), pool = Math.hypot(s + half * 0.55, v) / (wide * 0.62);
+        double flow = 2.6 + 1.6 * rand(k.id, floor(t * 9), 0, 0);
+        double dome = Math.sqrt(1 - e * e), roof = low + 15 + 24 * Math.pow(dome, 0.8) + 9 * t + 4 * (j.a - 0.5) * 2;
+        // La grieta por la que entra la luz
+        boolean open = Math.abs(v - bend * 0.5 + 3 * wave(k.id + 2, x, z, 13)) < 3.8 * (1 - Math.abs(s) / (half * 0.62));
+        int ceiling = open ? c.ground() + 1 : (int) Math.min(roof, c.ground() - 7);
+        boolean lava = pool < 1 || off < flow && s < half * 0.92 && t > 0;
+        int floor, level = pool < 1 ? low : step;
+        if (lava) {
+            floor = level - 2;
+        } else {
+            // Bloques amontonados: cada vez mas altos hacia las paredes
+            double bank = Math.min(pool < 1.4 ? 1 : 9, 1 + Math.max(0, Math.abs(jv - bend) - 3) * 0.3);
+            floor = step + (int) Math.round(bank * (0.3 + 1.1 * j.b) + 13 * Math.pow(e, 7));
+            floor = Math.max(floor, level + 1);
         }
-        double bow = Math.sqrt(1 - side / r * (side / r));
-        int roof = level + 2 + (int) ((room ? 13 : 8.5) * bow), bed = level - 1 - (int) (2.6 * bow);
-        for (int y = level - 6; y <= bed; y++) edit.set(lx, y, lz, y == bed ? COBBLE : ROCK);
-        for (int y = bed + 1; y <= Math.min(roof, c.ground()); y++) edit.set(lx, y, lz, y <= level ? WATER : AIR);
-        if (roof < c.ground()) {
-            for (int y = roof + 1; y <= Math.min(roof + 3, c.ground()); y++) if (t < 9) edit.set(lx, y, lz, COBBLE);
-            if (rand(seed + 14, x, z, 0) < 0.16) vine(edit, lx, lz, roof, level + 2, 1 + (int) (4 * rand(seed + 14, x, z, 1)), x, z);
+        for (int y = low - 6; y <= floor; y++) edit.set(lx, y, lz, y == floor && lava ? MAGMA : EMBER);
+        for (int y = floor + 1; y <= ceiling; y++) edit.set(lx, y, lz, lava && y <= level ? LAVA : AIR);
+        // El borde de cada escalon del rio
+        if (lava && pool >= 1) {
+            double ahead = clamp((js + 3.4 + half * 0.35) / (half * 1.25), 0, 1);
+            int upper = low + (int) (Math.floor(ahead * 9) * 2.4);
+            for (int y = level + 1; y <= upper; y++) edit.set(lx, y, lz, LAVA_FALL);
         }
+        for (int n = 0; n < 7 && !open; n++) {
+            double fs = half * (-0.62 + 1.3 * rand(k.id, n, 1, 0)), fv = wide * (0.18 + 0.5 * rand(k.id, n, 1, 1)) * (n % 2 == 0 ? 1 : -1);
+            if (Math.max(Math.abs(s - fs), Math.abs(v - fv)) > 0.6 + 1.1 * rand(k.id, n, 1, 2)) continue;
+            for (int y = floor + 1; y <= ceiling; y++) edit.set(lx, y, lz, LAVA_FALL);
+            edit.set(lx, floor, lz, MAGMA);
+        }
+        if (!open) for (int y = ceiling + 1; y <= Math.min(ceiling + 4, c.ground() - 3); y++) edit.set(lx, y, lz, EMBER);
     }
 }

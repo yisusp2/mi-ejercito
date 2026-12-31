@@ -21,7 +21,10 @@ public final class Caverns {
     /** Lo que hay en un bloque. ROCK es la piedra normal; el resto de rocas son formaciones. */
     public static final byte ROCK = 0, AIR = 1, WATER = 2, LAVA = 3, TUFF = 4, CALCITE = 5, BASALT = 6, CRYSTAL = 7,
             GLOW = 8, DRIPSTONE = 9, MAGMA = 10, BLACKSTONE = 11, MOSS = 12, SOLID = 13, GRASS = 14, DIRT = 15,
-            PLANT = 16, FLOWER = 17, VINE = 18, VINE_LIT = 19, VINE_TIP = 20, COBBLE = 21;
+            PLANT = 16, FLOWER = 17, VINE = 18, VINE_LIT = 19, VINE_TIP = 20, COBBLE = 21,
+            /** Agua y lava cayendo, y los materiales de las formas grandes. */
+            FALL = 22, LAVA_FALL = 23, BONE = 24, BARK = 25, BARK_DARK = 26, LEAF = 27, DRAGON = 28, DRAGON_RED = 29,
+            DRAGON_LEAF = 30, EMBER = 31, SANDSTONE = 32;
 
     public static final class Result {
         /** Primer bloque del relleno y cuantos hay por columna. Indice (x * 16 + z) * height + y - bottom. */

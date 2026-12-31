@@ -20,7 +20,7 @@ final class Cascades {
         void at(double x, double z, double[] out);
     }
 
-    static final double CIRQUE = 1500;
+    static final double CIRQUE = 1050;
     private static final int JUMP = 190;
     private static final double[] LEDGE = {7, 24, 42, 61}, RISER = {31, 26, 29, 22};
 
@@ -44,11 +44,10 @@ final class Cascades {
     private Optional<Cirque> cirque(long key) {
         int i = Cache.x(key), j = Cache.z(key);
         double[] at = new double[4];
-        if (rand(seed, i, j, 60) > 0.7) return Optional.empty();
-        for (int n = 0; n < 16; n++) {
+        for (int n = 0; n < 26; n++) {
             double x = (i + 0.2 + 0.6 * rand(seed, i, j, n * 2)) * CIRQUE, z = (j + 0.2 + 0.6 * rand(seed, i, j, n * 2 + 1)) * CIRQUE;
             ground.at(x, z, at);
-            if (at[1] < 260 || at[2] < 38 || at[2] > 200 || at[3] < 95 || geo.nearCity(x, z, 330)) continue;
+            if (at[1] < 200 || at[2] < 20 || at[2] > 210 || at[3] < 75 || geo.nearCity(x, z, 300)) continue;
             double r = 38 + 24 * rand(seed, i, j, 50), low = 1e9, high = -1e9, up = 0, sx = 0, sz = 0;
             boolean wet = false;
             for (int k = 0; k < 12; k++) {
@@ -62,7 +61,7 @@ final class Cascades {
                 wet |= at[3] < 20 || at[1] < 60;
                 up = Math.max(up, at[0]);
             }
-            if (wet || high - low > 46 || up - low < 42) continue;
+            if (wet || high - low > 46 || up - low < 34) continue;
             return Optional.of(new Cirque(x, z, r, Math.atan2(sz, sx), (int) (low + (high - low) * 0.3) - 1,
                     0.8 + 0.5 * rand(seed, i, j, 51), 4 + (int) (rand(seed, i, j, 52) * 3), mix(seed, i, j)));
         }
@@ -204,7 +203,7 @@ final class Cascades {
                     way = w;
                 }
             }
-            if (best < 20 || geo.built(x, z, 40)) continue;
+            if (best < 20 || geo.built(x, z, 40) || n > 1 && Climate.arid(geo.heat(x, z), geo.rain(x, z)) > 0.4) continue;
             Map<Long, Column> made = trace(x, z, WAYS[way], rand(s, i, j, 30), best);
             if (made != null) return made;
         }

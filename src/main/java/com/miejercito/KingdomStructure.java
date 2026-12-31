@@ -191,6 +191,7 @@ public class KingdomStructure extends Structure {
         info.putString("House", Names.house(culture, kingdom));
         info.putInt("Race", race);
         info.putInt("Culture", culture);
+        info.putInt("Place", context.chunkGenerator() instanceof TerrainGenerator terrain ? terrain.geography().setting(x, z) : 0);
         info.putString("City", Names.city(culture, random));
         info.putInt("Size", size.ordinal());
         info.putLong("Seed", seed);

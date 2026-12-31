@@ -1,6 +1,7 @@
 package com.miejercito;
 
 import com.miejercito.mundo.*;
+import com.miejercito.mundo.terreno.Geography;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
@@ -113,7 +114,7 @@ public class CityPiece extends StructurePiece {
     public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator,
                             RandomSource random, BoundingBox box, ChunkPos chunk, BlockPos pivot) {
         CityPlan city = plan();
-        Palette palette = Palette.ALL[info.getInt("Culture")];
+        Palette palette = Palette.ALL[info.getInt("Culture")].local(info.getInt("Place"));
         ground(level, box, city, palette);
         fields(level, box, city, palette);
         for (CityPlan.Lot lot : city.lots) {
@@ -161,10 +162,20 @@ public class CityPiece extends StructurePiece {
                         case 2 -> "gravel";
                         default -> palette.lane();
                     });
-                    default -> Blocks.GRASS_BLOCK.defaultBlockState();
+                    default -> switch (info.getInt("Place")) {
+                        // En el desierto, arena con algun jardin regado
+                        case Geography.DESERT -> (garden(dx, dz) ? Blocks.GRASS_BLOCK : Blocks.SAND).defaultBlockState();
+                        case Geography.RED -> (garden(dx, dz) ? Blocks.GRASS_BLOCK : Blocks.COARSE_DIRT).defaultBlockState();
+                        case Geography.JUNGLE -> (garden(dx, dz) ? Blocks.MOSS_BLOCK : Blocks.GRASS_BLOCK).defaultBlockState();
+                        default -> Blocks.GRASS_BLOCK.defaultBlockState();
+                    };
                 }, 2);
             }
         }
+    }
+
+    private static boolean garden(int dx, int dz) {
+        return Math.sin(dx * 0.23 + Math.sin(dz * 0.11) * 2) + Math.sin(dz * 0.19) > 0.7;
     }
 
     /**
@@ -174,6 +185,8 @@ public class CityPiece extends StructurePiece {
     private void fields(WorldGenLevel level, BoundingBox box, CityPlan city, Palette palette) {
         int extent = city.size.radius + city.size.fields;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        // Con nieve no hay sembrados: bayas y calabazas
+        boolean cold = info.getInt("Place") == Geography.SNOW;
         String[] crops = {"wheat[age=7]", "wheat[age=5]", "carrots[age=7]", "potatoes[age=7]", "beetroots[age=3]"};
         for (int x = box.minX(); x <= box.maxX(); x++) {
             for (int z = box.minZ(); z <= box.maxZ(); z++) {
@@ -209,6 +222,11 @@ public class CityPiece extends StructurePiece {
                     }
                 } else if (Math.floorMod(plot, 9) == 4) {
                     continue;
+                } else if (cold) {
+                    int kind = Math.floorMod(plot, 3);
+                    if (kind == 2 || (u + v) % 2 == 0) continue;
+                    level.setBlock(ground, Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+                    level.setBlock(above, state(kind == 0 ? "sweet_berry_bush[age=2]" : Math.floorMod(u * v, 5) == 0 ? "pumpkin" : "fern"), 2);
                 } else {
                     level.setBlock(ground, state("farmland[moisture=7]"), 2);
                     level.setBlock(above, state(crops[Math.floorMod(plot, crops.length)]), 2);

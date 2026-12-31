@@ -15,6 +15,42 @@ public record Palette(String wall, String wall2, String base, String log, String
                 stone, stoneStairs, stoneWall, lane, plaza);
     }
 
+    private Palette of(String wall, String wall2, String base, String log, String planks, String leaves, String stone,
+                       String stoneStairs, String stoneWall, String lane, String plaza) {
+        String wood = planks.replace("_planks", "");
+        boolean same = planks.equals(planks());
+        return new Palette(wall, wall2, base, log, planks, same ? stairs : wood + "_stairs", same ? slab : wood + "_slab", roofStairs, roof,
+                same ? door : wood + "_door", same ? fence : wood + "_fence", color, leaves, stone, stoneStairs, stoneWall, lane, plaza);
+    }
+
+    /**
+     * La misma cultura, construyendo con lo que da el lugar: la piedra y el arbolado son los del sitio, y los
+     * tejados y colores los suyos. Los lugares son los de {@code Geography.setting}.
+     */
+    public Palette local(int place) {
+        return switch (place) {
+            // Desierto: arenisca
+            case 1 -> of("smooth_sandstone", wall, "sandstone", "stripped_acacia_log", "acacia_planks", "acacia_leaves", "cut_sandstone",
+                    "sandstone_stairs", "sandstone_wall", "packed_mud", "smooth_sandstone");
+            // Nieve: piedra y madera oscura
+            case 2 -> of(wall, wall2, "cobblestone", "spruce_log", "spruce_planks", "spruce_leaves", "stone_bricks", "stone_brick_stairs",
+                    "stone_brick_wall", "gravel", "polished_andesite");
+            // Selva: ladrillo con musgo y madera de selva
+            case 3 -> of(wall, wall2, "mossy_cobblestone", "jungle_log", "jungle_planks", "jungle_leaves", "mossy_stone_bricks",
+                    "mossy_stone_brick_stairs", "mossy_stone_brick_wall", "moss_block", "mossy_stone_bricks");
+            // Alta montana: andesita y pizarra
+            case 4 -> of(wall, wall2, "cobbled_deepslate", "spruce_log", planks, "spruce_leaves", "polished_andesite",
+                    "polished_andesite_stairs", "andesite_wall", "andesite", "stone_bricks");
+            // Costa: casas blancas sobre piedra clara
+            case 5 -> of("white_concrete", "light_blue_terracotta", "diorite", log, planks, leaves, "polished_diorite",
+                    "polished_diorite_stairs", "diorite_wall", "gravel", "smooth_stone");
+            // Tierras rojas: arenisca roja y barro
+            case 6 -> of("terracotta", "white_terracotta", "red_sandstone", "stripped_acacia_log", "acacia_planks", "acacia_leaves",
+                    "cut_red_sandstone", "red_sandstone_stairs", "red_sandstone_wall", "packed_mud", "smooth_red_sandstone");
+            default -> this;
+        };
+    }
+
     public static final Palette[] ALL = {
             // Humanos: entramado claro y tejados de roble oscuro
             new Palette("white_terracotta", "bricks", "cobblestone", "oak_log", "spruce_planks", "oak_stairs",
