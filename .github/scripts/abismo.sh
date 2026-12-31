@@ -58,6 +58,7 @@ parar abismo.log
 echo "===== ABISMO ====="
 grep -E "ABISMO|Abismo|abismo_eterno|profundidad\)" abismo.log | sed -E 's/^\[[^]]*\] //' | cut -c1-1500
 grep -nE "ERROR|Exception|Couldn't (parse|load)" abismo.log | head -30
+grep -oE "ABISMO [a-z]+ en .*aire [1-9][0-9]*" abismo.log && AIRE=1
 mv run/world mundo_nuevo
 
 # Un mundo hecho con la version anterior tiene que seguir igual
@@ -86,3 +87,4 @@ echo "===== FOTOS ====="
 grep "FOTOS" cliente.log | sed -E 's/^.*FOTOS/FOTOS/' | cut -c1-300
 grep -nE "ERROR|Exception" cliente.log | head -20
 fotos
+[ -z "${AIRE:-}" ] || { echo "FALLO: hay aire bajo el mar"; exit 1; }

@@ -170,14 +170,32 @@ public final class PhotoTour {
         int[] levels = {57, 35, 0, -60, -130, -220, -330, -460, -620, -800};
         for (int i = 0; i < levels.length; i++) {
             int y = levels[i], n = i;
-            step(i < 2 ? 200 : 130, l -> {
+            if (i > 0) step(40, l -> {
                 BlockPos t = SIGHTS.get("fosa");
                 camera(l, t.getX(), y, t.getZ(), new Vec3(t.getX() + 60, y - 4, t.getZ() + 25));
+            }, null);
+            step(i < 2 ? 200 : 130, l -> {
+                BlockPos t = SIGHTS.get("fosa");
                 LOG.info("FOTOS profundidad {} -> y={}", 63 - y, y);
+                // La pared mas cercana, vista de lado
+                double best = 1e9, dir = 0.4;
+                for (int k = 0; k < 24 && n > 0; k++) {
+                    double a = k * Math.PI / 12;
+                    for (int d = 8; d < Math.min(best, 124); d += 4) {
+                        BlockPos p = new BlockPos((int) (t.getX() + Math.cos(a) * d), y - 6, (int) (t.getZ() + Math.sin(a) * d));
+                        if (l.getFluidState(p).isEmpty()) {
+                            best = d;
+                            dir = a;
+                        }
+                    }
+                }
+                double go = best > 1e8 ? 0 : best - 36, x = t.getX() + Math.cos(dir) * go, z = t.getZ() + Math.sin(dir) * go;
+                LOG.info("FOTOS   pared a {}", best);
+                camera(l, x, y, z, new Vec3(x + Math.cos(dir + 0.75) * 60, y - 6, z + Math.sin(dir + 0.75) * 60));
             }, String.format("1%d frente a %d", n, 63 - y));
             step(25, l -> {
-                BlockPos t = SIGHTS.get("fosa");
-                look = new Vec3(t.getX() + 24, y + 60, t.getZ() + 10);
+                ServerPlayer p = player(l);
+                look = new Vec3(p.getX() + 24, y + 60, p.getZ() + 10);
             }, String.format("1%d arriba a %d", n, 63 - y));
         }
         step(160, l -> {
@@ -192,13 +210,13 @@ public final class PhotoTour {
             step(260, l -> {
                 BlockPos t = SIGHTS.get(kind);
                 if (t == null) return;
-                double up = kind.equals("volcan") ? 95 : kind.equals("arco") ? 10 : 22, back = kind.equals("canon") ? 6 : 58;
+                double up = kind.equals("volcan") ? 95 : kind.equals("arco") ? 10 : 22, back = kind.equals("canon") ? 6 : kind.equals("arco") ? 34 : 50;
                 camera(l, t.getX() - back, Math.min(58, t.getY() + up), t.getZ() - back * 0.4, new Vec3(t.getX(), t.getY(), t.getZ()));
             }, "3 " + kind);
             // Lo mismo sin el efecto, para juzgar solo el terreno
             step(40, l -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().player.addEffect(
                     new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 60, 0, false, false))), "3 " + kind + " con vision nocturna");
-            step(70, null, null);
+            step(10, l -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().player.removeEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION)), null);
         }
         step(5, l -> {
             Runtime r = Runtime.getRuntime();

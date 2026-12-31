@@ -8,6 +8,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Camera;
@@ -37,7 +38,8 @@ import org.joml.Vector3f;
  * <li>el fondo: mas claro hacia la superficie y mas oscuro hacia abajo, para que las paredes se recorten contra la luz.</li>
  * </ul>
  * Solo actua con la camara bajo el agua del bioma, y entra y sale poco a poco. Todo son sumas sencillas: una muestra de biomas por
- * tick y un degradado por fotograma. La luz de antorchas y faroles no se toca.
+ * tick y unas esferas por fotograma. La luz de antorchas y faroles no se apaga: abajo del todo
+ * alumbra incluso un poco mas lejos, porque es la unica que hay.
  */
 @Mod.EventBusSubscriber(modid = MiEjercito.ID, value = Dist.CLIENT)
 public final class AbyssView {
@@ -45,17 +47,17 @@ public final class AbyssView {
 
     /** Profundidad, alcance de la vista, luz ambiente, color del agua a lo lejos, y color hacia arriba. */
     private static final float[][] STEPS = {
-            {0, 128, 0.80F, 0.105F, 0.420F, 0.580F, 0.50F, 0.90F, 0.98F},
-            {25, 124, 0.68F, 0.075F, 0.355F, 0.520F, 0.40F, 0.82F, 0.93F},
-            {60, 114, 0.50F, 0.045F, 0.265F, 0.420F, 0.24F, 0.66F, 0.82F},
-            {110, 102, 0.33F, 0.024F, 0.175F, 0.305F, 0.12F, 0.45F, 0.62F},
-            {180, 88, 0.185F, 0.011F, 0.098F, 0.190F, 0.045F, 0.25F, 0.39F},
-            {270, 74, 0.085F, 0.005F, 0.046F, 0.100F, 0.015F, 0.115F, 0.20F},
-            {380, 62, 0.028F, 0.002F, 0.018F, 0.045F, 0.005F, 0.040F, 0.080F},
-            {500, 53, 0.006F, 0.001F, 0.006F, 0.018F, 0.0015F, 0.011F, 0.026F},
-            {650, 46, 0, 0, 0.0015F, 0.006F, 0, 0.002F, 0.007F},
-            {820, 40, 0, 0, 0, 0.0012F, 0, 0, 0.0012F},
-            {1100, 36, 0, 0, 0, 0, 0, 0, 0}};
+            {0, 172, 0.82F, 0.105F, 0.420F, 0.580F, 0.50F, 0.90F, 0.98F},
+            {30, 166, 0.72F, 0.075F, 0.355F, 0.520F, 0.40F, 0.82F, 0.93F},
+            {80, 150, 0.56F, 0.045F, 0.265F, 0.420F, 0.24F, 0.66F, 0.82F},
+            {150, 132, 0.40F, 0.024F, 0.180F, 0.315F, 0.12F, 0.45F, 0.62F},
+            {240, 112, 0.255F, 0.011F, 0.108F, 0.208F, 0.045F, 0.25F, 0.39F},
+            {360, 94, 0.145F, 0.005F, 0.054F, 0.118F, 0.015F, 0.118F, 0.21F},
+            {490, 78, 0.075F, 0.002F, 0.023F, 0.058F, 0.005F, 0.044F, 0.092F},
+            {620, 66, 0.040F, 0.001F, 0.008F, 0.024F, 0.0015F, 0.013F, 0.034F},
+            {760, 58, 0.024F, 0, 0.002F, 0.008F, 0, 0.003F, 0.010F},
+            {900, 52, 0.015F, 0, 0, 0.002F, 0, 0, 0.002F},
+            {1100, 48, 0.011F, 0, 0, 0, 0, 0, 0}};
     private static final int FAR = 1, LIGHT = 2, FOG = 3, UP = 6;
 
     /** Cuanto actua (0 a 1), y los valores de la profundidad actual. */
@@ -119,15 +121,21 @@ public final class AbyssView {
             Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
             if (!active(camera)) return;
             float light = now[LIGHT] * day(level, partial), lamp = block / 15F;
-            // Lo que baja del cielo, azulado y mas cuanto mas hondo
+            // Lo que baja del cielo, azulado y mas cuanto mas hondo. Solo donde el agua ve el cielo o cerca: dentro de una cueva se nota menos
             float warm = Mth.clamp(now[LIGHT] / 0.8F, 0, 1);
-            float r = Math.max(colors.x * light, light * (0.28F + 0.42F * warm)), g = Math.max(colors.y * light, light * (0.72F + 0.20F * warm)), b = Math.max(colors.z * light, light);
-            // Con la tabla del juego, "sin luz" no es negro del todo: aqui abajo si, salvo junto a una luz de verdad
-            float black = 0.055F * (1 - Mth.clamp(now[LIGHT] / 0.20F, 0, 1)) * (1 - lamp);
-            float own = sky == 0 ? 1 : 1 - strength * (1 - light) * (1 - lamp);
-            colors.set(Mth.lerp(strength, colors.x, Math.max(colors.x * (sky == 0 ? 1 : own), r) - black),
-                    Mth.lerp(strength, colors.y, Math.max(colors.y * (sky == 0 ? 1 : own), g) - black),
-                    Mth.lerp(strength, colors.z, Math.max(colors.z * (sky == 0 ? 1 : own), b) - black));
+            float r = light * (0.24F + 0.46F * warm), g = light * (0.70F + 0.22F * warm), b = light;
+            // Una luz de verdad alumbra aqui mas lejos que en la superficie: es lo unico que hay
+            float deep = 1 - Mth.clamp(now[LIGHT] / 0.30F, 0, 1), glow = Math.max(blockLight, (0.25F + 0.75F * lamp) * lamp * (0.6F + 0.5F * deep));
+            glow = Mth.clamp(glow, 0, 1);
+            float lr = glow, lg = glow * (0.80F + 0.18F * glow), lb = glow * (0.62F + 0.34F * glow);
+            colors.set(Mth.clamp(Mth.lerp(strength, colors.x, Math.max(r, lr)), 0.0005F, 1), Mth.clamp(Mth.lerp(strength, colors.y, Math.max(g, lg)), 0.0010F, 1),
+                    Mth.clamp(Mth.lerp(strength, colors.z, Math.max(b, lb)), 0.0014F, 1));
+        }
+
+        /** Desde debajo del agua no se ven las nubes: el juego las pinta sin niebla de agua y se recortarian contra el fondo. */
+        @Override
+        public boolean renderClouds(ClientLevel level, int ticks, float partial, PoseStack pose, double x, double y, double z, Matrix4f projection) {
+            return active(Minecraft.getInstance().gameRenderer.getMainCamera());
         }
     }
 
@@ -145,10 +153,13 @@ public final class AbyssView {
     @SubscribeEvent
     public static void fog(ViewportEvent.RenderFog event) {
         if (event.getType() != FogType.WATER || !active(event.getCamera())) return;
-        event.setNearPlaneDistance(Mth.lerp(strength, event.getNearPlaneDistance(), -2));
-        event.setFarPlaneDistance(Mth.lerp(strength, event.getFarPlaneDistance(), now[FAR]));
+        event.setNearPlaneDistance(Mth.lerp(strength, event.getNearPlaneDistance(), 5));
+        event.setFarPlaneDistance(Mth.lerp(strength, event.getFarPlaneDistance(), far()));
         event.setCanceled(true);
     }
+
+    /** Alcance de la vista, sin pasar nunca de lo que el jugador tiene cargado. */
+    private static float far() { return Math.min(now[FAR], Math.max(32, Minecraft.getInstance().gameRenderer.getRenderDistance() - 10)); }
 
     // ---------- Fondo y rayos ----------
 
@@ -158,30 +169,62 @@ public final class AbyssView {
         if (!back && !front || !active(event.getCamera()) || Shaders.on()) return;
         ClientLevel level = Minecraft.getInstance().level;
         float day = day(level, event.getPartialTick());
-        if (back) backdrop(event.getPoseStack().last().pose(), day);
-        else if (ViewConfig.rays()) rays(event.getPoseStack().last().pose(), event.getCamera().getPosition(), level, event.getPartialTick(), day);
+        Matrix4f pose = event.getPoseStack().last().pose();
+        if (back) {
+            veil(pose, day, new float[] {60}, new float[] {strength}, false);
+            return;
+        }
+        veil(pose, day, radii(), VEILS, true);
+        if (ViewConfig.rays()) rays(pose, event.getCamera().getPosition(), level, event.getPartialTick(), day);
     }
 
-    /** Una esfera pintada detras de todo: el color de la niebla en el horizonte, claridad hacia arriba y negrura hacia abajo. */
-    private static void backdrop(Matrix4f pose, float day) {
+    /**
+     * La niebla del juego es de un solo color, y contra un fondo con degradado lo lejano se veria como una silueta plana. Por eso se
+     * pone encima una serie de velos transparentes, cada vez mas lejos, con el color de cada direccion: el ultimo lo tapa todo.
+     */
+    private static final int LAYERS = 9;
+    private static final float[] VEILS = new float[LAYERS];
+    static {
+        float before = 0;
+        for (int i = 0; i < LAYERS; i++) {
+            float t = (i + 1F) / LAYERS, cover = t * t * (3 - 2 * t);
+            VEILS[i] = (cover - before) / (1 - before);
+            before = Math.min(cover, 0.9999F);
+        }
+        VEILS[LAYERS - 1] = 1;
+    }
+
+    private static float[] radii() {
+        float[] all = new float[LAYERS];
+        for (int i = 0; i < LAYERS; i++) all[i] = far() * (0.34F + 0.60F * i / (LAYERS - 1));
+        return all;
+    }
+
+    private static final int ROWS = 16, COLS = 24;
+
+    /** Esferas alrededor de la camara: el color de la niebla en el horizonte, claridad hacia arriba y negrura hacia abajo. */
+    private static void veil(Matrix4f pose, float day, float[] radius, float[] alpha, boolean hidden) {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.depthMask(false);
-        RenderSystem.disableDepthTest();
+        if (hidden) RenderSystem.enableDepthTest();
+        else RenderSystem.disableDepthTest();
         RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferBuilder out = Tesselator.getInstance().getBuilder();
         out.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        int rows = 14, cols = 20;
-        for (int i = 0; i < rows; i++) {
-            for (int j = 0; j < cols; j++) {
-                for (int k = 0; k < 4; k++) {
-                    int a = i + (k == 1 || k == 2 ? 1 : 0), b = j + (k >= 2 ? 1 : 0);
-                    double pitch = Math.PI * (a / (double) rows - 0.5), yaw = Math.PI * 2 * b / cols, flat = Math.cos(pitch) * 60;
-                    float up = (float) Math.sin(pitch), t = up > 0 ? (float) Math.pow(up, 1.7) : 0, down = up < 0 ? 1 + up * 0.62F : 1;
-                    out.vertex(pose, (float) (Math.cos(yaw) * flat), up * 60, (float) (Math.sin(yaw) * flat))
-                            .color(Mth.clamp(Mth.lerp(t, now[FOG], now[UP]) * down * day, 0, 1), Mth.clamp(Mth.lerp(t, now[FOG + 1], now[UP + 1]) * down * day, 0, 1),
-                                    Mth.clamp(Mth.lerp(t, now[FOG + 2], now[UP + 2]) * down * day, 0, 1), strength).endVertex();
+        // De la mas lejana a la mas cercana
+        for (int n = radius.length - 1; n >= 0; n--) {
+            float a = hidden ? alpha[n] * strength : alpha[n];
+            for (int i = 0; i < ROWS; i++) {
+                for (int j = 0; j < COLS; j++) {
+                    for (int k = 0; k < 4; k++) {
+                        int row = i + (k == 1 || k == 2 ? 1 : 0), col = j + (k >= 2 ? 1 : 0);
+                        double pitch = Math.PI * (row / (double) ROWS - 0.5), yaw = Math.PI * 2 * col / COLS, flat = Math.cos(pitch) * radius[n];
+                        float up = (float) Math.sin(pitch), t = up > 0 ? (float) Math.pow(up, 1.7) : 0, down = up < 0 ? 1 + up * 0.62F : 1;
+                        out.vertex(pose, (float) (Math.cos(yaw) * flat), up * radius[n], (float) (Math.sin(yaw) * flat))
+                                .color(tone(0, t, down * day), tone(1, t, down * day), tone(2, t, down * day), a).endVertex();
+                    }
                 }
             }
         }
@@ -191,6 +234,8 @@ public final class AbyssView {
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
     }
+
+    private static float tone(int channel, float t, float k) { return Mth.clamp(Mth.lerp(t, now[FOG + channel], now[UP + channel]) * k, 0, 1); }
 
     /** Haces de luz que entran por la superficie y mueren a unas decenas de bloques: no llegan nunca al fondo. */
     private static void rays(Matrix4f pose, Vec3 eye, ClientLevel level, float partial, float day) {
