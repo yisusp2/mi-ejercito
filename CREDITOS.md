@@ -10,3 +10,6 @@ Se han reorganizado en carpetas sin modificar las imágenes.
 Los archivos `uniforme_*.png` son propios de este mod.
 
 La composición de capas y la genética siguen el sistema de MCA.
+
+El modelo, las texturas, las animaciones y los sonidos del Quebrantacumbres son propios de este mod; se generan con los
+programas de `herramientas/quebrantacumbres`, sin material de terceros.

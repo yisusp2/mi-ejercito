@@ -95,7 +95,7 @@ def ojos(det):
         a = norm(np.array([[x*.42, -.03, 1.0]]))[0]                       # mira algo hacia fuera
         R = np.stack([norm(np.cross([[0, 1, 0]], a[None]))[0], np.zeros(3), a], 1); R[:, 1] = np.cross(R[:, 2], R[:, 0])
         vv = v @ R.T*F.R_OJO+c; nn = n @ R.T
-        out.append(Pieza("ojo"+s, vv, orienta(vv, t[keep], nn), nn, rigido(len(vv), "cabeza"), escala=1.5, tono=5))
+        out.append(Pieza("ojo"+s, vv, orienta(vv, t[keep], nn), nn, rigido(len(vv), "cabeza"), escala=4.0, tono=5))
         # parpado: medio casquete que gira sobre el centro del ojo
         keep = v[t][:, :, 1].mean(1) > .12
         vv = v @ R.T*(F.R_OJO*1.10)+c

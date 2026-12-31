@@ -69,12 +69,13 @@ public final class TargetRules {
     /** Quien molesta si se acerca (los animales sueltos no: esos solo se cazan con hambre). */
     public boolean intruder(LivingEntity target) {
         Kind kind = kindOf(target);
-        return allows(target) && (kind == Kind.PLAYER || kind == Kind.PEOPLE || kind == Kind.TAMED || kind == Kind.OTHER && target instanceof net.minecraft.world.entity.Mob);
+        return allows(target) && (kind == Kind.PLAYER || kind == Kind.PEOPLE || kind == Kind.TAMED || kind == Kind.OTHER && target instanceof net.minecraft.world.entity.Mob
+                || target instanceof net.minecraft.world.entity.animal.IronGolem);
     }
 
-    /** Lo que se come. */
+    /** Lo que se come: animales sueltos, no peces, murcielagos ni golems. */
     public boolean food(LivingEntity target) {
         Kind kind = kindOf(target);
-        return allows(target) && (kind == Kind.PASSIVE || kind == Kind.NEUTRAL) && !(target instanceof WaterAnimal) && !(target instanceof AmbientCreature);
+        return allows(target) && target instanceof Animal && (kind == Kind.PASSIVE || kind == Kind.NEUTRAL);
     }
 }

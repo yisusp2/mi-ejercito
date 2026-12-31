@@ -135,6 +135,19 @@ public final class PhotoTour {
         level.addFreshEntity(model);
     }
 
+    /** Un sitio a esa distancia del animal desde el que se vean. */
+    private static BlockPos facing(ServerLevel l, int far) {
+        for (int i = 0; i < 64; i++) {
+            double a = i * Math.PI / 32;
+            BlockPos q = ground(l, floor.getX() + (int) Math.round(Math.sin(a) * far), floor.getZ() + (int) Math.round(Math.cos(a) * far));
+            Vec3 eye = Vec3.atBottomCenterOf(q).add(0, 1.6, 0);
+            boolean open = l.clip(new net.minecraft.world.level.ClipContext(eye, model.getEyePosition(), net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, model)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+            if (open && Math.abs(q.getY() - floor.getY()) < 4) return q;
+        }
+        return ground(l, floor.getX(), floor.getZ() + far);
+    }
+
     private static BlockPos ground(ServerLevel level, int x, int z) { return level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z)); }
 
     private static void plan() {
@@ -205,24 +218,19 @@ public final class PhotoTour {
         step(10, l -> {
             model(l, floor, 0, true);
             ServerPlayer p = player(l);
-            BlockPos at = ground(l, floor.getX() + 3, floor.getZ() + 12);
-            for (int i = 0; i < 64; i++) {
-                double a = i * Math.PI / 32;
-                BlockPos q = ground(l, floor.getX() + (int) Math.round(Math.sin(a) * 13), floor.getZ() + (int) Math.round(Math.cos(a) * 13));
-                Vec3 eye = Vec3.atBottomCenterOf(q).add(0, 1.6, 0);
-                boolean open = l.clip(new net.minecraft.world.level.ClipContext(eye, model.getEyePosition(), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, model)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
-                if (open && Math.abs(q.getY() - floor.getY()) < 4) {
-                    at = q;
-                    break;
-                }
-            }
+            BlockPos at = facing(l, 13);
             p.setGameMode(GameType.SURVIVAL);
             p.getInventory().armor.set(2, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_CHESTPLATE));
             p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 6000, 2, false, false));
             p.teleportTo(l, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
         }, null);
-        for (int i = 0; i < 30; i++) {
+        for (int i = 0; i < 36; i++) {
+            boolean closer = i == 6;
             step(9, l -> {
+                if (closer) {
+                    BlockPos at = facing(l, 7);
+                    player(l).teleportTo(l, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
+                }
                 look = model.position().add(0, 0.9, 0);
                 LOG.info("FOTOS pelea: {} {} vida jugador {} distancia {} se ven {} dificultad {}", model.getMood(), model.getAct(), player(l).getHealth(), Math.round(model.distanceTo(player(l)) * 10) / 10.0, model.hasLineOfSight(player(l)), l.getDifficulty());
             }, String.format("3%02d pelea", i));

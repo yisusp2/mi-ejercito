@@ -1,4 +1,4 @@
-# Mi Ejercito y Reinos (Forge 1.20.1) - version 6.0
+# Mi Ejercito y Reinos (Forge 1.20.1) - version 6.1
 
 ## Conseguir el .jar
 **Con GitHub:** pestaña *Actions*, abre la ultima ejecucion y descarga `miejercito-jar`.
@@ -82,6 +82,20 @@ cavernas...). Cambialos antes de explorar. Para que valgan en todos los mundos n
 carpeta `defaultconfigs`. Para operadores: `/reino terreno` compara lo generado con lo calculado.
 
 No necesita ninguna biblioteca. Los biomas son los del juego y los de otros mods, tambien los de TerraBlender.
+
+### Quebrantacumbres
+Depredador de tamaño mediano que solo vive en la Cordillera de los Titanes, casi siempre en laderas y repisas de roca, solo
+o en grupos de dos o tres. Tiene cupo propio: aparece de dia y de noche y nunca hay muchos juntos.
+
+- **Aviso:** a unos 20 bloques levanta la cabeza y gruñe. A menos de 11 ruge y te da unos segundos para irte. A menos de 6,
+  o si le atacas, va a por ti. Agachado te detecta mas tarde, y dormido mucho mas.
+- **Combate:** embestida (de lejos; si fallas esquivando, frena y se queda vendido), zarpazo y mordisco. Descansa entre golpes.
+  64 de vida, 8 de armadura; 9 de daño el zarpazo, 10 el mordisco y 13 la embestida.
+- **Se rinde** si te alejas mucho. Malherido huye y se recupera; acorralado, pelea.
+- **Caza** animales cuando tiene hambre. **Nunca ataca a otras criaturas hostiles**, ni aunque le peguen.
+- Sube repechos de dos bloques y salta grietas de hasta tres.
+- Huevo generador en la pestaña del mod. Para otros mods: etiquetas `miejercito:criaturas/hostiles`, `no_hostiles` e `intocables`.
+- El modelo, las texturas y los sonidos son propios y se generan con `herramientas/quebrantacumbres` (`crear.py` y `sonidos.py`).
 
 ## Reinos del mundo
 Las ciudades se adaptan al lugar: arenisca en el desierto, arenisca roja en las tierras rojas, ladrillo con musgo en la
