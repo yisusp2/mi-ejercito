@@ -1,13 +1,14 @@
 {
   "dimensions": {
     "minecraft:overworld": {
-      "type": "miejercito:overworld",
+      "type": "miejercito:overworld_hondo",
       "generator": {
         "type": "miejercito:terreno",
         "biome_source": {
           "type": "minecraft:multi_noise",
           "preset": "minecraft:overworld"
-        }
+        },
+        "abismo": true
       }
     },
     "minecraft:the_nether": {

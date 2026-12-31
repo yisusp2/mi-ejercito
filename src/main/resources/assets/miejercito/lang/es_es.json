@@ -68,5 +68,8 @@
   "subtitles.miejercito.quebrantacumbres.herido": "Quebrantacumbres se queja",
   "subtitles.miejercito.quebrantacumbres.muerte": "Quebrantacumbres muere",
   "subtitles.miejercito.quebrantacumbres.descanso": "Quebrantacumbres descansa",
-  "subtitles.miejercito.quebrantacumbres.rascar": "Quebrantacumbres escarba la roca"
+  "subtitles.miejercito.quebrantacumbres.rascar": "Quebrantacumbres escarba la roca",
+  "biome.miejercito.abismo_eterno": "Abismo Eterno",
+  "block.miejercito.roca_abisal": "Roca abisal",
+  "block.miejercito.sedimento_abisal": "Sedimento abisal"
 }

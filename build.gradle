@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'com.miejercito'
-version = '6.1.0'
+version = '7.0.0'
 base { archivesName = 'miejercito-1.20.1' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
@@ -15,6 +15,7 @@ minecraft {
         client {
             workingDirectory project.file('run')
             if (System.getenv('MIEJERCITO_FOTOS')) property 'miejercito.fotos', 'true'
+            if (System.getenv('MIEJERCITO_RUTA')) property 'miejercito.ruta', System.getenv('MIEJERCITO_RUTA')
             mods { miejercito { source sourceSets.main } }
         }
         server {

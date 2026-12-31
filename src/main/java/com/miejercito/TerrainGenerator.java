@@ -32,6 +32,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.levelgen.Beardifier;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.GenerationStep;
@@ -59,7 +60,10 @@ import java.util.concurrent.atomic.AtomicLong;
 public class TerrainGenerator extends NoiseBasedChunkGenerator {
     public static final Codec<TerrainGenerator> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(generator -> generator.original),
-            RegistryOps.retrieveElement(ModWorld.TITANS)
+            RegistryOps.retrieveElement(ModWorld.TITANS),
+            RegistryOps.retrieveElement(ModWorld.ABYSS),
+            // Los mundos de versiones anteriores no lo llevan: siguen siendo tal como eran
+            Codec.BOOL.optionalFieldOf("abismo", false).forGetter(generator -> generator.deep)
     ).apply(instance, instance.stable(TerrainGenerator::new)));
 
     private static final BlockState AIR = Blocks.AIR.defaultBlockState(), STONE = Blocks.STONE.defaultBlockState(),
@@ -119,7 +123,10 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
             states(Blocks.GRANITE, Blocks.STONE, Blocks.TUFF, Blocks.GRANITE,
                     Blocks.STONE, Blocks.ANDESITE, Blocks.STONE, Blocks.TUFF,
                     Blocks.ANDESITE, Blocks.STONE, Blocks.DIORITE, Blocks.ANDESITE,
-                    Blocks.DIORITE, Blocks.CALCITE, Blocks.DIORITE, Blocks.STONE)};
+                    Blocks.DIORITE, Blocks.CALCITE, Blocks.DIORITE, Blocks.STONE),
+            // El Abismo se pinta aparte (AbyssRocks); esto es para lo que asome por su borde
+            states(Blocks.STONE, Blocks.TUFF, Blocks.ANDESITE, Blocks.DEEPSLATE, Blocks.DEEPSLATE, Blocks.TUFF, Blocks.DEEPSLATE, Blocks.TUFF,
+                    Blocks.DEEPSLATE, Blocks.BLACKSTONE, Blocks.SMOOTH_BASALT, Blocks.TUFF, Blocks.BLACKSTONE, Blocks.DEEPSLATE, Blocks.BASALT, Blocks.SMOOTH_BASALT)};
 
     /** El hueso de titan de ese codigo de {@link Caverns}. */
     private static BlockState bone(int code) {
@@ -153,12 +160,16 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
     /** El reparto de biomas tal como venia, que es lo que se guarda con el mundo. */
     private final BiomeSource original;
 
-    public TerrainGenerator(BiomeSource biomes, Holder<Biome> titans) { this(biomes, titans, new Link()); }
+    /** Si el mundo tiene Abismo Eterno, y por tanto baja hasta y=-1024. */
+    private final boolean deep;
 
-    private TerrainGenerator(BiomeSource biomes, Holder<Biome> titans, Link link) {
-        super(TitanBiomes.with(biomes, titans, () -> link.generator == null ? null : link.generator.geography),
+    public TerrainGenerator(BiomeSource biomes, Holder<Biome> titans, Holder<Biome> abyss, boolean deep) { this(biomes, titans, abyss, deep, new Link()); }
+
+    private TerrainGenerator(BiomeSource biomes, Holder<Biome> titans, Holder<Biome> abyss, boolean deep, Link link) {
+        super(TitanBiomes.with(biomes, titans, abyss, () -> link.generator == null ? null : link.generator.geography),
                 Holder.direct(settings(link)));
         original = biomes;
+        this.deep = deep;
         link.generator = this;
     }
 
@@ -177,7 +188,10 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
     /** El juego pasa por aqui al abrir el mundo, antes de generar nada: es donde se conoce la semilla. */
     @Override
     public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> structures, RandomState random, long seed) {
-        if (geography == null || geography.worldSeed != seed) geography = new Geography(seed, TerrainConfig.read());
+        if (geography == null || geography.worldSeed != seed) {
+            GeoConfig config = TerrainConfig.read();
+            geography = new Geography(seed, deep ? config : config.shallow());
+        }
         return super.createState(structures, random, seed);
     }
 
@@ -251,6 +265,7 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
         Heightmap floor = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
         Heightmap surface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
         LevelChunkSection[] sections = chunk.getSections();
+        boolean[] whole = bulk(chunk, geo, caves);
         for (LevelChunkSection section : sections) section.acquire();
         try {
             for (int x = 0; x < 16; x++) {
@@ -260,8 +275,17 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
                     int top = Math.min(limit, Math.max(Math.max(c.top(), beard == null ? c.ground() : c.ground() + 24),
                             Math.max(fall, caves.to[x * 16 + z])));
                     boolean seen = false, landed = false;
+                    boolean abyss = AbyssRocks.covers(geo, x, z);
+                    AbyssRocks.Bed bed = abyss ? AbyssRocks.bed(geography(), geo, x, z) : null;
                     for (int y = top; y >= bottom; y--) {
-                        BlockState state = natural(c, caves, fall, pos.getMinBlockX(), pos.getMinBlockZ(), x, y, z);
+                        if (whole[y - bottom >> 4]) {
+                            // Ese tramo ya esta puesto entero, de agua o de roca
+                            if (!abyss && y < GeoConfig.MIN_Y) break;
+                            y = (y - bottom >> 4 << 4) + bottom;
+                            continue;
+                        }
+                        BlockState state = abyss ? AbyssRocks.block(bed, c, caves.at(x, y, z), pos.getMinBlockX() + x, y, pos.getMinBlockZ() + z)
+                                : natural(c, caves, fall, pos.getMinBlockX(), pos.getMinBlockZ(), x, y, z);
                         if (beard != null) state = adapt(beard, c, pos, x, y, z, state);
                         if (state == AIR) continue;
                         int index = y - bottom;
@@ -282,6 +306,38 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
         }
         flow(chunk, geo, caves);
         spans.put(pos.toLong(), new short[][] {caves.from, caves.to});
+    }
+
+    /**
+     * Rellena de golpe las secciones de 16x16x16 que son de un solo bloque: el agua del Abismo por encima del fondo, y la roca
+     * maciza que hay bajo el resto del mundo. Sin esto, tanta altura saldria cara. Devuelve cuales son.
+     */
+    private static boolean[] bulk(ChunkAccess chunk, ChunkGeo geo, Caverns.Result caves) {
+        LevelChunkSection[] sections = chunk.getSections();
+        boolean[] whole = new boolean[sections.length];
+        int bottom = chunk.getMinBuildHeight();
+        if (bottom >= GeoConfig.MIN_Y) return whole;
+        if (caves.bottom >= GeoConfig.MIN_Y) {
+            for (int i = 0; bottom + i * 16 < GeoConfig.MIN_Y; i++) whole[i] = put(sections, i, i == 0 ? Blocks.BEDROCK.defaultBlockState() : DEEPSLATE);
+            return whole;
+        }
+        int high = bottom;
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                if (!AbyssRocks.covers(geo, x, z)) return whole;
+                high = Math.max(high, Math.max(geo.at(x, z).ground(), caves.to[x * 16 + z] == 0 && caves.from[x * 16 + z] == 0 ? bottom : caves.to[x * 16 + z]));
+            }
+        }
+        for (int i = 0; i < whole.length; i++) {
+            int low = bottom + i * 16;
+            if (low > high + 1 && low + 15 <= GeoConfig.WATER) whole[i] = put(sections, i, WATER);
+        }
+        return whole;
+    }
+
+    private static boolean put(LevelChunkSection[] sections, int i, BlockState state) {
+        sections[i] = new LevelChunkSection(new PalettedContainer<>(Block.BLOCK_STATE_REGISTRY, state, PalettedContainer.Strategy.SECTION_STATES), sections[i].getBiomes());
+        return true;
     }
 
     private static BlockState natural(Column c, Caverns.Result caves, int fall, int x0, int z0, int x, int y, int z) {
@@ -350,6 +406,8 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
         int from = geography().lowest(chunk.getPos().getMinBlockX(), chunk.getPos().getMinBlockZ()) - 12;
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
+                // El fondo del Abismo ya sale pintado del relleno
+                if (AbyssRocks.covers(geo, x, z)) continue;
                 Column c = geo.at(x, z);
                 int slope = geo.slope(x, z), ground = c.ground(), wx = x0 + x, wz = z0 + z;
                 // Dentro de las cuevas no crece hierba, salvo en las que tienen claraboya

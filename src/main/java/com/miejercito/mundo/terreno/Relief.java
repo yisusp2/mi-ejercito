@@ -88,7 +88,7 @@ final class Relief {
     /** Altura general en un punto; deja en "m" todo lo planetario. */
     double base(double x, double z, Macro m) {
         double h = ground(x, z, m);
-        m.cone = volcanoes.cone(x, z) * (1 - m.titan);
+        m.cone = volcanoes.cone(x, z) * (1 - m.titan) * (1 - smooth(0, 0.1, m.abyss));
         return m.base = h + m.cone;
     }
 
@@ -97,7 +97,10 @@ final class Relief {
         m.mountain = 0;
         double sea = GeoConfig.WATER + 0.5;
         m.titan = m.crown = m.alp = 0;
-        if (m.c <= 0) return sea - floor.depth(x, z, m);
+        if (m.c <= 0) {
+            double bed = sea - floor.depth(x, z, m);
+            return m.abyss > 0 ? continents.abyss.seabed(x, z, m.abyss, bed) : bed;
+        }
         double d = m.c * 0.6;
         double h = sea + 1.2 * smooth(0, 25, d) + 27 * (1 - Math.exp(-d / 1900));
         // Tierras altas y tierras bajas, y ondulaciones que deciden por donde corre el agua
@@ -139,7 +142,7 @@ final class Relief {
         canyon[0] = 0;
         // "canyon[1]": cuanto pueden sobresalir aqui las paredes
         canyon[1] = 0;
-        if (m.c <= 0) return volcanoes.crater(x, z) + (m.c > -95 ? foot(x, z, m) : 0);
+        if (m.c <= 0) return m.abyss > 0.02 ? 0 : volcanoes.crater(x, z) + (m.c > -95 ? foot(x, z, m) : 0);
         double d = m.c * 0.6, rough = config.roughness(), up = 0;
         Rock.Joint j = JOINT.get();
         Rock.joint(seed + 30, x, z, 4.6, j);

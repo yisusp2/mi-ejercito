@@ -86,17 +86,19 @@ public final class Caverns {
         boolean[] has = new boolean[4];
     }
 
-    Result carve(Geography geo, ChunkGeo chunk, int top) {
+    /** @param deep si el chunk toca el Abismo: entonces los bloques van desde el fondo de verdad del mundo */
+    Result carve(Geography geo, ChunkGeo chunk, int top, boolean deep) {
         int x0 = chunk.x * 16, z0 = chunk.z * 16, highest = Math.max(GeoConfig.MIN_Y + 16, top);
         for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) highest = Math.max(highest, chunk.at(x, z).ground() + 1);
-        int bottom = GeoConfig.MIN_Y, height = highest - bottom;
-        Result out = new Result(bottom, height);
-        Grid grid = new Grid(x0, z0, bottom, height);
+        int bottom = deep ? GeoConfig.DEEP_Y : GeoConfig.MIN_Y;
+        Result out = new Result(bottom, highest - bottom);
+        Grid grid = new Grid(x0, z0, GeoConfig.MIN_Y, highest - GeoConfig.MIN_Y);
         double[] shafts = shafts(x0, z0);
         boolean built = geo.built(x0 + 8, z0 + 8, 24);
         Slice s = new Slice();
         for (int x = 0; x < 16; x++) {
-            for (int z = 0; z < 16; z++) column(out, grid, shafts, s, chunk.at(x, z), x0 + x, z0 + z, x, z, built);
+            // Cerca del Abismo no hay cuevas secas: la roca es maciza, y mas adentro ya van inundadas
+            for (int z = 0; z < 16; z++) if (!deep || AbyssForms.inside(chunk, x, z) <= 0.02) column(out, grid, shafts, s, chunk.at(x, z), x0 + x, z0 + z, x, z, built);
         }
         falls(out, x0, z0);
         return out;

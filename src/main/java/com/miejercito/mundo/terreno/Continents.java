@@ -18,6 +18,8 @@ final class Continents {
 
     private static final int TILE = 1024;
 
+    final AbyssLand abyss;
+
     /** Una masa de tierra eliptica; la costa de verdad la dibuja el ruido. kind: 0 continente, 1 mar interior, 2 isla. */
     record Blob(int kind, double x, double z, double r, double stretch, double cos, double sin, double relief,
                 boolean fungal, double spire) {
@@ -34,6 +36,7 @@ final class Continents {
         k = config.continentScale();
         cell = 12600 * k;
         plate = 8500 * Math.sqrt(k);
+        abyss = new AbyssLand(config, seed, this);
     }
 
     private Blob blob(int kind, double x, double z, double r, double maxStretch, int s, int i, int j, int n,
@@ -128,7 +131,12 @@ final class Continents {
     }
 
     /** Tierra o mar en un punto, y la tectonica que le toca. */
-    void sample(double x, double z, Macro out) {
+    void sample(double x, double z, Macro out) { sample(x, z, out, true); }
+
+    /** Lo mismo sin contar islas ni el Abismo: solo hace falta saber a cuanto queda el continente ("open"). */
+    void mainland(double x, double z, Macro out) { sample(x, z, out, false); }
+
+    private void sample(double x, double z, Macro out, boolean whole) {
         plates(x, z, out);
         out.spire = 0;
         out.spireTall = 0;
@@ -144,7 +152,7 @@ final class Continents {
                 land = Math.max(land, in);
             } else if (blob.kind == 1) {
                 sea = Math.max(sea, in);
-            } else if (in > -900) {
+            } else if (whole && in > -900) {
                 if (Double.isNaN(rough)) rough = fbm(seed + 12, x, z, 520, 3);
                 double coast = in + rough * Math.min(blob.r * 0.9, 420) + fine * Math.min(0.8, blob.r / 400);
                 if (coast > 0) {
@@ -166,9 +174,21 @@ final class Continents {
                 + 430 * wave(seed + 6, x, z, 1250) + fine;
         double c = land + broad;
         if (sea > -1500) c = Math.min(c, -(sea + 0.45 * broad) * 1.2);
+        out.open = -c;
+        out.abyss = whole ? abyss.mask(x, z, out.open) : 0;
+        // Junto al borde, una isla aparta el Abismo en vez de quedar cortada por el
+        if (out.abyss > 0 && isle > -420) out.abyss *= 1 - smooth(-420, -120, isle) * (1 - smooth(0.16, 0.36, out.abyss));
+        double sunk = smooth(0, 0.12, out.abyss);
+        if (sunk > 0) {
+            // En el Abismo no hay islas: el fondo se hunde de verdad
+            isle = lerp(sunk, isle, Math.min(isle, -1100));
+            relief *= 1 - sunk;
+            if (isle < 0) out.spire = out.spireTall = 0;
+        }
         // Arcos de islas donde una placa se hunde bajo otra
-        if (out.range > 0.05) {
+        if (out.range > 0.05 && sunk < 1) {
             double arc = -520 + 1150 * out.range * ridged(seed + 13, x, z, 1500, 2) + fine;
+            if (sunk > 0) arc = lerp(sunk, arc, Math.min(arc, -500));
             if (arc > c && arc > isle && arc > 0) relief += smooth(0, 260, Math.min(arc - c, arc)) * 60 * out.range;
             c = Math.max(c, arc > 0 ? arc : arc * 3.2);
         }
@@ -258,5 +278,7 @@ final class Continents {
         TitanLand.Realm realm;
         /** Altura de las cordilleras normales, sin contar la de los Titanes. */
         double alp;
+        /** Bloques hasta el continente mas cercano, sin contar islas, y lo dentro que esta del Abismo Eterno. */
+        double open, abyss;
     }
 }

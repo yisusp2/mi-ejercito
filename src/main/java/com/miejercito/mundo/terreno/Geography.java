@@ -21,9 +21,9 @@ public final class Geography {
     /** Lo que se deja entre el llano y el rio que lo rodea, y desde donde empieza a torcer. */
     private static final int BANK = 24, BEND = 140;
 
-    /** Datos que se guardan cada cuatro bloques: los cinco del clima y lo dentro que esta de los Titanes. */
-    private static final int FIELDS = 6;
-    public static final int TITAN = 5;
+    /** Datos que se guardan cada cuatro bloques: los cinco del clima y lo dentro que esta de los Titanes y del Abismo. */
+    static final int FIELDS = 7;
+    public static final int TITAN = 5, ABYSS = 6;
 
     public static final byte DRY = 0, WATER = 1, LAVA = 2, ICE = 3;
 
@@ -40,6 +40,7 @@ public final class Geography {
     private final Forms forms;
     private final Wonders wonders;
     private final Titans titans;
+    private final AbyssForms depths;
     private final Cache<ChunkGeo> chunks = new Cache<>(3000, this::chunk);
     private final Cache<Column> plains = new Cache<>(60000, key -> compute(Cache.x(key), Cache.z(key), new Scratch()));
     private final Cache<Column> columns = new Cache<>(60000, key -> cascade(Cache.x(key), Cache.z(key), plain(Cache.x(key), Cache.z(key))));
@@ -121,6 +122,7 @@ public final class Geography {
         forms = new Forms(seed, this, rivers);
         wonders = new Wonders(seed, this, forms);
         titans = new Titans(seed, config.titans(), this, forms);
+        depths = new AbyssForms(seed, config, this);
     }
 
     // ---------- Clima ----------
@@ -171,7 +173,7 @@ public final class Geography {
         if (flat > 0) ground = lerp(flat, ground, y + 0.5);
         int g = Noise.floor(ground);
         Macro m = s.macro;
-        double lava = flat > 0 ? -999 : relief.lava(x, z);
+        double lava = flat > 0 || m.abyss > 0 ? -999 : relief.lava(x, z);
         byte fluid = DRY;
         int top = g;
         boolean river = false;
@@ -358,6 +360,9 @@ public final class Geography {
         /** Columna por coordenadas locales, de -1 a 16. */
         public Column at(int lx, int lz) { return columns[(lx + 1) * 18 + lz + 1]; }
 
+        /** Lo dentro que esta esa columna del Abismo Eterno, de 0 a 1. */
+        public double abyss(int lx, int lz) { return climate[((lx >> 2) * 4 + (lz >> 2)) * FIELDS + ABYSS]; }
+
         /** Hasta donde cae agua sobre esa columna (de un salto o del tramo de rio de arriba), o -999. */
         public int fall(int lx, int lz) {
             Column c = at(lx, lz);
@@ -433,19 +438,29 @@ public final class Geography {
             weird = odd >= 0 ? fold : -fold;
         }
         if (c.fungal && !c.wet()) land = -1.12;
+        // Muy hondo no es "isla de setas": ese extremo del clima se lo reserva el juego
+        else if (config.abyss().on()) land = Math.max(land, -1.0);
         out[at] = (float) clamp(heat, -1.5, 1);
         out[at + 1] = (float) rain;
         out[at + 2] = (float) clamp(land, -1.2, 1);
         out[at + 3] = (float) clamp(erosion, -1, 1);
         out[at + 4] = (float) weird;
         out[at + TITAN] = (float) titan(x + 2, z + 2, c.coast);
+        out[at + ABYSS] = (float) sunk(x + 2, z + 2, c);
+    }
+
+    private double sunk(double x, double z, Column c) {
+        if (!config.abyss().on() || c.coast > -60) return 0;
+        Macro m = new Macro();
+        continents.sample(x, z, m);
+        return m.abyss;
     }
 
     private double titan(double x, double z, double coast) {
         return coast <= 0 ? 0 : relief.titans.mask(x, z, new Macro()) * smooth(10, 260, coast);
     }
 
-    /** Un parametro del clima en cualquier punto (0 calor, 1 lluvia, 2 continentalidad, 3 erosion, 4 rareza, 5 Titanes). */
+    /** Un parametro del clima en cualquier punto (0 calor, 1 lluvia, 2 continentalidad, 3 erosion, 4 rareza, 5 Titanes, 6 Abismo). */
     public double climate(int x, int z, int which) {
         ChunkGeo geo = chunks.peek(x >> 4, z >> 4);
         if (geo != null) return geo.climate[((x >> 2 & 3) * 4 + (z >> 2 & 3)) * FIELDS + which];
@@ -479,10 +494,13 @@ public final class Geography {
     /** Que hay en cada bloque de un chunk por debajo de la superficie. Ver {@link Caverns}. */
     public Caverns.Result caves(int x, int z) {
         ChunkGeo chunk = chunkAt(x, z);
-        Caverns.Result out = caverns.carve(this, chunk, Math.max(Math.max(forms.top(chunk), wonders.top(chunk)), titans.top(chunk)));
+        boolean deep = AbyssForms.touches(chunk);
+        Caverns.Result out = caverns.carve(this, chunk, Math.max(Math.max(Math.max(forms.top(chunk), wonders.top(chunk)), titans.top(chunk)),
+                deep ? depths.top(chunk) : GeoConfig.MIN_Y), deep);
         forms.apply(chunk, out);
         wonders.apply(chunk, out);
         titans.apply(chunk, out);
+        if (deep) depths.apply(chunk, out);
         return out;
     }
 
@@ -497,6 +515,86 @@ public final class Geography {
     public String wonder(int x, int z) {
         Wonders.Kind kind = wonders.kindAt(x, z);
         return kind == null ? "" : kind.name();
+    }
+
+    // ---------- El Abismo Eterno ----------
+
+    /** Lo dentro que esta un punto del Abismo, de 0 (fuera) a 1. */
+    public double abyss(double x, double z) { return climate(Noise.floor(x), Noise.floor(z), ABYSS); }
+
+    /** Altura del fondo, sin cornisas ni arcos. */
+    int seabed(double x, double z) { return plain(Noise.floor(x), Noise.floor(z)).ground; }
+
+    double abyssPlain(double x, double z) { return continents.abyss.level(x, z); }
+
+    /** El Abismo mas cercano: {x, z, medio largo, medio ancho}, o null si no hay ninguno a mano. */
+    public int[] abyssLand(int x, int z) {
+        AbyssLand.Realm r = config.abyss().on() ? continents.abyss.nearest(x, z) : null;
+        return r == null ? null : new int[] {(int) r.x(), (int) r.z(), (int) r.along(), (int) r.across()};
+    }
+
+    /** Un sitio del Abismo que merece la pena: que es, y donde (y es la del fondo o la de la parte alta). */
+    public record Depth(String kind, int x, int y, int z) {}
+
+    /** Lo mejor de cada clase alrededor de un punto: la fosa mas honda, la cumbre mas alta, un volcan, un canon, un arco y una llanura. */
+    public java.util.List<Depth> depths(int x, int z, int reach) {
+        java.util.List<Depth> found = new java.util.ArrayList<>();
+        int[][] best = new int[6][];
+        double[] score = {-1e9, -1e9, -1e9, -1e9, -1e9, -1e9};
+        String[] kinds = {"fosa", "cordillera", "volcan", "canon", "llanura", "borde"};
+        AbyssLand.Seabed bed = new AbyssLand.Seabed();
+        Macro m = new Macro();
+        int step = Math.max(24, reach / 130);
+        for (int px = x - reach; px <= x + reach; px += step) {
+            for (int pz = z - reach; pz <= z + reach; pz += step) {
+                continents.sample(px, pz, m);
+                double in = m.abyss;
+                if (in < 0.1) continue;
+                double y = continents.abyss.seabed(px, pz, in, -45, bed), near = -Math.hypot(px - x, pz - z) / reach;
+                double[] value = {-y + 60 * near, bed.range > 0.5 ? y + 60 * near : -1e8, bed.crater ? bed.volcano + near : -1e8,
+                        bed.canyon > 0.9 && in > 0.7 && bed.trench < 0.05 ? near : -1e8,
+                        in > 0.9 && bed.canyon + bed.range + bed.mesa + bed.trench + bed.volcano < 0.02 ? near : -1e8,
+                        in > 0.13 && in < 0.2 ? near : -1e8};
+                for (int k = 0; k < 6; k++) {
+                    if (value[k] <= score[k] || value[k] < -1e7) continue;
+                    score[k] = value[k];
+                    best[k] = new int[] {px, (int) y, pz};
+                }
+            }
+        }
+        for (int k = 0; k < 6; k++) if (best[k] != null) found.add(new Depth(kinds[k], best[k][0], best[k][1], best[k][2]));
+        int ci = AbyssForms.cell(x), cj = AbyssForms.cell(z);
+        for (int ring = 0; ring < 7; ring++) {
+            for (int i = -ring; i <= ring; i++) {
+                for (int j = -ring; j <= ring; j++) {
+                    int[] arch = Math.max(Math.abs(i), Math.abs(j)) == ring ? depths.arch(ci + i, cj + j) : null;
+                    if (arch == null) continue;
+                    found.add(new Depth("arco", arch[0], arch[1], arch[2]));
+                    return found;
+                }
+            }
+        }
+        return found;
+    }
+
+    /** Lo que se posa en los llanos del fondo: sedimento, grava, arcilla o roca desnuda. */
+    public static final int SILT = 0, GRAVEL = 1, CLAY = 2, NAKED = 3, ASH = 4;
+
+    public int sediment(int x, int z, int ground, int slope) {
+        double n = wave(seed + 90, x, z, 130), fine = wave(seed + 91, x, z, 19), deep = smooth(-150, -420, ground);
+        if (slope >= 3 || slope == 2 && fine > -0.1) return NAKED;
+        if (volcanic(x, z) > 0.35 + 0.2 * fine) return ASH;
+        double v = n + 0.5 * fine;
+        if (v > 0.52 - 0.25 * (1 - deep)) return GRAVEL;
+        if (v < -0.55) return CLAY;
+        return wave(seed + 92, x, z, 44) + 0.4 * fine > 0.66 ? NAKED : SILT;
+    }
+
+    /** Lo metido que esta un punto en un volcan submarino, y si es el crater (mas de 1). */
+    public double volcanic(int x, int z) {
+        AbyssLand.Seabed bed = new AbyssLand.Seabed();
+        continents.abyss.volcano(x, z, bed);
+        return bed.volcano + (bed.crater ? 1 : 0);
     }
 
     /** Lo que cubre el suelo de esa cordillera: hierba, nieve, gravera, roca, tierra pobre o podsol. */
@@ -531,11 +629,12 @@ public final class Geography {
     private static final Rock.Paint[] PLAIN = {new Rock.Paint(Rock.GREY, 0, 1), new Rock.Paint(Rock.WHITE, 0, 1),
             new Rock.Paint(Rock.CLAY, 0, 1), new Rock.Paint(Rock.MOSSY, 0, 1), new Rock.Paint(Rock.BANDS, 0, 1)};
 
-    private static final Rock.Paint STONES = new Rock.Paint(Rock.TITAN, 0, 1);
+    private static final Rock.Paint STONES = new Rock.Paint(Rock.TITAN, 0, 1), DEPTHS = new Rock.Paint(Rock.ABYSS, 0, 1);
 
     /** La roca y sus franjas en un punto. */
     public Rock.Paint paint(int x, int z) {
         if (climate(x, z, TITAN) > 0.4) return STONES;
+        if (climate(x, z, ABYSS) > 0.02) return DEPTHS;
         double heat = heat(x, z), rain = rain(x, z), arid = Climate.arid(heat, rain);
         if (arid > 0) {
             Relief.Mesa k = relief.mesaAt(x, z);

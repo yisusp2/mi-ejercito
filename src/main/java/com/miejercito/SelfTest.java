@@ -133,6 +133,65 @@ final class SelfTest {
         return 1;
     }
 
+    /** El Abismo Eterno ya en bloques: que no haya burbujas de aire, ni lecho de roca a media altura, ni saltos en las costuras. */
+    static int abyss(CommandSourceStack source) {
+        ServerLevel level = source.getLevel();
+        if (!(level.getChunkSource().getGenerator() instanceof TerrainGenerator generator)) return 0;
+        var geography = generator.geography();
+        LOG.info("ABISMO mundo de y={} a y={}; existe {}", level.getMinBuildHeight(), level.getMaxBuildHeight(), geography.config.abyss().on());
+        int[] land = geography.abyssLand(0, 0);
+        if (land == null) {
+            LOG.info("ABISMO FIN (no hay)");
+            return 0;
+        }
+        LOG.info("ABISMO region {}", java.util.Arrays.toString(land));
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (var d : geography.depths(land[0], land[1], land[2])) {
+            java.util.Map<String, Integer> blocks = new java.util.TreeMap<>(), biomes = new java.util.TreeMap<>();
+            int air = 0, bed = 0, low = 999, high = -999, flooded = 0;
+            double seam = 0, inner = 0;
+            int seams = 0, inners = 0, cx = d.x() >> 4, cz = d.z() >> 4;
+            long start = System.nanoTime();
+            for (int i = -3; i <= 3; i++) for (int j = -3; j <= 3; j++) level.getChunk(cx + i, cz + j);
+            long spent = (System.nanoTime() - start) / 1000000;
+            for (int i = -3; i <= 3; i++) {
+                for (int j = -3; j <= 3; j++) {
+                    var chunk = level.getChunk(cx + i, cz + j);
+                    int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ();
+                    biomes.merge(level.getBiome(pos.set(x0 + 8, 40, z0 + 8)).unwrapKey().map(k -> k.location().getPath()).orElse("?"), 1, Integer::sum);
+                    for (int x = 0; x < 16; x++) {
+                        for (int z = 0; z < 16; z++) {
+                            if (geography.abyss(x0 + x, z0 + z) <= 0.05) continue;
+                            int floor = chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, x, z);
+                            low = Math.min(low, floor);
+                            high = Math.max(high, floor);
+                            if (x < 15) {
+                                inner += Math.abs(floor - chunk.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, x + 1, z));
+                                inners++;
+                            } else if (i < 3) {
+                                seam += Math.abs(floor - level.getChunk(cx + i + 1, cz + j).getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, 0, z));
+                                seams++;
+                            }
+                            for (int y = level.getMinBuildHeight(); y <= 62; y++) {
+                                BlockState state = chunk.getBlockState(pos.set(x0 + x, y, z0 + z));
+                                if (state.isAir()) air++;
+                                else if (y > -1019 && state.is(Blocks.BEDROCK)) bed++;
+                                else if (y < floor && state.is(Blocks.WATER)) flooded++;
+                                if (y == floor || y < floor && y > floor - 40 && (x + z + y) % 7 == 0) blocks.merge(ForgeRegistries.BLOCKS.getKey(state.getBlock()).getPath(), 1, Integer::sum);
+                            }
+                        }
+                    }
+                }
+            }
+            LOG.info("ABISMO {} en {} {} {}: fondo de {} a {}; aire {}; roca madre suelta {}; agua en cuevas {}; desnivel dentro {} y en costura {}; 49 chunks en {} ms; biomas {}; bloques {}",
+                    d.kind(), d.x(), d.y(), d.z(), low, high, air, bed, flooded, Math.round(inner / Math.max(1, inners) * 100) / 100.0, Math.round(seam / Math.max(1, seams) * 100) / 100.0,
+                    spent, biomes, blocks);
+        }
+        LOG.info("ABISMO relleno medio {} ms", TerrainGenerator.NANOS.get() / 10000 / Math.max(1, TerrainGenerator.CHUNKS.get()) / 100.0);
+        LOG.info("ABISMO FIN");
+        return 1;
+    }
+
     /** Comprueba los textos de todos los bloques que usan las ciudades, de mods y sus sustitutos. */
     static int furniture(CommandSourceStack source) {
         java.util.Set<String> texts = new java.util.TreeSet<>();

@@ -27,11 +27,14 @@ public final class KingdomCommands {
         var root = Commands.literal("reino").executes(KingdomCommands::diplomacy);
         root.then(Commands.literal("capital").executes(c -> capital(c.getSource())));
         root.then(Commands.literal("titanes").requires(s -> s.hasPermission(2)).executes(c -> titans(c.getSource())));
+        root.then(Commands.literal("abismo").requires(s -> s.hasPermission(2)).executes(c -> abyss(c.getSource())));
         // Comprobaciones tecnicas, solo para operadores
         root.then(Commands.literal("caminos").requires(s -> s.hasPermission(2))
                 .executes(c -> SelfTest.roads(c.getSource())));
         root.then(Commands.literal("terreno").requires(s -> s.hasPermission(2))
                 .executes(c -> SelfTest.terrain(c.getSource())));
+        root.then(Commands.literal("prueba_abismo").requires(s -> s.hasPermission(2))
+                .executes(c -> SelfTest.abyss(c.getSource())));
         root.then(Commands.literal("prueba_magia").requires(s -> s.hasPermission(2))
                 .executes(c -> SelfTest.magic(c.getSource())));
         root.then(Commands.literal("prueba_arco").requires(s -> s.hasPermission(2))
@@ -117,6 +120,33 @@ public final class KingdomCommands {
         for (var r : found.subList(0, Math.min(8, found.size()))) {
             source.sendSuccess(() -> Component.literal("  " + r.rest().label + " (titan de " + r.length() + " bloques) ")
                     .append(button(r.x() + " " + (r.y() + 40) + " " + r.z(), "/tp @s " + r.x() + " " + (r.y() + 40) + " " + r.z())), false);
+        }
+        return found.size();
+    }
+
+    /** Donde esta el Abismo Eterno mas cercano, y lo mejor que ver en el. */
+    private static int abyss(net.minecraft.commands.CommandSourceStack source) {
+        if (!(source.getServer().overworld().getChunkSource().getGenerator() instanceof TerrainGenerator terrain)) {
+            source.sendFailure(Component.literal("Este mundo usa el terreno clasico: no tiene Abismo Eterno"));
+            return 0;
+        }
+        if (!terrain.geography().config.abyss().on()) {
+            source.sendFailure(Component.literal("Este mundo es de una version anterior a la 7.0: el Abismo Eterno solo sale en mundos nuevos"));
+            return 0;
+        }
+        var at = net.minecraft.core.BlockPos.containing(source.getPosition());
+        int[] land = terrain.geography().abyssLand(at.getX(), at.getZ());
+        if (land == null) {
+            source.sendFailure(Component.literal("No hay ningun Abismo Eterno a menos de 60000 bloques"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Abismo Eterno: centro en x=" + land[0] + " z=" + land[1] + ", unos "
+                + land[2] * 2 + " x " + land[3] * 2 + " bloques").withStyle(ChatFormatting.DARK_AQUA), false);
+        boolean inside = terrain.geography().abyss(at.getX(), at.getZ()) > 0.05;
+        var found = terrain.geography().depths(inside ? at.getX() : land[0], inside ? at.getZ() : land[1], inside ? 1500 : land[2]);
+        for (var d : found) {
+            source.sendSuccess(() -> Component.literal("  " + d.kind() + " (a " + (63 - d.y()) + " de profundidad) ")
+                    .append(button(d.x() + " " + (d.y() + 8) + " " + d.z(), "/tp @s " + d.x() + " " + (d.y() + 8) + " " + d.z())), false);
         }
         return found.size();
     }

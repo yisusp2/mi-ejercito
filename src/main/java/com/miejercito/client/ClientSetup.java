@@ -18,6 +18,12 @@ public final class ClientSetup {
         event.enqueueWork(() -> MenuScreens.register(MiEjercito.SOLDIER_MENU.get(), SoldierScreen::new));
     }
 
+    /** La luz del Abismo Eterno: la dimension es la de siempre, con un ajuste que solo actua dentro de el. */
+    @SubscribeEvent
+    public static void effects(net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent event) {
+        event.register(new net.minecraft.resources.ResourceLocation(MiEjercito.ID, "abismo"), new AbyssView.Effects());
+    }
+
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(MiEjercito.SOLDIER.get(), NpcRenderer::new);

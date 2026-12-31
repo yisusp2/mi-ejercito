@@ -78,6 +78,7 @@ public class MiEjercito {
         TABS.register(bus);
         ModWorld.register(bus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, TerrainConfig.SPEC, TerrainConfig.FILE);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ViewConfig.SPEC, "miejercito-vista.toml");
         Net.register();
         bus.addListener(this::attributes);
     }

@@ -38,6 +38,7 @@ public class Scenery extends Feature<NoneFeatureConfiguration> {
         Geography geography = generator.geography();
         int x0 = ctx.origin().getX() & ~15, z0 = ctx.origin().getZ() & ~15;
         ChunkGeo geo = geography.chunkAt(x0 >> 4, z0 >> 4);
+        if (geography.climate(x0 + 8, z0 + 8, Geography.ABYSS) > 0.02) return false;
         RandomSource random = ctx.random();
         double heat = geography.climate(x0 + 8, z0 + 8, 0), rain = geography.climate(x0 + 8, z0 + 8, 1);
         Rock.Paint paint = geography.paint(x0 + 8, z0 + 8);

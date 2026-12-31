@@ -55,7 +55,8 @@ final class Forms {
         for (int n = 0; n < 5; n++) {
             double x = (i + 0.15 + 0.7 * rand(seed, i, j, 1 + n * 2)) * COAST, z = (j + 0.15 + 0.7 * rand(seed, i, j, 2 + n * 2)) * COAST;
             Column c = geo.plain(floor(x), floor(z));
-            if (c.coast() < -150 || c.coast() > 12 || c.ground() < GeoConfig.WATER - 24 || c.river() || geo.built(floor(x), floor(z), 90)) {
+            if (c.coast() < -150 || c.coast() > 12 || c.ground() < GeoConfig.WATER - 24 || c.river() || geo.built(floor(x), floor(z), 90)
+                    || nearAbyss(x, z)) {
                 continue;
             }
             double angle = rand(seed, i, j, 20) * Math.PI * 2;
@@ -80,6 +81,15 @@ final class Forms {
             return none;
         }
         return none;
+    }
+
+    /** Al borde del Abismo no hay farallones: el fondo esta demasiado lejos. */
+    private boolean nearAbyss(double x, double z) {
+        for (int a = 0; a < 9; a++) {
+            double r = a == 8 ? 0 : 190;
+            if (geo.abyss(x + Math.cos(a * 0.7854) * r, z + Math.sin(a * 0.7854) * r) > 0) return true;
+        }
+        return false;
     }
 
     private Optional<Bridge> bridge(long key) {

@@ -6,8 +6,8 @@ import static com.miejercito.mundo.terreno.Noise.*;
 public final class Rock {
     private Rock() {}
 
-    /** Gris, blanca, terracota, caliza con musgo, arenisca a franjas, la montana de colores y los Titanes. */
-    public static final int GREY = 0, WHITE = 1, CLAY = 2, MOSSY = 3, BANDS = 4, RAINBOW = 5, TITAN = 6;
+    /** Gris, blanca, terracota, caliza con musgo, arenisca a franjas, la montana de colores, los Titanes y el Abismo. */
+    public static final int GREY = 0, WHITE = 1, CLAY = 2, MOSSY = 3, BANDS = 4, RAINBOW = 5, TITAN = 6, ABYSS = 7;
 
     /** De que esta hecha una comarca: la roca y, si va a franjas, desde que altura y cuanto miden. */
     public record Paint(int rock, int base, int tall) {}
@@ -48,6 +48,14 @@ public final class Rock {
             // Cuatro pisos de roca segun la altura, con el limite muy quebrado, y cuatro variantes en cada uno
             double level = (y + 34 * wave(981, x, z, 420) + 11 * wave(982, x, z, 70) - 150) / 125;
             return (int) clamp(Math.floor(level) + 1, 0, 3) * 4 + (face(x, y, z) & 3);
+        }
+        if (paint.rock == ABYSS) {
+            // Cuatro pisos segun la profundidad. Dentro de cada uno, estratos ondulados, y en cada columna algun bloque suelto
+            double level = (-(y + 40 * wave(983, x, z, 380) + 12 * wave(984, x, z, 60)) - 95) / 205;
+            double bed = y + 16 * wave(985, x, z, 300) + 4 * wave(986, x, z, 55);
+            int face = face(x, y, z), layer = mix(987, floor(bed / 5.5), floor(bed / 23)) >>> 7 & 15;
+            int kind = layer < 7 ? 0 : layer < 11 ? 1 : layer < 14 ? 2 : 3;
+            return (int) clamp(Math.floor(level) + 1, 0, 3) * 4 + (face < 2 ? face + 1 & 3 : kind);
         }
         Joint j = new Joint();
         joint(977, x, z, 3.2, j);

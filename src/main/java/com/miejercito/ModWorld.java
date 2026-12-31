@@ -39,6 +39,11 @@ public final class ModWorld {
             net.minecraft.resources.ResourceKey.create(Registries.BIOME,
                     new net.minecraft.resources.ResourceLocation(MiEjercito.ID, "cordillera_de_los_titanes"));
 
+    /** El otro bioma propio: el oceano sin fondo. Datos en worldgen/biome/abismo_eterno.json. */
+    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> ABYSS =
+            net.minecraft.resources.ResourceKey.create(Registries.BIOME,
+                    new net.minecraft.resources.ResourceLocation(MiEjercito.ID, "abismo_eterno"));
+
     private static final DeferredRegister<Codec<? extends ChunkGenerator>> GENERATORS =
             DeferredRegister.create(Registries.CHUNK_GENERATOR, MiEjercito.ID);
 

@@ -15,7 +15,7 @@ final class TerrainConfig {
 
     private static final ForgeConfigSpec.DoubleValue SCALE, SIZE, CONTINENTS, ISLANDS, MOUNTAIN_HEIGHT, MOUNTAINS, OCEAN,
             CAVERN_SIZE, CAVERNS, ROUGHNESS, T_FREQUENCY, T_SIZE, T_AVERAGE, T_HIGHEST, T_WIDTH, T_DENSITY, T_VALLEYS, T_REMAINS,
-            T_SMALLEST, T_LARGEST, T_BURIED, T_WHOLE, T_EROSION;
+            T_SMALLEST, T_LARGEST, T_BURIED, T_WHOLE, T_EROSION, A_FREQUENCY, A_SIZE, A_PLAIN, A_DEEPEST, A_TRENCHES, A_RANGES, A_HEIGHT, A_CAVERNS;
     private static final ForgeConfigSpec.IntValue DEEPEST;
 
     static {
@@ -64,6 +64,17 @@ final class TerrainConfig {
         T_BURIED = b.comment("Probabilidad de que esten medio enterrados").defineInRange("enterrados", t.buried(), 0.0, 1.0);
         T_WHOLE = b.comment("Probabilidad de que esten casi completos").defineInRange("completos", t.whole(), 0.0, 1.0);
         T_EROSION = b.comment("Desgaste de los huesos: 0 bien conservados, 1 muy erosionados").defineInRange("erosion", t.erosion(), 0.0, 1.0);
+        b.pop().comment("El Abismo Eterno, el oceano sin fondo. Solo existe en mundos creados con la version 7.0 o posterior").push("abismo");
+        GeoConfig.Abyss a = d.abyss();
+        A_FREQUENCY = b.comment("Frecuencia: proporcion de huecos de unos 10500 bloques que intentan tener uno (0 = ninguno)")
+                .defineInRange("frecuencia", a.frequency(), 0.0, 1.0);
+        A_SIZE = b.comment("Tamano de sus regiones (1 = de 5000 a 10000 bloques de largo)").defineInRange("tamano", a.size(), 0.5, 2.5);
+        A_PLAIN = b.comment("Profundidad de las llanuras abisales, en bloques bajo y=0").defineInRange("profundidadLlanuras", a.plain(), 200.0, 700.0);
+        A_DEEPEST = b.comment("Profundidad de las fosas, en bloques bajo y=0; el mundo acaba en y=-1024").defineInRange("profundidadFosas", a.deepest(), 300.0, 1000.0);
+        A_TRENCHES = b.comment("Cantidad de fosas").defineInRange("fosas", a.trenches(), 0.2, 3.0);
+        A_RANGES = b.comment("Cantidad de cordilleras sumergidas").defineInRange("cordilleras", a.ranges(), 0.0, 1.0);
+        A_HEIGHT = b.comment("Altura de las cordilleras sumergidas").defineInRange("alturaCordilleras", a.rangeHeight(), 80.0, 700.0);
+        A_CAVERNS = b.comment("Cantidad de cavernas y tuneles inundados").defineInRange("cavernas", a.caverns(), 0.0, 1.6);
         b.pop();
         SPEC = b.build();
     }
@@ -73,6 +84,7 @@ final class TerrainConfig {
         return new GeoConfig(SCALE.get(), SIZE.get(), CONTINENTS.get(), ISLANDS.get(), MOUNTAIN_HEIGHT.get(),
                 MOUNTAINS.get(), OCEAN.get(), CAVERN_SIZE.get(), CAVERNS.get(), DEEPEST.get(), ROUGHNESS.get(),
                 new GeoConfig.Titans(T_FREQUENCY.get(), T_SIZE.get(), T_AVERAGE.get(), T_HIGHEST.get(), T_WIDTH.get(), T_DENSITY.get(),
-                        T_VALLEYS.get(), T_REMAINS.get(), T_SMALLEST.get(), T_LARGEST.get(), T_BURIED.get(), T_WHOLE.get(), T_EROSION.get()));
+                        T_VALLEYS.get(), T_REMAINS.get(), T_SMALLEST.get(), T_LARGEST.get(), T_BURIED.get(), T_WHOLE.get(), T_EROSION.get()),
+                new GeoConfig.Abyss(true, A_FREQUENCY.get(), A_SIZE.get(), A_PLAIN.get(), A_DEEPEST.get(), A_TRENCHES.get(), A_RANGES.get(), A_HEIGHT.get(), A_CAVERNS.get()));
     }
 }

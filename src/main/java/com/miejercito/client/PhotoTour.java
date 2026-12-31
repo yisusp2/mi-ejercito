@@ -67,7 +67,8 @@ public final class PhotoTour {
         }
         if (!planned) {
             planned = true;
-            plan();
+            if ("abismo".equals(System.getProperty("miejercito.ruta"))) dive();
+            else plan();
         }
         mc.options.hideGui = true;
         if (mc.screen != null) mc.setScreen(null);
@@ -149,6 +150,64 @@ public final class PhotoTour {
     }
 
     private static BlockPos ground(ServerLevel level, int x, int z) { return level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z)); }
+
+    /** Bajada por el Abismo Eterno: la misma fosa a distintas profundidades, y lo mas llamativo de cada clase. */
+    private static void dive() {
+        step(20, l -> {
+            l.getServer().getCommands().performPrefixedCommand(l.getServer().createCommandSourceStack(), "gamerule doDaylightCycle false");
+            l.getServer().getCommands().performPrefixedCommand(l.getServer().createCommandSourceStack(), "gamerule doWeatherCycle false");
+            l.setDayTime(5000);
+            var geography = ((com.miejercito.TerrainGenerator) l.getChunkSource().getGenerator()).geography();
+            int[] land = geography.abyssLand(0, 0);
+            for (var d : geography.depths(land[0], land[1], land[2])) {
+                LOG.info("FOTOS sitio {}", d);
+                SIGHTS.put(d.kind(), new BlockPos(d.x(), d.y(), d.z()));
+            }
+            BlockPos t = SIGHTS.get("fosa");
+            camera(l, t.getX(), 68, t.getZ(), new Vec3(t.getX() + 60, 58, t.getZ() + 20));
+        }, null);
+        step(500, null, "00 sobre el agua");
+        int[] levels = {57, 35, 0, -60, -130, -220, -330, -460, -620, -800};
+        for (int i = 0; i < levels.length; i++) {
+            int y = levels[i], n = i;
+            step(i < 2 ? 200 : 130, l -> {
+                BlockPos t = SIGHTS.get("fosa");
+                camera(l, t.getX(), y, t.getZ(), new Vec3(t.getX() + 60, y - 4, t.getZ() + 25));
+                LOG.info("FOTOS profundidad {} -> y={}", 63 - y, y);
+            }, String.format("1%d frente a %d", n, 63 - y));
+            step(25, l -> {
+                BlockPos t = SIGHTS.get("fosa");
+                look = new Vec3(t.getX() + 24, y + 60, t.getZ() + 10);
+            }, String.format("1%d arriba a %d", n, 63 - y));
+        }
+        step(160, l -> {
+            BlockPos t = SIGHTS.get("fosa");
+            camera(l, t.getX(), t.getY() + 5, t.getZ(), new Vec3(t.getX() + 30, t.getY() + 6, t.getZ() + 12));
+        }, "20 fondo sin luz");
+        step(80, l -> {
+            BlockPos t = SIGHTS.get("fosa");
+            for (int[] d : new int[][] {{6, 1, 3}, {13, 3, -4}, {20, 2, 9}, {9, 12, 14}}) l.setBlock(t.offset(d[0], d[1], d[2]), Blocks.SEA_LANTERN.defaultBlockState(), 3);
+        }, "21 fondo con faroles");
+        for (String kind : new String[] {"cordillera", "volcan", "canon", "llanura", "arco", "borde"}) {
+            step(260, l -> {
+                BlockPos t = SIGHTS.get(kind);
+                if (t == null) return;
+                double up = kind.equals("volcan") ? 95 : kind.equals("arco") ? 10 : 22, back = kind.equals("canon") ? 6 : 58;
+                camera(l, t.getX() - back, Math.min(58, t.getY() + up), t.getZ() - back * 0.4, new Vec3(t.getX(), t.getY(), t.getZ()));
+            }, "3 " + kind);
+            // Lo mismo sin el efecto, para juzgar solo el terreno
+            step(40, l -> Minecraft.getInstance().execute(() -> Minecraft.getInstance().player.addEffect(
+                    new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 60, 0, false, false))), "3 " + kind + " con vision nocturna");
+            step(70, null, null);
+        }
+        step(5, l -> {
+            Runtime r = Runtime.getRuntime();
+            System.gc();
+            LOG.info("FOTOS memoria usada {} MB de {}", (r.totalMemory() - r.freeMemory()) >> 20, r.maxMemory() >> 20);
+        }, null);
+    }
+
+    private static final java.util.Map<String, BlockPos> SIGHTS = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static void plan() {
         step(20, l -> {
