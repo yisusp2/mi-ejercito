@@ -1,5 +1,7 @@
 package com.miejercito;
 
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.Blocks;
 import com.miejercito.compat.CuriosCompat;
 import com.miejercito.compat.SpellCompat;
 import com.miejercito.mundo.Architecture;
