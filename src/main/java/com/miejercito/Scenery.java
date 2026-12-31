@@ -140,7 +140,7 @@ public class Scenery extends Feature<NoneFeatureConfiguration> {
 
     private static void boulders(WorldGenLevel level, ChunkGeo geo, RandomSource random, int x0, int z0, Rock.Paint paint) {
         Column c = geo.at(8, 8);
-        if (c.wet() || c.ground() > 230 || random.nextInt(paint.rock() == Rock.BANDS ? 2 : c.mountain() > 5 || c.crag() > 1 ? 3 : 14) > 0) return;
+        if (c.wet() || c.ground() > (paint.rock() == Rock.TITAN ? 420 : 230) || random.nextInt(paint.rock() == Rock.BANDS ? 2 : c.mountain() > 5 || c.crag() > 1 ? 3 : 14) > 0) return;
         int count = 1 + random.nextInt(3);
         for (int n = 0; n < count; n++) {
             int x = random.nextInt(16), z = random.nextInt(16);

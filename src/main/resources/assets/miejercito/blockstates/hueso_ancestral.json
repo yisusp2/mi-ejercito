@@ -1,0 +1,26 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "miejercito:block/hueso_ancestral"
+      },
+      {
+        "model": "miejercito:block/hueso_ancestral",
+        "y": 90
+      },
+      {
+        "model": "miejercito:block/hueso_ancestral",
+        "y": 180
+      },
+      {
+        "model": "miejercito:block/hueso_ancestral",
+        "x": 90
+      },
+      {
+        "model": "miejercito:block/hueso_ancestral",
+        "x": 180,
+        "y": 90
+      }
+    ]
+  }
+}

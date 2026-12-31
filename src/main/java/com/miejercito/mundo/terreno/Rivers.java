@@ -274,7 +274,9 @@ final class Rivers {
         }
         if (weights == 0) return;
         // El escalon de cada salto se pierde al alejarse del rio: no deja cicatrices en el valle
-        double calm = sum / weights, level = falls(calm);
+        double calm = sum / weights;
+        // Un glaciar no cae a saltos: es una lengua de hielo que baja con la ladera
+        double level = lerp(smooth(-12, 14, calm - iceLevel), falls(calm), calm);
         if (best > 12) level = lerp(smooth(12, 70, best), level, calm - 0.35 * Math.min(12, calm - GeoConfig.WATER));
         // La orilla del lado de la ciudad
         if (gap > best) {
@@ -312,10 +314,13 @@ final class Rivers {
         double above = Math.max(0, ground - level);
         double open = clamp(44 + above * 0.85 + wide * 0.7, 44, REACH - 10), gorge = clamp(13 + above * 0.16, 13, 60);
         double width = lerp(canyon, open, gorge);
+        // Donde el terreno queda mas bajo que el rio, una loma ancha y no un muro
+        double below = level - ground;
+        if (below > 4) width = Math.max(width, Math.min(REACH - 10, 18 + below * 1.7));
         double u = best / width;
         if (u >= 1) return;
         double floor = level + 0.9 + 0.035 * best;
-        double g = lerp(Math.pow(smooth(0, 1, u), lerp(canyon, 1.0, 1.7)), floor, ground);
+        double g = lerp(Math.pow(smooth(0, 1, u), below > 4 ? 1 : lerp(canyon, 1.0, 1.7)), floor, ground);
         // Orillas siempre por encima del agua
         if (best < 5) g = Math.max(g, top + 1);
         out.ground = g;

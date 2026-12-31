@@ -253,5 +253,10 @@ final class Continents {
         double cone;
         /** Isla de caliza: de 0 en la orilla a 1 en la cima, y su altura. */
         double spire, spireTall;
+        /** Cordillera de los Titanes: lo dentro que esta, cual es, lo alta que va alli la montana y lo hondo del valle. */
+        double titan, crown, valley;
+        TitanLand.Realm realm;
+        /** Altura de las cordilleras normales, sin contar la de los Titanes. */
+        double alp;
     }
 }

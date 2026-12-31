@@ -26,6 +26,7 @@ public final class KingdomCommands {
     public static void register(RegisterCommandsEvent event) {
         var root = Commands.literal("reino").executes(KingdomCommands::diplomacy);
         root.then(Commands.literal("capital").executes(c -> capital(c.getSource())));
+        root.then(Commands.literal("titanes").requires(s -> s.hasPermission(2)).executes(c -> titans(c.getSource())));
         // Comprobaciones tecnicas, solo para operadores
         root.then(Commands.literal("caminos").requires(s -> s.hasPermission(2))
                 .executes(c -> SelfTest.roads(c.getSource())));
@@ -92,6 +93,29 @@ public final class KingdomCommands {
             player.sendSystemMessage(row);
         }
         return 1;
+    }
+
+    /** Donde esta la Cordillera de los Titanes mas cercana y los esqueletos que hay por alli. */
+    private static int titans(net.minecraft.commands.CommandSourceStack source) {
+        if (!(source.getServer().overworld().getChunkSource().getGenerator() instanceof TerrainGenerator terrain)) {
+            source.sendFailure(Component.literal("Este mundo usa el terreno clasico: no tiene Cordillera de los Titanes"));
+            return 0;
+        }
+        var at = net.minecraft.core.BlockPos.containing(source.getPosition());
+        int[] land = terrain.geography().titanLand(at.getX(), at.getZ());
+        if (land == null) {
+            source.sendFailure(Component.literal("No hay ninguna Cordillera de los Titanes a menos de 48000 bloques"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Cordillera de los Titanes: centro en x=" + land[0] + " z=" + land[1] + ", unos "
+                + land[2] * 2 + " x " + land[3] * 2 + " bloques").withStyle(ChatFormatting.GOLD), false);
+        boolean inside = Math.hypot(land[0] - at.getX(), land[1] - at.getZ()) < land[2];
+        var found = terrain.geography().titanRemains(inside ? at.getX() : land[0], inside ? at.getZ() : land[1], land[2]);
+        for (var r : found.subList(0, Math.min(8, found.size()))) {
+            source.sendSuccess(() -> Component.literal("  " + r.rest().label + " (titan de " + r.length() + " bloques) ")
+                    .append(button(r.x() + " " + (r.y() + 40) + " " + r.z(), "/tp @s " + r.x() + " " + (r.y() + 40) + " " + r.z())), false);
+        }
+        return found.size();
     }
 
     /** Donde esta la capital del territorio en el que se encuentra quien pregunta. */

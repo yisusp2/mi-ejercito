@@ -32,6 +32,12 @@ for sitio in "2390 90 -1847" "-48 90 -1563" "1248 90 2475" "1826 90 965" "1320 9
     "2183 90 -4662" "-2902 90 -1233" "2315 90 -329" "540 90 2049" "1752 90 2279" "-576 90 -2122"; do
   echo "execute positioned $sitio run reino terreno" >&3
 done
+# La Cordillera de los Titanes: que el bioma se encuentre, que el comando la de y unos cuantos sitios suyos
+echo "locate biome miejercito:cordillera_de_los_titanes" >&3
+echo "reino titanes" >&3
+for sitio in "2092 300 -2078" "1184 300 -1496" "2011 300 -1200" "2398 300 -2848" "1542 300 -3359" "2875 300 -2869" "674 300 -1165" "448 300 -2811" "183 300 -2173" "2609 300 -468"; do
+  echo "execute positioned $sitio run reino terreno" >&3
+done
 esperar 'TERRENO: .*TERRENO\|TERRENO' 300 || echo "say SIN TERRENO" >&3
 echo "locate structure miejercito:reino" >&3
 esperar 'nearest miejercito:reino is at' 300 || fallo "no se encuentra ninguna ciudad"
@@ -137,7 +143,7 @@ grep -nE "ERROR|Exception" servidor.log | head
 mv servidor-nuevo.log servidor.log
 
 echo "===== RESULTADO ====="
-grep -E "entity data: \[-?[0-9]|nearest miejercito|La capital|arretera|CIUDADANOS|GUARDIAS|REY|REINA|CACIQUE|TOTAL|ARCO|SelfTest.*TERRENO|PAISAJE|Done \(|ASEDIO|No entity was found|Can.t keep up|Test passed|Test failed|has the following entity data" servidor.log | cut -c1-600
+grep -E "entity data: \[-?[0-9]|nearest miejercito|La capital|arretera|CIUDADANOS|GUARDIAS|REY|REINA|CACIQUE|TOTAL|ARCO|SelfTest.*TERRENO|PAISAJE|itan|Done \(|ASEDIO|No entity was found|Can.t keep up|Test passed|Test failed|has the following entity data" servidor.log | cut -c1-600
 echo "===== ERRORES ====="
 grep -nE "ERROR|Exception|Parsing error|Couldn't (parse|load)|miejercito.*(WARN|rror)" servidor.log | head -60
 grep -A12 -m5 -E "Exception" servidor.log | head -80

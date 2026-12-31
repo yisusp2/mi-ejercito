@@ -1,0 +1,26 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "miejercito:block/hueso_colosal"
+      },
+      {
+        "model": "miejercito:block/hueso_colosal",
+        "y": 90
+      },
+      {
+        "model": "miejercito:block/hueso_colosal",
+        "y": 180
+      },
+      {
+        "model": "miejercito:block/hueso_colosal",
+        "x": 90
+      },
+      {
+        "model": "miejercito:block/hueso_colosal",
+        "x": 180,
+        "y": 90
+      }
+    ]
+  }
+}

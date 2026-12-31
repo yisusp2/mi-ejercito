@@ -21,6 +21,10 @@ public final class Geography {
     /** Lo que se deja entre el llano y el rio que lo rodea, y desde donde empieza a torcer. */
     private static final int BANK = 24, BEND = 140;
 
+    /** Datos que se guardan cada cuatro bloques: los cinco del clima y lo dentro que esta de los Titanes. */
+    private static final int FIELDS = 6;
+    public static final int TITAN = 5;
+
     public static final byte DRY = 0, WATER = 1, LAVA = 2, ICE = 3;
 
     public final long worldSeed;
@@ -35,12 +39,13 @@ public final class Geography {
     private final Cascades cascades;
     private final Forms forms;
     private final Wonders wonders;
+    private final Titans titans;
     private final Cache<ChunkGeo> chunks = new Cache<>(3000, this::chunk);
     private final Cache<Column> plains = new Cache<>(60000, key -> compute(Cache.x(key), Cache.z(key), new Scratch()));
     private final Cache<Column> columns = new Cache<>(60000, key -> cascade(Cache.x(key), Cache.z(key), plain(Cache.x(key), Cache.z(key))));
     private final Cache<float[]> climates = new Cache<>(30000, key -> {
         int x = Cache.x(key) << 2, z = Cache.z(key) << 2;
-        float[] out = new float[5];
+        float[] out = new float[FIELDS];
         climate(column(x + 2, z + 2), x, z, out, 0);
         return out;
     });
@@ -115,6 +120,7 @@ public final class Geography {
         rivers.detour = this::detour;
         forms = new Forms(seed, this, rivers);
         wonders = new Wonders(seed, this, forms);
+        titans = new Titans(seed, config.titans(), this, forms);
     }
 
     // ---------- Clima ----------
@@ -237,8 +243,8 @@ public final class Geography {
     private void natural(double x, double z, Scratch s, boolean detoured) {
         Macro m = s.macro;
         double base = relief.base(x, z, m);
-        double ground = Relief.limit(base + relief.detail(x, z, m, s.canyon));
-        double ice = 185 + 90 * heat(x, z);
+        double ground = Relief.limit(base + relief.detail(x, z, m, s.canyon), m.titan);
+        double ice = 185 + 90 * heat(x, z) + 75 * m.titan;
         rivers.cut(x, z, ground, s.canyon[0], ice, m.c, detoured, s.cut);
         s.raw = ground;
         s.ground = s.cut.ground;
@@ -317,7 +323,7 @@ public final class Geography {
             for (int j = -3; j <= 3; j++) {
                 natural(x + i * reach / 3.0, z + j * reach / 3.0, s, false);
                 if (s.macro.c < 0) wet++;
-                if (s.macro.mountain > (size == BIG ? 100 : 150) || s.macro.cone > 25) return null;
+                if (s.macro.mountain > (size == BIG ? 100 : 150) || s.macro.cone > 25 || s.macro.titan > 0.25) return null;
                 if (s.cut.shore < 12) river = Math.max(river, s.cut.level);
                 if (s.cut.shore < 0 && s.cut.wide > 55) lake++;
                 heights[n++] = s.raw;
@@ -342,7 +348,7 @@ public final class Geography {
         final Column[] columns = new Column[18 * 18];
         int low = Integer.MAX_VALUE;
         /** Clima cada cuatro bloques: calor, lluvia, continentalidad, erosion y rareza. */
-        public final float[] climate = new float[16 * 5];
+        public final float[] climate = new float[16 * FIELDS];
 
         ChunkGeo(int x, int z) {
             this.x = x;
@@ -387,7 +393,7 @@ public final class Geography {
             }
         }
         for (int i = 0; i < 4; i++) {
-            for (int j = 0; j < 4; j++) climate(geo.at(i * 4 + 2, j * 4 + 2), x0 + i * 4, z0 + j * 4, geo.climate, (i * 4 + j) * 5);
+            for (int j = 0; j < 4; j++) climate(geo.at(i * 4 + 2, j * 4 + 2), x0 + i * 4, z0 + j * 4, geo.climate, (i * 4 + j) * FIELDS);
         }
         return geo;
     }
@@ -432,12 +438,17 @@ public final class Geography {
         out[at + 2] = (float) clamp(land, -1.2, 1);
         out[at + 3] = (float) clamp(erosion, -1, 1);
         out[at + 4] = (float) weird;
+        out[at + TITAN] = (float) titan(x + 2, z + 2, c.coast);
     }
 
-    /** Un parametro del clima en cualquier punto (0 calor, 1 lluvia, 2 continentalidad, 3 erosion, 4 rareza). */
+    private double titan(double x, double z, double coast) {
+        return coast <= 0 ? 0 : relief.titans.mask(x, z, new Macro()) * smooth(10, 260, coast);
+    }
+
+    /** Un parametro del clima en cualquier punto (0 calor, 1 lluvia, 2 continentalidad, 3 erosion, 4 rareza, 5 Titanes). */
     public double climate(int x, int z, int which) {
         ChunkGeo geo = chunks.peek(x >> 4, z >> 4);
-        if (geo != null) return geo.climate[((x >> 2 & 3) * 4 + (z >> 2 & 3)) * 5 + which];
+        if (geo != null) return geo.climate[((x >> 2 & 3) * 4 + (z >> 2 & 3)) * FIELDS + which];
         // Lejos de lo que se esta generando (buscar estructuras, trazar caminos) basta con el punto
         return climates.get(x >> 2, z >> 2)[which];
     }
@@ -468,9 +479,10 @@ public final class Geography {
     /** Que hay en cada bloque de un chunk por debajo de la superficie. Ver {@link Caverns}. */
     public Caverns.Result caves(int x, int z) {
         ChunkGeo chunk = chunkAt(x, z);
-        Caverns.Result out = caverns.carve(this, chunk, Math.max(forms.top(chunk), wonders.top(chunk)));
+        Caverns.Result out = caverns.carve(this, chunk, Math.max(Math.max(forms.top(chunk), wonders.top(chunk)), titans.top(chunk)));
         forms.apply(chunk, out);
         wonders.apply(chunk, out);
+        titans.apply(chunk, out);
         return out;
     }
 
@@ -478,13 +490,37 @@ public final class Geography {
     public boolean garden(int x, int z) { return forms.garden(x, z); }
 
     /** Paisajes por los que no debe pasar una carretera. */
-    public boolean scenic(int x, int z) { return forms.blocked(x, z) || cascades.near(x, z, 60) || wonders.blocked(x, z); }
+    public boolean scenic(int x, int z) { return forms.blocked(x, z) || cascades.near(x, z, 60) || wonders.blocked(x, z)
+                || titans.blocked(x, z); }
 
     /** El nombre del paisaje singular que hay en ese punto (GROVE, DRAGONS, RING...), o vacio. */
     public String wonder(int x, int z) {
         Wonders.Kind kind = wonders.kindAt(x, z);
         return kind == null ? "" : kind.name();
     }
+
+    /** Lo que cubre el suelo de esa cordillera: hierba, nieve, gravera, roca, tierra pobre o podsol. */
+    public static final int TURF = 0, SNOW_CAP = 1, SCREE = 2, BARE = 3, MOOR = 4, WOOD = 5;
+
+    public int titanCover(int x, int z, int ground, int slope) {
+        double n = wave(seed + 81, x, z, 190), fine = wave(seed + 82, x, z, 23), line = ground + 34 * n + 9 * fine;
+        if (line > 345 - 9 * (3 - slope)) return slope > 2 && fine > 0.1 ? BARE : SNOW_CAP;
+        // Por encima del bosque la hierba se va quedando en manchas
+        double thin = smooth(185, 300, line) + 0.12 * slope;
+        if (fine + 0.35 * n > 0.62 - 1.15 * thin) return slope >= 2 && wave(seed + 83, x, z, 40) > 0 || slope >= 3 ? SCREE : BARE;
+        if (slope == 3 && fine > 0.05) return SCREE;
+        double patch = wave(seed + 84, x, z, 34) + 0.4 * n;
+        return patch > 0.42 ? MOOR : patch < -0.4 && line < 230 ? WOOD : TURF;
+    }
+
+    /** La Cordillera de los Titanes mas cercana: {x, z, medio largo, medio ancho}, o null si no hay ninguna a mano. */
+    public int[] titanLand(int x, int z) {
+        TitanLand.Realm r = relief.titans.nearest(x, z);
+        return r == null ? null : new int[] {(int) r.x(), (int) r.z(), (int) r.along(), (int) r.across()};
+    }
+
+    /** Los esqueletos de titan a menos de esa distancia, del mas cercano al mas lejano. */
+    public java.util.List<Titans.Remains> titanRemains(int x, int z, int distance) { return titans.around(x, z, distance); }
 
     /** Donde hay prados de flores (positivo) y de que color. */
     public double bloom(int x, int z) { return wave(seed + 71, x, z, 330) + 0.3 * wave(seed + 72, x, z, 80); }
@@ -495,8 +531,11 @@ public final class Geography {
     private static final Rock.Paint[] PLAIN = {new Rock.Paint(Rock.GREY, 0, 1), new Rock.Paint(Rock.WHITE, 0, 1),
             new Rock.Paint(Rock.CLAY, 0, 1), new Rock.Paint(Rock.MOSSY, 0, 1), new Rock.Paint(Rock.BANDS, 0, 1)};
 
+    private static final Rock.Paint STONES = new Rock.Paint(Rock.TITAN, 0, 1);
+
     /** La roca y sus franjas en un punto. */
     public Rock.Paint paint(int x, int z) {
+        if (climate(x, z, TITAN) > 0.4) return STONES;
         double heat = heat(x, z), rain = rain(x, z), arid = Climate.arid(heat, rain);
         if (arid > 0) {
             Relief.Mesa k = relief.mesaAt(x, z);

@@ -28,6 +28,9 @@ final class Limbs {
     double top = -999;
     double rough = 0, grain = 7, flat = 1;
     int flute = 0;
+    /** Bloques que se escribe tambien bajo el suelo, y lo comida que esta la superficie (0 a 1). */
+    int embed = 0;
+    double pits = 0;
 
     Limbs(int id) { this.id = id; }
 
@@ -80,7 +83,7 @@ final class Limbs {
                     double plan = dx * dx + dz * dz, h = plan == 0 ? 0 : clamp((px * dx + pz * dz) / plan, 0, 1);
                     double ex = px - h * dx, ez = pz - h * dz, most = Math.max(l.r0, l.r1) * (l.flute > 0 ? 1.3 : 1) + l.rough;
                     if (ex * ex + ez * ez > most * most) continue;
-                    for (int y = Math.max(ground + 1, floor(l.minY)); y <= l.maxY; y++) {
+                    for (int y = Math.max(ground + 1 - embed, floor(l.minY)); y <= l.maxY; y++) {
                         double py = (y + 0.5 - l.y0) * l.flat, t = len == 0 ? 0 : clamp((px * dx + py * dy + pz * dz) / len, 0, 1);
                         double ax = px - t * dx, ay = py - t * dy, az = pz - t * dz, d = Math.sqrt(ax * ax + ay * ay + az * az);
                         double r = l.r0 + (l.r1 - l.r0) * t, rough = Math.min(l.rough, r * 0.42), slack = rough + (l.flute > 0 ? r * 0.3 : 0);
@@ -91,7 +94,13 @@ final class Limbs {
                             if (d > r) continue;
                         }
                         byte was = edit.out.at(lx, y, lz);
-                        if (l.block == ERASE) {
+                        if (l.block == TITAN_BONE) {
+                            byte bone = bone(x0 + lx, y, z0 + lz, y - ground, d / r);
+                            if (bone != ERASE) edit.set(lx, y, lz, bone);
+                        } else if (l.block == ERASE && embed > 0) {
+                            // El hueco de un craneo no vacia el monte en el que esta metido
+                            if (was >= TITAN_BONE) edit.set(lx, y, lz, y > ground ? AIR : ROCK);
+                        } else if (l.block == ERASE) {
                             if (was != ROCK) edit.set(lx, y, lz, AIR);
                         } else if (!leaf || was == ROCK || was == AIR) {
                             edit.set(lx, y, lz, tone(l.block, x0 + lx, y, z0 + lz));
@@ -100,6 +109,18 @@ final class Limbs {
                 }
             }
         }
+    }
+
+    /**
+     * El hueso de un titan: colosal por dentro, agrietado y amarillento por fuera, fosilizado donde lo cubrio la
+     * tierra, con piedra y musgo pegados y mordiscos de la erosion.
+     */
+    private byte bone(int x, int y, int z, int over, double out) {
+        double grain = at3(id + 5, x / 5.5, y / 8.0, z / 5.5);
+        if (pits > 0 && out > 0.62 && at3(id + 6, x / 4.2, y / 4.2, z / 4.2) > 0.62 - 0.5 * pits) return ERASE;
+        if (over < 9 && at3(id + 7, x / 4.0, y / 3.0, z / 4.0) > 0.2 + over * 0.035) return over > 0 && (mix(id, x + y * 57, z) >>> 6 & 3) == 0 ? COBBLE : SOLID;
+        if (over < 4 || grain < -0.24 - 0.01 * Math.max(0, over - 14)) return FOSSIL_BONE;
+        return grain > 0.1 ? OLD_BONE : TITAN_BONE;
     }
 
     /** Vetas: la corteza y el hueso no son de un solo color. */

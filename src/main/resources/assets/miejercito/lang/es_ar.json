@@ -49,5 +49,9 @@
   "msg.miejercito.sigueme": "%s te sigue",
   "msg.miejercito.descansa": "%s queda libre por aquí",
   "itemGroup.miejercito": "Mi Ejército y Reino",
-  "generator.miejercito.clasico": "Terreno clásico (vanilla)"
+  "generator.miejercito.clasico": "Terreno clásico (vanilla)",
+  "block.miejercito.hueso_ancestral": "Hueso ancestral",
+  "block.miejercito.hueso_fosilizado": "Hueso fosilizado",
+  "block.miejercito.hueso_colosal": "Hueso colosal",
+  "biome.miejercito.cordillera_de_los_titanes": "Cordillera de los Titanes"
 }

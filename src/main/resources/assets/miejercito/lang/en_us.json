@@ -49,5 +49,9 @@
   "msg.miejercito.sigueme": "%s follows you",
   "msg.miejercito.descansa": "%s is at ease here",
   "itemGroup.miejercito": "Mi Ejército y Reino",
-  "generator.miejercito.clasico": "Classic terrain (vanilla)"
+  "generator.miejercito.clasico": "Classic terrain (vanilla)",
+  "block.miejercito.hueso_ancestral": "Ancestral Bone",
+  "block.miejercito.hueso_fosilizado": "Fossilized Bone",
+  "block.miejercito.hueso_colosal": "Colossal Bone",
+  "biome.miejercito.cordillera_de_los_titanes": "Titans Range"
 }

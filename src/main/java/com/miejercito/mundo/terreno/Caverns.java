@@ -24,7 +24,9 @@ public final class Caverns {
             PLANT = 16, FLOWER = 17, VINE = 18, VINE_LIT = 19, VINE_TIP = 20, COBBLE = 21,
             /** Agua y lava cayendo, y los materiales de las formas grandes. */
             FALL = 22, LAVA_FALL = 23, BONE = 24, BARK = 25, BARK_DARK = 26, LEAF = 27, DRAGON = 28, DRAGON_RED = 29,
-            DRAGON_LEAF = 30, EMBER = 31, SANDSTONE = 32;
+            DRAGON_LEAF = 30, EMBER = 31, SANDSTONE = 32,
+            /** Huesos de titan: colosal, ancestral y fosilizado. */
+            TITAN_BONE = 33, OLD_BONE = 34, FOSSIL_BONE = 35;
 
     public static final class Result {
         /** Primer bloque del relleno y cuantos hay por columna. Indice (x * 16 + z) * height + y - bottom. */

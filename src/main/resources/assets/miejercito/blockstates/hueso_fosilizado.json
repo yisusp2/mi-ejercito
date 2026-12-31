@@ -1,0 +1,26 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "miejercito:block/hueso_fosilizado"
+      },
+      {
+        "model": "miejercito:block/hueso_fosilizado",
+        "y": 90
+      },
+      {
+        "model": "miejercito:block/hueso_fosilizado",
+        "y": 180
+      },
+      {
+        "model": "miejercito:block/hueso_fosilizado",
+        "x": 90
+      },
+      {
+        "model": "miejercito:block/hueso_fosilizado",
+        "x": 180,
+        "y": 90
+      }
+    ]
+  }
+}

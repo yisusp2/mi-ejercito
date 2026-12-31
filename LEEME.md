@@ -1,11 +1,11 @@
-# Mi Ejercito y Reinos (Forge 1.20.1) - version 5.2
+# Mi Ejercito y Reinos (Forge 1.20.1) - version 6.0
 
 ## Conseguir el .jar
 **Con GitHub:** pestaña *Actions*, abre la ultima ejecucion y descarga `miejercito-jar`.
 **En tu PC** (Java 17 JDK e internet): `gradlew.bat build` (Windows) o `sh gradlew build`. Queda en `build/libs/`.
 Copialo a `.minecraft/mods` (Forge 1.20.1, 47.x).
 
-**Usa un mundo nuevo:** la 5.2 cambia la forma del terreno. En un mundo creado con la 5.0 o la 5.1 habria cortes entre
+**Usa un mundo nuevo:** la 6.0 anade un bioma y sube el techo del mundo. En un mundo creado con la 5.0, 5.1 o 5.2 habria cortes entre
 lo ya explorado y lo nuevo. Los mundos anteriores a la 5.0 siguen con el terreno de Minecraft, sin cambios.
 
 ## Tu ejercito
@@ -36,7 +36,7 @@ ensillados que hayas domado), Arqueros (mas alcance y fuerza), Artilleros (canio
 **Escudos, tridentes y pociones:** los usan solos.
 
 ## El terreno
-Al crear un mundo con el tipo *Por defecto* se usa un generador propio (de y=-256 a y=512). Si prefieres el de
+Al crear un mundo con el tipo *Por defecto* se usa un generador propio (de y=-256 a y=768). Si prefieres el de
 Minecraft, elige *Terreno clásico (vanilla)* en "Tipo de mundo". Al abrir el mundo, el juego puede avisar de
 "ajustes experimentales": es por la altura ampliada, acepta y sigue.
 
@@ -58,6 +58,24 @@ Minecraft, elige *Terreno clásico (vanilla)* en "Tipo de mundo". Al abrir el mu
 - **Fondo del mar:** plataforma, talud, llanuras abisales, dorsales, fosas, montes submarinos y arrecifes.
 - **Subsuelo:** galerias y pozos que unen cuatro familias de grandes cavernas; las mas hondas tienen mares, y en
   el fondo hay basalto y lava. Los diamantes estan sobre todo por debajo de y=-176.
+
+### Cordillera de los Titanes
+Un bioma propio (`miejercito:cordillera_de_los_titanes`), poco comun y enorme: regiones de 5000 a 8000 bloques de largo
+con cordilleras paralelas, macizos sueltos, mesetas, puertos, gargantas y valles hondos. Las cumbres llegan a y=600-690.
+La roca cambia con la altura (granito, piedra y andesita, diorita) y hay nieve perpetua en lo alto.
+
+Guarda **esqueletos de titanes**, mas o menos uno por kilometro cuadrado, de 80 a 430 bloques de largo. Tres especies
+(gigante, bestia y sierpe) y seis maneras de encontrarlos: caidos en un valle, enterrados en una ladera, fosilizados en
+una pared, craneos que asoman del monte, costillares en pie que hacen de arco y brazos con la mano abierta. Unos estan
+casi enteros y otros rotos y comidos por el tiempo.
+
+Estan hechos de tres bloques nuevos: **hueso ancestral**, **hueso fosilizado** y **hueso colosal**. Cada uno da 9 de
+polvo de hueso, y dos ancestrales con dos fosilizados dan cuatro colosales.
+
+Para encontrarla (operadores): `/reino titanes` da la mas cercana y botones para ir a sus esqueletos, o
+`/locate biome miejercito:cordillera_de_los_titanes`. Todo se ajusta en el apartado `[titanes]` del archivo de abajo:
+frecuencia y tamano del bioma, altura media y maxima, anchura, densidad y valles; y de los esqueletos, frecuencia,
+tamanos, cuantos estan enterrados o completos y lo erosionados que estan.
 
 **Ajustes:** `saves/tu_mundo/serverconfig/miejercito-terreno.toml` (escala, continentes, islas, oceanos, montanas,
 cavernas...). Cambialos antes de explorar. Para que valgan en todos los mundos nuevos, copia el archivo a la

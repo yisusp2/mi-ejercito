@@ -19,6 +19,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.block.Block;
@@ -56,7 +58,8 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public class TerrainGenerator extends NoiseBasedChunkGenerator {
     public static final Codec<TerrainGenerator> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            BiomeSource.CODEC.fieldOf("biome_source").forGetter(generator -> generator.biomeSource)
+            BiomeSource.CODEC.fieldOf("biome_source").forGetter(generator -> generator.original),
+            RegistryOps.retrieveElement(ModWorld.TITANS)
     ).apply(instance, instance.stable(TerrainGenerator::new)));
 
     private static final BlockState AIR = Blocks.AIR.defaultBlockState(), STONE = Blocks.STONE.defaultBlockState(),
@@ -111,7 +114,18 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
             states(Blocks.RED_TERRACOTTA, Blocks.LIGHT_GRAY_TERRACOTTA, Blocks.TERRACOTTA, Blocks.LIGHT_GRAY_TERRACOTTA,
                     Blocks.RED_TERRACOTTA, Blocks.SMOOTH_RED_SANDSTONE, Blocks.LIGHT_GRAY_TERRACOTTA, Blocks.ORANGE_TERRACOTTA,
                     Blocks.WHITE_TERRACOTTA, Blocks.YELLOW_TERRACOTTA, Blocks.CALCITE, Blocks.OXIDIZED_COPPER,
-                    Blocks.LIGHT_BLUE_TERRACOTTA, Blocks.WHITE_TERRACOTTA, Blocks.CYAN_TERRACOTTA, Blocks.RED_TERRACOTTA)};
+                    Blocks.LIGHT_BLUE_TERRACOTTA, Blocks.WHITE_TERRACOTTA, Blocks.CYAN_TERRACOTTA, Blocks.RED_TERRACOTTA),
+            // La Cordillera de los Titanes: cuatro rocas por cada piso de altura
+            states(Blocks.GRANITE, Blocks.STONE, Blocks.TUFF, Blocks.GRANITE,
+                    Blocks.STONE, Blocks.ANDESITE, Blocks.STONE, Blocks.TUFF,
+                    Blocks.ANDESITE, Blocks.STONE, Blocks.DIORITE, Blocks.ANDESITE,
+                    Blocks.DIORITE, Blocks.CALCITE, Blocks.DIORITE, Blocks.STONE)};
+
+    /** El hueso de titan de ese codigo de {@link Caverns}. */
+    private static BlockState bone(int code) {
+        return (code == Caverns.OLD_BONE ? ModBlocks.ANCESTRAL_BONE : code == Caverns.FOSSIL_BONE ? ModBlocks.FOSSIL_BONE
+                : ModBlocks.COLOSSAL_BONE).get().defaultBlockState();
+    }
 
     private static BlockState[] states(Block... blocks) {
         BlockState[] out = new BlockState[blocks.length];
@@ -136,10 +150,15 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
     /** Lo que han tocado las formas de cada chunk, desde que se rellena hasta que se le pone la superficie. */
     private final java.util.concurrent.ConcurrentHashMap<Long, short[][]> spans = new java.util.concurrent.ConcurrentHashMap<>();
 
-    public TerrainGenerator(BiomeSource biomes) { this(biomes, new Link()); }
+    /** El reparto de biomas tal como venia, que es lo que se guarda con el mundo. */
+    private final BiomeSource original;
 
-    private TerrainGenerator(BiomeSource biomes, Link link) {
-        super(biomes, Holder.direct(settings(link)));
+    public TerrainGenerator(BiomeSource biomes, Holder<Biome> titans) { this(biomes, titans, new Link()); }
+
+    private TerrainGenerator(BiomeSource biomes, Holder<Biome> titans, Link link) {
+        super(TitanBiomes.with(biomes, titans, () -> link.generator == null ? null : link.generator.geography),
+                Holder.direct(settings(link)));
+        original = biomes;
         link.generator = this;
     }
 
@@ -267,6 +286,7 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
 
     private static BlockState natural(Column c, Caverns.Result caves, int fall, int x0, int z0, int x, int y, int z) {
         int code = caves.at(x, y, z);
+        if (code >= Caverns.TITAN_BONE) return bone(code);
         if (code == Caverns.EMBER) return EMBERS[(x * 7349 ^ y * 9151 ^ z * 6521) >>> 4 & 7];
         if (code == Caverns.SANDSTONE) return SANDS[Rock.face(x0 + x, y, z0 + z)];
         if (code == Caverns.FLOWER) return FLOWERS[Math.floorMod(x * 31 + z * 17 + y, FLOWERS.length)];
@@ -355,6 +375,10 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
                     }
                 }
                 boolean soft = SOIL.contains(chunk.getBlockState(pos.set(x, ground, z)).getBlock());
+                if (soft && slope < 5 && rock.rock() == Rock.TITAN) {
+                    cover(chunk, pos, rock, x, ground, z, wx, wz, slope);
+                    if (slope < 4) continue;
+                }
                 if (soft && slope < 4 && rock.rock() == Rock.RAINBOW && Rock.face(wx, 1, wz) != 3) {
                     // La montana de colores va pintada tambien en los rellanos
                     for (int y = ground; y > ground - 5; y--) {
@@ -380,6 +404,24 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
                     chunk.setBlockState(pos, face(rock, wx, y, wz), false);
                 }
             }
+        }
+    }
+
+    /** El suelo de la Cordillera de los Titanes, segun la altura y la pendiente. */
+    private void cover(ChunkAccess chunk, BlockPos.MutableBlockPos pos, Rock.Paint rock, int x, int ground, int z, int wx, int wz, int slope) {
+        int kind = geography().titanCover(wx, wz, ground, slope);
+        if (kind == Geography.TURF) return;
+        for (int y = ground; y > ground - 4; y--) {
+            BlockState old = chunk.getBlockState(pos.set(x, y, z));
+            if (old != STONE && !SOIL.contains(old.getBlock())) continue;
+            boolean top = y == ground;
+            chunk.setBlockState(pos, switch (kind) {
+                case Geography.SNOW_CAP -> y > ground - 3 ? SNOW : face(rock, wx, y, wz);
+                case Geography.SCREE -> y > ground - 2 ? Blocks.GRAVEL.defaultBlockState() : face(rock, wx, y, wz);
+                case Geography.BARE -> face(rock, wx, y, wz);
+                case Geography.MOOR -> (top ? Blocks.COARSE_DIRT : Blocks.DIRT).defaultBlockState();
+                default -> (top ? Blocks.PODZOL : Blocks.DIRT).defaultBlockState();
+            }, false);
         }
     }
 

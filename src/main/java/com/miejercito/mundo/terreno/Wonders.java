@@ -78,6 +78,8 @@ final class Wonders {
 
     /** Lo que pega en ese punto, o null si nada. */
     private Kind kind(Column c, double x, double z, double roll) {
+        // La Cordillera de los Titanes tiene los suyos
+        if (geo.climate(floor(x), floor(z), Geography.TITAN) > 0.2) return null;
         if (c.wet() && !c.river()) {
             if (c.coast() < -170 || c.ground() < GeoConfig.WATER - 26) return null;
             return roll < 0.6 ? Kind.ARCH : roll < 0.93 ? Kind.WEB : c.ground() > GeoConfig.WATER - 12 ? Kind.RING : null;

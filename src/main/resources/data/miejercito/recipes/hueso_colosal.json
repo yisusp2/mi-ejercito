@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "AF",
+    "FA"
+  ],
+  "key": {
+    "A": {
+      "item": "miejercito:hueso_ancestral"
+    },
+    "F": {
+      "item": "miejercito:hueso_fosilizado"
+    }
+  },
+  "result": {
+    "item": "miejercito:hueso_colosal",
+    "count": 4
+  }
+}

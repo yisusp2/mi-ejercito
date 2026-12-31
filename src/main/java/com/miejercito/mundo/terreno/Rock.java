@@ -6,8 +6,8 @@ import static com.miejercito.mundo.terreno.Noise.*;
 public final class Rock {
     private Rock() {}
 
-    /** Gris, blanca, terracota, caliza con musgo, arenisca a franjas y la montana de colores. */
-    public static final int GREY = 0, WHITE = 1, CLAY = 2, MOSSY = 3, BANDS = 4, RAINBOW = 5;
+    /** Gris, blanca, terracota, caliza con musgo, arenisca a franjas, la montana de colores y los Titanes. */
+    public static final int GREY = 0, WHITE = 1, CLAY = 2, MOSSY = 3, BANDS = 4, RAINBOW = 5, TITAN = 6;
 
     /** De que esta hecha una comarca: la roca y, si va a franjas, desde que altura y cuanto miden. */
     public record Paint(int rock, int base, int tall) {}
@@ -44,6 +44,11 @@ public final class Rock {
      * colores. Ondulan un poco y cada columna las corta a su altura, como en una falla.
      */
     public static int band(Paint paint, int x, int y, int z) {
+        if (paint.rock == TITAN) {
+            // Cuatro pisos de roca segun la altura, con el limite muy quebrado, y cuatro variantes en cada uno
+            double level = (y + 34 * wave(981, x, z, 420) + 11 * wave(982, x, z, 70) - 150) / 125;
+            return (int) clamp(Math.floor(level) + 1, 0, 3) * 4 + (face(x, y, z) & 3);
+        }
         Joint j = new Joint();
         joint(977, x, z, 3.2, j);
         double at = y + 3.5 * wave(978, x, z, 60) + 2.4 * (j.a - 0.5);

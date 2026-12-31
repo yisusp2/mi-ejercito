@@ -40,7 +40,7 @@ final class SelfTest {
     private static void scenery(net.minecraft.world.level.chunk.ChunkAccess chunk, BlockPos.MutableBlockPos pos,
                                 com.miejercito.mundo.terreno.Geography.Column c, java.util.Map<String, Integer> found) {
         boolean open = false;
-        for (int y = 40; y < Math.max(c.top(), c.fall()) + 95; y++) {
+        for (int y = 40; y < Math.max(c.top(), c.fall()) + (c.mountain() > 90 ? 150 : 95); y++) {
             var state = chunk.getBlockState(pos.setY(y));
             if (state.isAir()) {
                 open = true;
@@ -49,6 +49,7 @@ final class SelfTest {
             String name = ForgeRegistries.BLOCKS.getKey(state.getBlock()).getPath();
             if (name.contains("vine")) found.merge("enredadera", 1, Integer::sum);
             else if (name.equals("lily_pad")) found.merge("nenufar", 1, Integer::sum);
+            else if (name.startsWith("hueso_")) found.merge(name, 1, Integer::sum);
             else if (name.equals("bone_block")) found.merge("hueso", 1, Integer::sum);
             else if (name.endsWith("_wood")) found.merge("tronco gigante", 1, Integer::sum);
             else if (name.equals("lava")) found.merge("lava", 1, Integer::sum);

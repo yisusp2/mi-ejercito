@@ -14,7 +14,8 @@ final class TerrainConfig {
     static final ForgeConfigSpec SPEC;
 
     private static final ForgeConfigSpec.DoubleValue SCALE, SIZE, CONTINENTS, ISLANDS, MOUNTAIN_HEIGHT, MOUNTAINS, OCEAN,
-            CAVERN_SIZE, CAVERNS, ROUGHNESS;
+            CAVERN_SIZE, CAVERNS, ROUGHNESS, T_FREQUENCY, T_SIZE, T_AVERAGE, T_HIGHEST, T_WIDTH, T_DENSITY, T_VALLEYS, T_REMAINS,
+            T_SMALLEST, T_LARGEST, T_BURIED, T_WHOLE, T_EROSION;
     private static final ForgeConfigSpec.IntValue DEEPEST;
 
     static {
@@ -45,6 +46,24 @@ final class TerrainConfig {
         CAVERNS = b.comment("Frecuencia de grandes cavernas y pozos").defineInRange("frecuenciaCavernas", d.cavernChance(), 0.0, 1.8);
         DEEPEST = b.comment("Altura mas baja a la que llegan las cavernas (el mundo acaba en y=-256)")
                 .defineInRange("fondoCavernas", d.deepest(), GeoConfig.MIN_Y + 6, 0);
+        b.pop().comment("La Cordillera de los Titanes y los esqueletos que guarda").push("titanes");
+        GeoConfig.Titans t = d.titans();
+        T_FREQUENCY = b.comment("Frecuencia del bioma: proporcion de huecos de unos 8000 bloques que intentan tener una cordillera")
+                .defineInRange("frecuencia", t.frequency(), 0.0, 1.0);
+        T_SIZE = b.comment("Tamano de sus regiones (1 = de 5000 a 8000 bloques de largo)").defineInRange("tamano", t.size(), 0.5, 2.5);
+        T_AVERAGE = b.comment("Altura media de las cordilleras sobre los valles").defineInRange("alturaMedia", t.average(), 120.0, 520.0);
+        T_HIGHEST = b.comment("Altura (y) de la que no pasa ninguna cumbre; el techo del mundo es y=767")
+                .defineInRange("alturaMaxima", t.highest(), 350.0, 740.0);
+        T_WIDTH = b.comment("Anchura de cada cordillera con su valle, en bloques").defineInRange("anchuraCordilleras", t.width(), 500.0, 2500.0);
+        T_DENSITY = b.comment("Densidad de montanas").defineInRange("densidad", t.density(), 0.4, 2.5);
+        T_VALLEYS = b.comment("Profundidad de los valles").defineInRange("profundidadValles", t.valleys(), 0.0, 120.0);
+        T_REMAINS = b.comment("Frecuencia de esqueletos: proporcion de cuadros de 880 bloques que intentan tener uno")
+                .defineInRange("frecuenciaEsqueletos", t.remains(), 0.0, 1.0);
+        T_SMALLEST = b.comment("Largo del titan mas pequeno, en bloques").defineInRange("esqueletoMinimo", t.smallest(), 40.0, 400.0);
+        T_LARGEST = b.comment("Largo del titan mas grande").defineInRange("esqueletoMaximo", t.largest(), 60.0, 600.0);
+        T_BURIED = b.comment("Probabilidad de que esten medio enterrados").defineInRange("enterrados", t.buried(), 0.0, 1.0);
+        T_WHOLE = b.comment("Probabilidad de que esten casi completos").defineInRange("completos", t.whole(), 0.0, 1.0);
+        T_EROSION = b.comment("Desgaste de los huesos: 0 bien conservados, 1 muy erosionados").defineInRange("erosion", t.erosion(), 0.0, 1.0);
         b.pop();
         SPEC = b.build();
     }
@@ -52,6 +71,8 @@ final class TerrainConfig {
     static GeoConfig read() {
         if (!SPEC.isLoaded()) return GeoConfig.DEFAULT;
         return new GeoConfig(SCALE.get(), SIZE.get(), CONTINENTS.get(), ISLANDS.get(), MOUNTAIN_HEIGHT.get(),
-                MOUNTAINS.get(), OCEAN.get(), CAVERN_SIZE.get(), CAVERNS.get(), DEEPEST.get(), ROUGHNESS.get());
+                MOUNTAINS.get(), OCEAN.get(), CAVERN_SIZE.get(), CAVERNS.get(), DEEPEST.get(), ROUGHNESS.get(),
+                new GeoConfig.Titans(T_FREQUENCY.get(), T_SIZE.get(), T_AVERAGE.get(), T_HIGHEST.get(), T_WIDTH.get(), T_DENSITY.get(),
+                        T_VALLEYS.get(), T_REMAINS.get(), T_SMALLEST.get(), T_LARGEST.get(), T_BURIED.get(), T_WHOLE.get(), T_EROSION.get()));
     }
 }

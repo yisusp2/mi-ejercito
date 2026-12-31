@@ -17,6 +17,7 @@ final class Relief {
     private final Volcanoes volcanoes;
     private final Climate climate;
     private final double windX, windZ;
+    final TitanLand titans;
     private final Cache<java.util.Optional<Mesa>> mesas = new Cache<>(2000, this::mesa);
 
     /** Una montana escalonada de franjas de colores. */
@@ -30,6 +31,7 @@ final class Relief {
         this.continents = continents;
         floor = new OceanFloor(config, seed + 9000);
         volcanoes = new Volcanoes(seed + 9500, this::ground);
+        titans = new TitanLand(config, seed, continents);
         this.climate = climate;
         double wind = rand(seed, 5, 9, 1) * Math.PI;
         windX = Math.cos(wind);
@@ -86,7 +88,7 @@ final class Relief {
     /** Altura general en un punto; deja en "m" todo lo planetario. */
     double base(double x, double z, Macro m) {
         double h = ground(x, z, m);
-        m.cone = volcanoes.cone(x, z);
+        m.cone = volcanoes.cone(x, z) * (1 - m.titan);
         return m.base = h + m.cone;
     }
 
@@ -94,6 +96,7 @@ final class Relief {
         continents.sample(x, z, m);
         m.mountain = 0;
         double sea = GeoConfig.WATER + 0.5;
+        m.titan = m.crown = m.alp = 0;
         if (m.c <= 0) return sea - floor.depth(x, z, m);
         double d = m.c * 0.6;
         double h = sea + 1.2 * smooth(0, 25, d) + 27 * (1 - Math.exp(-d / 1900));
@@ -112,11 +115,27 @@ final class Relief {
         }
         // Valles de rift: grandes depresiones alargadas
         if (m.rift > 0) h -= Math.min(h - sea + 9, 62 * m.rift) * smooth(500, 2000, d);
+        m.alp = mountain;
+        double titan = titans.mask(x, z, m) * smooth(10, 260, d);
+        m.titan = titan;
+        if (titan > 0) {
+            h = lerp(titan, h, titans.base(x, z, m, sea));
+            m.mountain = Math.max(m.mountain * (1 - titan), 140 * titan);
+        }
         return h;
     }
 
     /** Lo que se levanta sobre la forma general. "canyon" (0 a 1) dice si los rios van ahi encajonados. */
     double detail(double x, double z, Macro m, double[] canyon) {
+        double up = m.titan < 1 ? common(x, z, m, canyon) : 0;
+        if (m.titan <= 0) return up;
+        if (m.titan >= 1) canyon[0] = canyon[1] = 0;
+        Rock.Joint j = JOINT.get();
+        Rock.joint(seed + 30, x, z, 4.6, j);
+        return lerp(m.titan, up, titans.detail(x, z, m, j, canyon) - m.base);
+    }
+
+    private double common(double x, double z, Macro m, double[] canyon) {
         canyon[0] = 0;
         // "canyon[1]": cuanto pueden sobresalir aqui las paredes
         canyon[1] = 0;
@@ -130,7 +149,7 @@ final class Relief {
             double rise = k == null ? 0 : mesa(k, x, z, j) * smooth(120, 250, d);
             up += rise;
             if (rise > 1) canyon[0] = 1;
-            double windy = climate.windy(x, z, arid) * smooth(60, 200, d) * (1 - smooth(20, 70, m.mountain))
+            double windy = climate.windy(x, z, arid) * smooth(60, 200, d) * (1 - smooth(20, 70, m.alp))
                     * (1 - smooth(0, 8, rise));
             if (windy > 0) up += windy * ridges(x, z, j);
         }
@@ -142,7 +161,7 @@ final class Relief {
         }
         // Mesetas de bordes abruptos, en dos escalones
         double plateau = smooth(0.12, 0.3, fbm(seed + 11, x, z, 3100, 2)) * smooth(350, 900, d)
-                * (1 - smooth(60, 150, m.mountain));
+                * (1 - smooth(60, 150, m.alp));
         if (plateau > 0) {
             double edge = fbm(seed + 12, x, z, 900, 3) + (j.a - 0.5) * 0.026;
             double tall = 34 + 46 * (0.5 + 0.5 * wave(seed + 13, x, z, 1500));
@@ -171,7 +190,7 @@ final class Relief {
         }
         // Farallones: murallas de columnas al pie de la montana, con su pedrera
         double wall = smooth(0.0, 0.16, fbm(seed + 32, x, z, 2100, 2)) * smooth(300, 800, d)
-                * smooth(6, 30, m.mountain) * (1 - smooth(120, 200, m.mountain));
+                * smooth(6, 30, m.alp) * (1 - smooth(120, 200, m.alp));
         if (wall > 0) {
             double n = fbm(seed + 33, x, z, 1050, 3) + (j.a - 0.5) * 0.02;
             double tall = 52 + 62 * smooth(-0.5, 0.5, wave(seed + 34, x, z, 900));
@@ -185,22 +204,22 @@ final class Relief {
         double hills = (8 + 46 * hilly) * smooth(8, 260, d) * (1 - smooth(4, 40, m.cone)) * (1 - smooth(0, 0.2, m.spire));
         up += rough * hills * (0.5 + 0.62 * fbm(seed + 17, x, z, 270, 3));
         // Crestas de la alta montana
-        if (m.mountain > 4) {
+        if (m.alp > 4) {
             double wx = x + 38 * wave(seed + 18, x, z, 190), wz = z + 38 * wave(seed + 19, x, z, 190);
             double crest = ridged(seed + 20, wx, wz, 520, 5);
-            up += rough * (m.mountain * 1.05 * crest * (0.45 + 0.55 * smooth(20, 150, m.mountain))
-                    + Math.min(26, m.mountain * 0.22) * fbm(seed + 27, wx, wz, 120, 3));
+            up += rough * (m.alp * 1.05 * crest * (0.45 + 0.55 * smooth(20, 150, m.alp))
+                    + Math.min(26, m.alp * 0.22) * fbm(seed + 27, wx, wz, 120, 3));
         }
         // Torres de roca, como agujas de caliza
         double karst = smooth(0.24, 0.36, fbm(seed + 21, x, z, 2500, 2)) * smooth(60, 300, d)
-                * (1 - smooth(40, 120, m.mountain));
+                * (1 - smooth(40, 120, m.alp));
         if (karst > 0) {
             double tower = tower(j.x, j.z);
             up += karst * (tower + (tower > 4 ? 7 * (j.b - 0.5) : 0));
             canyon[1] = Math.max(canyon[1], 5.5 * karst);
         }
         up += rough * (2.6 + 3 * hilly) * wave(seed + 26, x, z, 88) * smooth(8, 120, d);
-        up += rough * (1.1 + m.mountain * 0.012) * wave(seed + 22, x, z, 31);
+        up += rough * (1.1 + m.alp * 0.012) * wave(seed + 22, x, z, 31);
         return up + volcanoes.crater(x, z);
     }
 
@@ -266,8 +285,9 @@ final class Relief {
     double lava(double x, double z) { return volcanoes.lava(x, z); }
 
     /** Nada pasa del techo del mundo: las cumbres se comprimen antes de llegar. */
-    static double limit(double h) {
-        double knee = GeoConfig.TOP - 90;
+    static double limit(double h, double titan) {
+        // En la Cordillera de los Titanes el tope es otro, y ya lo pone ella
+        double knee = GeoConfig.TOP - 90 + titan * (GeoConfig.MAX_Y - GeoConfig.TOP);
         return h <= knee ? h : knee + 90 * (1 - Math.exp(-(h - knee) / 90));
     }
 }
