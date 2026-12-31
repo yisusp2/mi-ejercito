@@ -53,5 +53,20 @@
   "block.miejercito.hueso_ancestral": "Ancestral Bone",
   "block.miejercito.hueso_fosilizado": "Fossilized Bone",
   "block.miejercito.hueso_colosal": "Colossal Bone",
-  "biome.miejercito.cordillera_de_los_titanes": "Titans Range"
+  "biome.miejercito.cordillera_de_los_titanes": "Titans Range",
+  "entity.miejercito.quebrantacumbres": "Peakbreaker",
+  "item.miejercito.huevo_quebrantacumbres": "Peakbreaker Spawn Egg",
+  "subtitles.miejercito.quebrantacumbres.respiracion": "Peakbreaker breathes",
+  "subtitles.miejercito.quebrantacumbres.paso": "Peakbreaker treads on rock",
+  "subtitles.miejercito.quebrantacumbres.grunido": "Peakbreaker growls",
+  "subtitles.miejercito.quebrantacumbres.rugido": "Peakbreaker roars",
+  "subtitles.miejercito.quebrantacumbres.olfateo": "Peakbreaker sniffs",
+  "subtitles.miejercito.quebrantacumbres.embestida": "Peakbreaker charges",
+  "subtitles.miejercito.quebrantacumbres.impacto": "Peakbreaker slams its horns",
+  "subtitles.miejercito.quebrantacumbres.zarpazo": "Peakbreaker swipes",
+  "subtitles.miejercito.quebrantacumbres.mordisco": "Peakbreaker bites",
+  "subtitles.miejercito.quebrantacumbres.herido": "Peakbreaker is hurt",
+  "subtitles.miejercito.quebrantacumbres.muerte": "Peakbreaker dies",
+  "subtitles.miejercito.quebrantacumbres.descanso": "Peakbreaker rests",
+  "subtitles.miejercito.quebrantacumbres.rascar": "Peakbreaker scrapes the rock"
 }

@@ -35,7 +35,7 @@ public final class ModWorld {
             FEATURES.register("paisaje", () -> new Scenery(NoneFeatureConfiguration.CODEC));
 
     /** El bioma propio; sus datos van en worldgen/biome/cordillera_de_los_titanes.json. */
-    static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> TITANS =
+    public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> TITANS =
             net.minecraft.resources.ResourceKey.create(Registries.BIOME,
                     new net.minecraft.resources.ResourceLocation(MiEjercito.ID, "cordillera_de_los_titanes"));
 

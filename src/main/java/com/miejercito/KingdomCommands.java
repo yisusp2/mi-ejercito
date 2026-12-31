@@ -42,6 +42,9 @@ public final class KingdomCommands {
                                 com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "paso")))));
         root.then(Commands.literal("prueba_muebles").requires(s -> s.hasPermission(2))
                 .executes(c -> SelfTest.furniture(c.getSource())));
+        root.then(Commands.literal("prueba_bestia").requires(s -> s.hasPermission(2))
+                .executes(c -> com.miejercito.criatura.BeastTest.run(c.getSource().getLevel(), net.minecraft.core.BlockPos.containing(c.getSource().getPosition())))
+                .then(Commands.literal("sitios").executes(c -> com.miejercito.criatura.BeastTest.places(c.getSource().getLevel(), net.minecraft.core.BlockPos.containing(c.getSource().getPosition())))));
         root.then(Commands.literal("contar_muebles").requires(s -> s.hasPermission(2))
                 .executes(c -> SelfTest.countFurniture(c.getSource())));
         root.then(Commands.literal("diplomacia").executes(KingdomCommands::diplomacy));

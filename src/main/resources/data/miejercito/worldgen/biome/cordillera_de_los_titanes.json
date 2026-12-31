@@ -131,7 +131,21 @@
       }
     ],
     "water_ambient": [],
-    "water_creature": []
+    "water_creature": [],
+    "miejercito:cumbres": [
+      {
+        "type": "miejercito:quebrantacumbres",
+        "weight": 3,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "miejercito:quebrantacumbres",
+        "weight": 2,
+        "minCount": 2,
+        "maxCount": 3
+      }
+    ]
   },
   "spawn_costs": {},
   "carvers": {},

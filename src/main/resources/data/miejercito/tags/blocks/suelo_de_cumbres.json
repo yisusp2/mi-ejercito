@@ -1,0 +1,15 @@
+{
+  "values": [
+    "#minecraft:base_stone_overworld",
+    "#forge:stone",
+    "#forge:cobblestone",
+    "minecraft:calcite",
+    "minecraft:gravel",
+    "minecraft:packed_ice",
+    "minecraft:smooth_basalt",
+    "minecraft:basalt",
+    "miejercito:hueso_ancestral",
+    "miejercito:hueso_fosilizado",
+    "miejercito:hueso_colosal"
+  ]
+}

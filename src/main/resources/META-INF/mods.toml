@@ -4,7 +4,7 @@ license="GPL-3.0-only"
 
 [[mods]]
 modId="miejercito"
-version="6.0.0"
+version="6.1.0"
 displayName="Mi Ejercito"
 credits="Texturas de Minecraft Comes Alive (Luke100000 y colaboradores), GPL-3.0"
 description='''Recluta, equipa y dirige tu propio ejercito.'''

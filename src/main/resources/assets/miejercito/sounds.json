@@ -1,0 +1,178 @@
+{
+  "quebrantacumbres.respiracion": {
+    "subtitle": "subtitles.miejercito.quebrantacumbres.respiracion",
+    "sounds": [
+      {
+        "name": "miejercito:quebrantacumbres/respiracion1"
+      },
+      {
+        "name": "miejercito:quebrantacumbres/respiracion2"
+      },
+      {
+        "name": "miejercito:quebrantacumbres/respiracion3"
+      }
+    ]
+  },
+  "quebrantacumbres.paso": {
+    "subtitle": "subtitles.miejercito.quebrantacumbres.paso",
+    "sounds": [
+      {
+        "name": "miejercito:quebrantacumbres/paso1"
+      },
+      {
+        "name": "miejercito:quebrantacumbres/paso2"
+      },
+      {
+        "name": "miejercito:quebrantacumbres/paso3"
+      },
+      {
+        "name": "miejercito:quebrantacumbres/paso4"
+      },
+      {
+        "name": "miejercito:quebrantacumbres/paso5"
+      }
+    ]
+  },
+  "quebrantacumbres.grunido": {
+    "subtitle": "subtitles.miejercito.quebrantacumbres.grunido",
+    "sounds": [
+      {
+        "name": "miejercito:quebrantacumbres/grunido1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "miejercito:quebrantacumbres/grunido2",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "miejercito:quebrantacumbres/grunido3",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "miejercito:quebrantacumbres/grunido4",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "quebrantacumbres.rugido": {
+    "subtitle": "subtitles.miejercito.quebrantacumbres.rugido",
+    "sounds": [
+      {
+        "name": "miejercito:quebrantacumbres/rugido1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "miejercito:quebrantacumbres/rugido2",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "quebrantacumbres.olfateo": {
+    "subtitle": "subtitles.miejercito.quebrantacumbres.olfateo",
+    "sounds": [
+      {
+        "name": "miejercito:quebrantacumbres/olfateo1"
+      },
+      {
+        "name": "miejercito:quebrantacumbres/olfateo2"
+      }
+    ]
+  },
+  "quebrantacumbres.embestida": {
+    "subtitle": "subtitles.miejercito.quebrantacumbres.embestida",
+    "sounds": [
+      {
+        "name": "miejercito:quebrantacumbres/embestida1",
+        "attenuation_distance": 28
+      },
+      {
+        "name": "miejercito:quebrantacumbres/embestida2",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "quebrantacumbres.impacto": {
+    "subtitle": "subtitles.miejercito.quebrantacumbres.impacto",
+    "sounds": [
+      {
+        "name": "miejercito:quebrantacumbres/impacto1"
+      },
+      {
+        "name": "miejercito:quebrantacumbres/impacto2"
+      }
+    ]
+  },
+  "quebrantacumbres.zarpazo": {
+    "subtitle": "subtitles.miejercito.quebrantacumbres.zarpazo",
+    "sounds": [
+      {
+        "name": "miejercito:quebrantacumbres/zarpazo1"
+      },
+      {
+        "name": "miejercito:quebrantacumbres/zarpazo2"
+      },
+      {
+        "name": "miejercito:quebrantacumbres/zarpazo3"
+      }
+    ]
+  },
+  "quebrantacumbres.mordisco": {
+    "subtitle": "subtitles.miejercito.quebrantacumbres.mordisco",
+    "sounds": [
+      {
+        "name": "miejercito:quebrantacumbres/mordisco1"
+      },
+      {
+        "name": "miejercito:quebrantacumbres/mordisco2"
+      }
+    ]
+  },
+  "quebrantacumbres.herido": {
+    "subtitle": "subtitles.miejercito.quebrantacumbres.herido",
+    "sounds": [
+      {
+        "name": "miejercito:quebrantacumbres/herido1"
+      },
+      {
+        "name": "miejercito:quebrantacumbres/herido2"
+      },
+      {
+        "name": "miejercito:quebrantacumbres/herido3"
+      }
+    ]
+  },
+  "quebrantacumbres.muerte": {
+    "subtitle": "subtitles.miejercito.quebrantacumbres.muerte",
+    "sounds": [
+      {
+        "name": "miejercito:quebrantacumbres/muerte1",
+        "attenuation_distance": 28
+      }
+    ]
+  },
+  "quebrantacumbres.descanso": {
+    "subtitle": "subtitles.miejercito.quebrantacumbres.descanso",
+    "sounds": [
+      {
+        "name": "miejercito:quebrantacumbres/descanso1"
+      },
+      {
+        "name": "miejercito:quebrantacumbres/descanso2"
+      }
+    ]
+  },
+  "quebrantacumbres.rascar": {
+    "subtitle": "subtitles.miejercito.quebrantacumbres.rascar",
+    "sounds": [
+      {
+        "name": "miejercito:quebrantacumbres/rascar1"
+      },
+      {
+        "name": "miejercito:quebrantacumbres/rascar2"
+      },
+      {
+        "name": "miejercito:quebrantacumbres/rascar3"
+      }
+    ]
+  }
+}

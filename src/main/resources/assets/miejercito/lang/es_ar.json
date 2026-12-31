@@ -53,5 +53,20 @@
   "block.miejercito.hueso_ancestral": "Hueso ancestral",
   "block.miejercito.hueso_fosilizado": "Hueso fosilizado",
   "block.miejercito.hueso_colosal": "Hueso colosal",
-  "biome.miejercito.cordillera_de_los_titanes": "Cordillera de los Titanes"
+  "biome.miejercito.cordillera_de_los_titanes": "Cordillera de los Titanes",
+  "entity.miejercito.quebrantacumbres": "Quebrantacumbres",
+  "item.miejercito.huevo_quebrantacumbres": "Huevo generador de Quebrantacumbres",
+  "subtitles.miejercito.quebrantacumbres.respiracion": "Quebrantacumbres respira",
+  "subtitles.miejercito.quebrantacumbres.paso": "Quebrantacumbres camina sobre la roca",
+  "subtitles.miejercito.quebrantacumbres.grunido": "Quebrantacumbres gruñe",
+  "subtitles.miejercito.quebrantacumbres.rugido": "Quebrantacumbres ruge",
+  "subtitles.miejercito.quebrantacumbres.olfateo": "Quebrantacumbres olfatea",
+  "subtitles.miejercito.quebrantacumbres.embestida": "Quebrantacumbres embiste",
+  "subtitles.miejercito.quebrantacumbres.impacto": "Quebrantacumbres golpea con los cuernos",
+  "subtitles.miejercito.quebrantacumbres.zarpazo": "Quebrantacumbres da un zarpazo",
+  "subtitles.miejercito.quebrantacumbres.mordisco": "Quebrantacumbres muerde",
+  "subtitles.miejercito.quebrantacumbres.herido": "Quebrantacumbres se queja",
+  "subtitles.miejercito.quebrantacumbres.muerte": "Quebrantacumbres muere",
+  "subtitles.miejercito.quebrantacumbres.descanso": "Quebrantacumbres descansa",
+  "subtitles.miejercito.quebrantacumbres.rascar": "Quebrantacumbres escarba la roca"
 }

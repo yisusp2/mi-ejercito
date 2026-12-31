@@ -71,6 +71,7 @@ public class MiEjercito {
     public MiEjercito() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ModBlocks.register(bus);
+        com.miejercito.criatura.Creatures.register(bus, ITEMS);
         ITEMS.register(bus);
         ENTITIES.register(bus);
         MENUS.register(bus);
