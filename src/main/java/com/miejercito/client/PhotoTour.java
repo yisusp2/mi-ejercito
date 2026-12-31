@@ -168,30 +168,17 @@ public final class PhotoTour {
         }, null);
         step(500, null, "00 sobre el agua");
         int[] levels = {57, 35, 0, -60, -130, -220, -330, -460, -620, -800};
+        String[] sites = {"fosa", "fosa", "borde", "cordillera", "borde", "volcan", "canon", "fosa", "fosa", "fosa"};
         for (int i = 0; i < levels.length; i++) {
             int y = levels[i], n = i;
-            if (i > 0) step(40, l -> {
-                BlockPos t = SIGHTS.get("fosa");
+            String site = sites[i];
+            step(i > 0 && !site.equals(sites[i - 1]) ? 260 : 40, l -> {
+                BlockPos t = SIGHTS.get(site);
                 camera(l, t.getX(), y, t.getZ(), new Vec3(t.getX() + 60, y - 4, t.getZ() + 25));
             }, null);
             step(i < 2 ? 200 : 130, l -> {
-                BlockPos t = SIGHTS.get("fosa");
                 LOG.info("FOTOS profundidad {} -> y={}", 63 - y, y);
-                // La pared mas cercana, vista de lado
-                double best = 1e9, dir = 0.4;
-                for (int k = 0; k < 24 && n > 0; k++) {
-                    double a = k * Math.PI / 12;
-                    for (int d = 8; d < Math.min(best, 124); d += 4) {
-                        BlockPos p = new BlockPos((int) (t.getX() + Math.cos(a) * d), y - 6, (int) (t.getZ() + Math.sin(a) * d));
-                        if (l.getFluidState(p).isEmpty()) {
-                            best = d;
-                            dir = a;
-                        }
-                    }
-                }
-                double go = best > 1e8 ? 0 : best - 36, x = t.getX() + Math.cos(dir) * go, z = t.getZ() + Math.sin(dir) * go;
-                LOG.info("FOTOS   pared a {}", best);
-                camera(l, x, y, z, new Vec3(x + Math.cos(dir + 0.75) * 60, y - 6, z + Math.sin(dir + 0.75) * 60));
+                facade(l, SIGHTS.get(site), y);
             }, String.format("1%d frente a %d", n, 63 - y));
             step(25, l -> {
                 ServerPlayer p = player(l);
@@ -211,6 +198,21 @@ public final class PhotoTour {
                 BlockPos t = SIGHTS.get(kind);
                 if (t == null) return;
                 double up = kind.equals("volcan") ? 95 : kind.equals("arco") ? 10 : 22, back = kind.equals("canon") ? 6 : kind.equals("arco") ? 34 : 50;
+                if (kind.equals("arco")) {
+                    // Desde donde haya mas sitio libre
+                    double dir = 0;
+                    int far = 0;
+                    for (int k = 0; k < 24; k++) {
+                        int d = 0;
+                        while (d < 46 && !l.getFluidState(new BlockPos((int) (t.getX() + Math.cos(k * Math.PI / 12) * d), t.getY() + 9, (int) (t.getZ() + Math.sin(k * Math.PI / 12) * d))).isEmpty()) d += 2;
+                        if (d <= far) continue;
+                        far = d;
+                        dir = k * Math.PI / 12;
+                    }
+                    LOG.info("FOTOS   arco con {} libres", far);
+                    camera(l, t.getX() + Math.cos(dir) * (far - 3), t.getY() + 9, t.getZ() + Math.sin(dir) * (far - 3), new Vec3(t.getX(), t.getY() - 6, t.getZ()));
+                    return;
+                }
                 camera(l, t.getX() - back, Math.min(58, t.getY() + up), t.getZ() - back * 0.4, new Vec3(t.getX(), t.getY(), t.getZ()));
             }, "3 " + kind);
             // Lo mismo sin el efecto, para juzgar solo el terreno
@@ -223,6 +225,40 @@ public final class PhotoTour {
             System.gc();
             LOG.info("FOTOS memoria usada {} MB de {}", (r.totalMemory() - r.freeMemory()) >> 20, r.maxMemory() >> 20);
         }, null);
+    }
+
+    /** Busca cerca una pared con agua delante a esa altura, y la mira de lado desde unos treinta bloques. */
+    private static void facade(ServerLevel l, BlockPos t, int y) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        double best = 1e9, dir = 0.4, ray = 0, at = 0;
+        for (int k = 0; k < 32; k++) {
+            double a = k * Math.PI / 16;
+            int run = 0;
+            boolean wall = false;
+            for (int d = 0; d < 124; d += 2) {
+                boolean water = !l.getFluidState(p.set((int) (t.getX() + Math.cos(a) * d), y, (int) (t.getZ() + Math.sin(a) * d))).isEmpty();
+                if (water) {
+                    run++;
+                    if (wall && run == 15 && d < best) {
+                        best = d;
+                        dir = a + Math.PI;
+                        ray = a;
+                        at = d;
+                    }
+                } else {
+                    if (run >= 15 && d < best) {
+                        best = d;
+                        dir = ray = a;
+                        at = d - 30;
+                    }
+                    wall = true;
+                    run = 0;
+                }
+            }
+        }
+        double x = t.getX() + Math.cos(ray) * at, z = t.getZ() + Math.sin(ray) * at;
+        LOG.info("FOTOS   pared a {}", best);
+        camera(l, x, y, z, new Vec3(x + Math.cos(dir + 0.6) * 60, y - 5, z + Math.sin(dir + 0.6) * 60));
     }
 
     private static final java.util.Map<String, BlockPos> SIGHTS = new java.util.concurrent.ConcurrentHashMap<>();

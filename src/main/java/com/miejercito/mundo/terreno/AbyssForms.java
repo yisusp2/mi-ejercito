@@ -21,7 +21,7 @@ final class AbyssForms {
     private final int seed;
     private final Geography geo;
     private final double caverns;
-    private final Cache<Optional<Limbs>> arches = new Cache<>(3000, this::arch);
+    private final Cache<Optional<Arch>> arches = new Cache<>(3000, this::arch);
 
     AbyssForms(int seed, GeoConfig config, Geography geo) {
         this.seed = seed + 53000;
@@ -48,8 +48,8 @@ final class AbyssForms {
         int ci = floor((chunk.x * 16 + 8) / SPAN), cj = floor((chunk.z * 16 + 8) / SPAN);
         for (int i = ci - 1; i <= ci + 1; i++) {
             for (int j = cj - 1; j <= cj + 1; j++) {
-                Limbs arch = arches.get(i, j).orElse(null);
-                if (arch != null) top = Math.max(top, arch.top + 2);
+                Arch arch = arches.get(i, j).orElse(null);
+                if (arch != null) top = Math.max(top, arch.limbs.top + 2);
             }
         }
         return (int) Math.min(GeoConfig.WATER - 4, top);
@@ -74,7 +74,7 @@ final class AbyssForms {
         }
         int ci = floor((x0 + 8) / SPAN), cj = floor((z0 + 8) / SPAN);
         for (int i = ci - 1; i <= ci + 1; i++) {
-            for (int j = cj - 1; j <= cj + 1; j++) arches.get(i, j).ifPresent(a -> a.write(edit, chunk));
+            for (int j = cj - 1; j <= cj + 1; j++) arches.get(i, j).ifPresent(a -> a.limbs.write(edit, chunk));
         }
     }
 
@@ -214,8 +214,11 @@ final class AbyssForms {
 
     // ---------- Arcos ----------
 
+    /** Un arco y su punto mas alto. */
+    private record Arch(Limbs limbs, double x, double y, double z) {}
+
     /** Un puente de una pared a otra de una fosa o canon; si no hay, un arco (o varios) sobre la llanura. */
-    private Optional<Limbs> arch(long key) {
+    private Optional<Arch> arch(long key) {
         int i = Cache.x(key), j = Cache.z(key), s = seed + 30;
         double cx = (i + 0.5) * SPAN, cz = (j + 0.5) * SPAN;
         if (geo.abyss(cx, cz) < 0.2 || rand(s, i, j, 0) > 0.72) return Optional.empty();
@@ -247,15 +250,17 @@ final class AbyssForms {
                     py = qy;
                     pz = qz;
                 }
-                return Optional.of(limbs);
+                return Optional.of(new Arch(limbs, x0 + dx * span / 2, deck + span * 0.13, z0 + dz * span / 2));
             }
         }
         double x = (i + 0.3 + 0.4 * rand(s, i, j, 100)) * SPAN, z = (j + 0.3 + 0.4 * rand(s, i, j, 101)) * SPAN, a = rand(s, i, j, 102) * Math.PI * 2;
+        double[] peak = null;
         int count = 1 + (int) (rand(s, i, j, 103) * 2.6);
         for (int n = 0; n < count; n++) {
             double half = 20 + 30 * rand(s, i, j, 104 + n), tall = half * (0.9 + 0.8 * rand(s, i, j, 108 + n)), dx = Math.cos(a), dz = Math.sin(a), r = 5 + half * 0.13;
             int g0 = geo.seabed(x, z), g1 = geo.seabed(x + dx * half * 2, z + dz * half * 2);
             if (Math.abs(g0 - g1) > 30) break;
+            if (peak == null) peak = new double[] {x + dx * half, (g0 + g1) / 2.0 - 6 + tall, z + dz * half};
             double px = x, py = g0 - 6, pz = z;
             int parts = 10;
             for (int k = 1; k <= parts; k++) {
@@ -270,7 +275,7 @@ final class AbyssForms {
             z += dz * half * 2;
             a += 1.1 * (rand(s, i, j, 112 + n) - 0.5);
         }
-        return limbs.isEmpty() ? Optional.empty() : Optional.of(limbs);
+        return peak == null ? Optional.empty() : Optional.of(new Arch(limbs, peak[0], peak[1], peak[2]));
     }
 
     /** Grueso en los apoyos y mas fino en el centro. */
@@ -278,8 +283,8 @@ final class AbyssForms {
 
     /** El arco o puente de esa casilla: {x, y, z} de su parte mas alta, o null. Para buscar sitios que ver. */
     int[] arch(int i, int j) {
-        Limbs l = arches.get(i, j).orElse(null);
-        return l == null ? null : new int[] {(int) ((i + 0.5) * SPAN), (int) l.top, (int) ((j + 0.5) * SPAN)};
+        Arch a = arches.get(i, j).orElse(null);
+        return a == null ? null : new int[] {(int) a.x, (int) a.y, (int) a.z};
     }
 
     static int cell(double v) { return floor(v / SPAN); }

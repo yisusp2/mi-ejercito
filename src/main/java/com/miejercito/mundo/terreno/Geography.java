@@ -597,6 +597,9 @@ public final class Geography {
         return bed.volcano + (bed.crater ? 1 : 0);
     }
 
+    /** Grietas de los volcanes: cerca de 0 en la propia grieta. */
+    public double fissure(int x, int z) { return Math.abs(wave(seed + 93, x, z, 21) + 0.35 * wave(seed + 94, x, z, 7)); }
+
     /** Lo que cubre el suelo de esa cordillera: hierba, nieve, gravera, roca, tierra pobre o podsol. */
     public static final int TURF = 0, SNOW_CAP = 1, SCREE = 2, BARE = 3, MOOR = 4, WOOD = 5;
 

@@ -15,6 +15,6 @@ base = sys.argv[1]+"/textures/block/"
 r = np.random.default_rng(4)
 capas = np.repeat(np.array([.1, .5, .62, .3, .75, .55, .2, .6, .8, .45, .15, .5, .7, .38, .6, .3])[:, None], 16, 1)
 roca = .55*capas+.5*ruido(r, 16, 4)+.35*ruido(r, 16, 2)+.25*r.random((16, 16))
-pinta([(18, 22, 31), (25, 31, 42), (32, 39, 53), (40, 49, 65), (50, 60, 78), (64, 76, 96)], roca, base+"roca_abisal.png")
+pinta([(27, 33, 45), (36, 44, 58), (46, 55, 72), (57, 68, 87), (70, 82, 103), (87, 101, 124)], roca, base+"roca_abisal.png")
 sed = .5*ruido(r, 16, 4)+.3*ruido(r, 16, 2)+.75*r.random((16, 16))
-pinta([(43, 46, 56), (51, 55, 66), (58, 63, 74), (66, 71, 82), (77, 82, 92)], sed, base+"sedimento_abisal.png")
+pinta([(66, 71, 82), (76, 82, 94), (86, 92, 104), (97, 103, 114), (111, 117, 127)], sed, base+"sedimento_abisal.png")

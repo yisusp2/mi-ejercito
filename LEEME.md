@@ -1,12 +1,12 @@
-# Mi Ejercito y Reinos (Forge 1.20.1) - version 6.1
+# Mi Ejercito y Reinos (Forge 1.20.1) - version 7.0
 
 ## Conseguir el .jar
 **Con GitHub:** pestaña *Actions*, abre la ultima ejecucion y descarga `miejercito-jar`.
 **En tu PC** (Java 17 JDK e internet): `gradlew.bat build` (Windows) o `sh gradlew build`. Queda en `build/libs/`.
 Copialo a `.minecraft/mods` (Forge 1.20.1, 47.x).
 
-**Usa un mundo nuevo:** la 6.0 anade un bioma y sube el techo del mundo. En un mundo creado con la 5.0, 5.1 o 5.2 habria cortes entre
-lo ya explorado y lo nuevo. Los mundos anteriores a la 5.0 siguen con el terreno de Minecraft, sin cambios.
+**El Abismo Eterno necesita un mundo nuevo**, porque el mundo baja hasta y=-1024. Los creados con la 6.0 o la 6.1 se abren y siguen
+generando el mismo terreno, sin el Abismo. En uno creado con la 5.0, 5.1 o 5.2 habria cortes entre lo ya explorado y lo nuevo. Los mundos anteriores a la 5.0 siguen con el terreno de Minecraft, sin cambios.
 
 ## Tu ejercito
 Sus objetos estan en la pestaña del creativo "Mi Ejército y Reino" y en el libro de recetas.
@@ -36,7 +36,7 @@ ensillados que hayas domado), Arqueros (mas alcance y fuerza), Artilleros (canio
 **Escudos, tridentes y pociones:** los usan solos.
 
 ## El terreno
-Al crear un mundo con el tipo *Por defecto* se usa un generador propio (de y=-256 a y=768). Si prefieres el de
+Al crear un mundo con el tipo *Por defecto* se usa un generador propio (de y=-1024 a y=768). Si prefieres el de
 Minecraft, elige *Terreno clásico (vanilla)* en "Tipo de mundo". Al abrir el mundo, el juego puede avisar de
 "ajustes experimentales": es por la altura ampliada, acepta y sigue.
 
@@ -76,6 +76,22 @@ Para encontrarla (operadores): `/reino titanes` da la mas cercana y botones para
 `/locate biome miejercito:cordillera_de_los_titanes`. Todo se ajusta en el apartado `[titanes]` del archivo de abajo:
 frecuencia y tamano del bioma, altura media y maxima, anchura, densidad y valles; y de los esqueletos, frecuencia,
 tamanos, cuantos estan enterrados o completos y lo erosionados que estan.
+
+### Abismo Eterno
+Un oceano sin fondo (`miejercito:abismo_eterno`), raro y enorme: regiones de 5000 a 10000 bloques, siempre en mar abierto. Se entra
+por un borde escalonado que baja hasta llanuras a unos 400 bloques de profundidad, y las fosas llegan a mas de 1000.
+
+- **Terreno:** fosas ramificadas, canones, cordilleras sumergidas, mesas, volcanes con crater y vetas de magma, columnas, arcos y
+  puentes de pared a pared, cornisas, y cavernas y tuneles inundados. La roca cambia con la profundidad.
+- **La luz se apaga al bajar:** azul claro con rayos de sol, azul oscuro, y negro casi total. Desde media profundidad ya no se ve
+  la superficie. Abajo del todo hacen falta faroles, linternas de mar o vision nocturna; alumbran algo mas que arriba.
+- Solo cambia dentro del bioma y bajo el agua. Con un paquete de shaders puesto, manda el paquete.
+- Bloques nuevos: **roca abisal** y **sedimento abisal**. Sin estructuras ni criaturas nuevas.
+
+Para encontrarlo (operadores): `/reino abismo` da el mas cercano y botones para ir a su fosa, canon, cordillera, volcan, llanura,
+borde y arco. Se ajusta en `[abismo]` del archivo de abajo (frecuencia, tamano, profundidades, fosas, cordilleras y cavernas).
+Cada jugador puede suavizar la oscuridad o quitar los rayos en `config/miejercito-vista.toml`.
+Las texturas se generan con `herramientas/abismo/texturas.py`.
 
 **Ajustes:** `saves/tu_mundo/serverconfig/miejercito-terreno.toml` (escala, continentes, islas, oceanos, montanas,
 cavernas...). Cambialos antes de explorar. Para que valgan en todos los mundos nuevos, copia el archivo a la

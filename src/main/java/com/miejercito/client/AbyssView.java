@@ -52,12 +52,12 @@ public final class AbyssView {
             {80, 150, 0.56F, 0.045F, 0.265F, 0.420F, 0.24F, 0.66F, 0.82F},
             {150, 132, 0.40F, 0.024F, 0.180F, 0.315F, 0.12F, 0.45F, 0.62F},
             {240, 112, 0.255F, 0.011F, 0.108F, 0.208F, 0.045F, 0.25F, 0.39F},
-            {360, 94, 0.145F, 0.005F, 0.054F, 0.118F, 0.015F, 0.118F, 0.21F},
-            {490, 78, 0.075F, 0.002F, 0.023F, 0.058F, 0.005F, 0.044F, 0.092F},
-            {620, 66, 0.040F, 0.001F, 0.008F, 0.024F, 0.0015F, 0.013F, 0.034F},
-            {760, 58, 0.024F, 0, 0.002F, 0.008F, 0, 0.003F, 0.010F},
-            {900, 52, 0.015F, 0, 0, 0.002F, 0, 0, 0.002F},
-            {1100, 48, 0.011F, 0, 0, 0, 0, 0, 0}};
+            {360, 96, 0.180F, 0.006F, 0.066F, 0.142F, 0.020F, 0.140F, 0.250F},
+            {490, 82, 0.115F, 0.003F, 0.034F, 0.082F, 0.008F, 0.066F, 0.134F},
+            {620, 70, 0.070F, 0.001F, 0.014F, 0.039F, 0.0025F, 0.024F, 0.058F},
+            {760, 62, 0.042F, 0, 0.004F, 0.014F, 0, 0.006F, 0.018F},
+            {900, 56, 0.024F, 0, 0.0008F, 0.0045F, 0, 0.001F, 0.005F},
+            {1100, 52, 0.015F, 0, 0, 0, 0, 0, 0}};
     private static final int FAR = 1, LIGHT = 2, FOG = 3, UP = 6;
 
     /** Cuanto actua (0 a 1), y los valores de la profundidad actual. */
@@ -125,7 +125,7 @@ public final class AbyssView {
             float warm = Mth.clamp(now[LIGHT] / 0.8F, 0, 1);
             float r = light * (0.24F + 0.46F * warm), g = light * (0.70F + 0.22F * warm), b = light;
             // Una luz de verdad alumbra aqui mas lejos que en la superficie: es lo unico que hay
-            float deep = 1 - Mth.clamp(now[LIGHT] / 0.30F, 0, 1), glow = Math.max(blockLight, (0.25F + 0.75F * lamp) * lamp * (0.6F + 0.5F * deep));
+            float deep = 1 - Mth.clamp(now[LIGHT] / 0.30F, 0, 1), glow = Math.max(blockLight, (0.40F + 0.60F * lamp) * lamp * (0.6F + 0.65F * deep));
             glow = Mth.clamp(glow, 0, 1);
             float lr = glow, lg = glow * (0.80F + 0.18F * glow), lb = glow * (0.62F + 0.34F * glow);
             colors.set(Mth.clamp(Mth.lerp(strength, colors.x, Math.max(r, lr)), 0.0005F, 1), Mth.clamp(Mth.lerp(strength, colors.y, Math.max(g, lg)), 0.0010F, 1),
@@ -170,12 +170,18 @@ public final class AbyssView {
         ClientLevel level = Minecraft.getInstance().level;
         float day = day(level, event.getPartialTick());
         Matrix4f pose = event.getPoseStack().last().pose();
-        if (back) {
-            veil(pose, day, new float[] {60}, new float[] {strength}, false);
-            return;
+        // En la fase del tiempo atmosferico el juego ya tiene puesta la rotacion de la camara, y se aplicaria dos veces
+        PoseStack view = RenderSystem.getModelViewStack();
+        view.pushPose();
+        view.setIdentity();
+        RenderSystem.applyModelViewMatrix();
+        if (back) veil(pose, day, new float[] {60}, new float[] {strength}, false);
+        else {
+            veil(pose, day, radii(), VEILS, true);
+            if (ViewConfig.rays()) rays(pose, event.getCamera().getPosition(), level, event.getPartialTick(), day);
         }
-        veil(pose, day, radii(), VEILS, true);
-        if (ViewConfig.rays()) rays(pose, event.getCamera().getPosition(), level, event.getPartialTick(), day);
+        view.popPose();
+        RenderSystem.applyModelViewMatrix();
     }
 
     /**
