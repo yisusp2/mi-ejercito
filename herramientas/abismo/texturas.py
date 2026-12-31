@@ -13,8 +13,9 @@ def pinta(paleta, v, f):
 
 base = sys.argv[1]+"/textures/block/"
 r = np.random.default_rng(4)
-capas = np.repeat(np.array([.1, .5, .62, .3, .75, .55, .2, .6, .8, .45, .15, .5, .7, .38, .6, .3])[:, None], 16, 1)
-roca = .55*capas+.5*ruido(r, 16, 4)+.35*ruido(r, 16, 2)+.25*r.random((16, 16))
-pinta([(27, 33, 45), (36, 44, 58), (46, 55, 72), (57, 68, 87), (70, 82, 103), (87, 101, 124)], roca, base+"roca_abisal.png")
+# Grano fino y manchas irregulares, sin franjas: asi no se nota la repeticion entre bloques
+roca = .22*ruido(r, 16, 4)+.35*ruido(r, 16, 2)+.75*r.random((16, 16))
+roca = .6*roca+.2*np.roll(roca, 1, 1)+.2*np.roll(roca, (1, 1), (0, 1))
+pinta([(36, 43, 57), (42, 50, 65), (48, 57, 74), (55, 65, 83), (63, 74, 93), (74, 86, 107)], roca, base+"roca_abisal.png")
 sed = .5*ruido(r, 16, 4)+.3*ruido(r, 16, 2)+.75*r.random((16, 16))
 pinta([(66, 71, 82), (76, 82, 94), (86, 92, 104), (97, 103, 114), (111, 117, 127)], sed, base+"sedimento_abisal.png")

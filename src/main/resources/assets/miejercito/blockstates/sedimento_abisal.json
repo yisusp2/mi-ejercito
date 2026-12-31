@@ -1,7 +1,21 @@
 {
   "variants": {
-    "": {
-      "model": "miejercito:block/sedimento_abisal"
-    }
+    "": [
+      {
+        "model": "miejercito:block/sedimento_abisal"
+      },
+      {
+        "model": "miejercito:block/sedimento_abisal",
+        "y": 90
+      },
+      {
+        "model": "miejercito:block/sedimento_abisal",
+        "y": 180
+      },
+      {
+        "model": "miejercito:block/sedimento_abisal",
+        "y": 270
+      }
+    ]
   }
 }

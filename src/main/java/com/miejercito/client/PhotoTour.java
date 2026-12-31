@@ -210,7 +210,7 @@ public final class PhotoTour {
                         dir = k * Math.PI / 12;
                     }
                     LOG.info("FOTOS   arco con {} libres", far);
-                    camera(l, t.getX() + Math.cos(dir) * (far - 3), t.getY() + 9, t.getZ() + Math.sin(dir) * (far - 3), new Vec3(t.getX(), t.getY() - 6, t.getZ()));
+                    camera(l, t.getX() + Math.cos(dir) * far * 0.72, t.getY() + 16, t.getZ() + Math.sin(dir) * far * 0.72, new Vec3(t.getX(), t.getY() - 6, t.getZ()));
                     return;
                 }
                 camera(l, t.getX() - back, Math.min(58, t.getY() + up), t.getZ() - back * 0.4, new Vec3(t.getX(), t.getY(), t.getZ()));
