@@ -35,7 +35,7 @@ public final class PhotoTour {
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean ON = Boolean.getBoolean("miejercito.fotos");
 
-    private record Step(int wait, Consumer<ServerLevel> before, String photo) {}
+    private record Step(int ticks, Consumer<ServerLevel> before, String photo) {}
 
     private static final Deque<Step> STEPS = new ArrayDeque<>();
     private static int idle, clock;
@@ -80,7 +80,7 @@ public final class PhotoTour {
                 mc.stop();
                 return;
             }
-            clock = current.wait;
+            clock = current.ticks;
             Consumer<ServerLevel> action = current.before;
             if (action != null) mc.getSingleplayerServer().execute(() -> {
                 try {
