@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # La criatura: primero su bateria de pruebas en un servidor, y luego un cliente de verdad (sin pantalla) que hace fotos.
 set -u
+# Las descargas de recursos del juego fallan a veces: se reintentan antes de empezar
+for _ in 1 2 3 4; do sh gradlew downloadAssets --no-daemon > /dev/null 2>&1 && break; sleep 5; done
 mkdir -p run
 echo "eula=true" > run/eula.txt
 printf 'level-seed=12345\nonline-mode=false\nmax-tick-time=-1\nspawn-protection=0\ngamemode=creative\ndifficulty=normal\n' > run/server.properties

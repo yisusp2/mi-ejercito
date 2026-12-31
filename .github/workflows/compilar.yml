@@ -9,6 +9,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches
+          key: gradle-${{ github.job }}-${{ hashFiles('build.gradle') }}
+          restore-keys: |
+            gradle-${{ github.job }}-
+            gradle-
       - run: sh gradlew build --no-daemon
       - uses: actions/upload-artifact@v4
         with:
@@ -23,6 +30,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches
+          key: gradle-${{ github.job }}-${{ hashFiles('build.gradle') }}
+          restore-keys: |
+            gradle-${{ github.job }}-
+            gradle-
       - run: bash .github/scripts/prueba.sh
       - uses: actions/upload-artifact@v4
         if: always()
@@ -58,6 +72,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches
+          key: gradle-${{ github.job }}-${{ hashFiles('build.gradle') }}
+          restore-keys: |
+            gradle-${{ github.job }}-
+            gradle-
       - run: bash .github/scripts/bestia.sh
       - uses: actions/upload-artifact@v4
         if: always()
@@ -78,6 +99,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches
+          key: gradle-${{ github.job }}-${{ hashFiles('build.gradle') }}
+          restore-keys: |
+            gradle-${{ github.job }}-
+            gradle-
       - run: bash .github/scripts/abismo.sh
       - uses: actions/upload-artifact@v4
         if: always()
