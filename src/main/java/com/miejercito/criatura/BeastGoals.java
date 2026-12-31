@@ -443,6 +443,8 @@ final class BeastGoals {
 
         @Override
         public void tick() {
+            // Entre dos revisiones del objetivo puede quedarse sin sitio
+            if (spot == null) return;
             if (!beast.isLying()) {
                 if (near() || beast.getNavigation().isDone() && walk > 10 && score(beast.blockPosition()) > 0) {
                     beast.getNavigation().stop();
