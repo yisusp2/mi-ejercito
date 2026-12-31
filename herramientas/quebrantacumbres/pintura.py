@@ -27,7 +27,7 @@ def pelo(p, n, cual):
     from piezas import corriente, norm
     fl = corriente(p, cual != "cuerpo"); fl = norm(fl-n*(fl*n).sum(1, keepdims=True))
     h = hebras(p, fl, 95, 3)*.6+hebras(p, fl, 42, 4)*.5; m = noise(p, 9, 5, 2)
-    return tono_pelo(p[:, 1], p[:, 2], .5+m*.5)*(.70+.26*h+.10*m)[:, None]
+    return tono_pelo(p[:, 1], p[:, 2], .5+m*.5)*(.54+.26*h+.10*m)[:, None]
 
 def relieve_piel(p):
     """Arrugas: surcos que cruzan frente y hocico, y grano fino."""

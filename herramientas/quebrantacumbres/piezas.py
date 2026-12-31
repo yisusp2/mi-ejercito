@@ -315,7 +315,7 @@ def mechones(piezas, rocas, maximo, tramos, ancho=1.0, dens=1.0, dobles=True):
             fl = corriente(p, quien > 0); fl = norm(fl-n*(fl*n).sum(1, keepdims=True))
             for c, rd in zip(centros, radios):
                 v_ = c-p; a = (v_*fl).sum(1); lat = np.linalg.norm(v_-fl*a[:, None], axis=1)
-                tapa = (a > 0) & (lat < rd*1.05); L = np.where(tapa, np.minimum(L, np.maximum(.055, a-rd*.55)), L)
+                tapa = (a > 0) & (lat < rd*1.05); L = np.where(tapa, np.minimum(L, np.maximum(np.where(p[:, 2] > .40, .15, .06), a-rd*.55)), L)
         rad = np.clip(L*.24, .036, .080)/np.sqrt(dens)
         s = poisson(p, rad, maximo)
         fl = corriente(p[s], quien > 0)
