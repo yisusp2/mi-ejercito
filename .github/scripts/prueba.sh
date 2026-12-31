@@ -18,25 +18,33 @@ esperar() { # texto segundos
 }
 fallo() { echo "FALLO: $1"; tail -150 servidor.log; exit 1; }
 
+# Un sitio cada vez, con un respiro para que el servidor descargue los chunks del anterior
+sitio() {
+  antes=$(grep -c 'SelfTest.*TERRENO' servidor.log)
+  echo "execute positioned $1 run reino terreno" >&3
+  for _ in $(seq 120); do [ "$(grep -c 'SelfTest.*TERRENO' servidor.log)" -gt "$antes" ] && break; sleep 1; done
+  sleep 2
+}
+
 esperar 'Done (' 600 || fallo "el servidor no arranca"
-echo "reino terreno" >&3
-echo "execute positioned 5000 90 0 run reino terreno" >&3
-echo "execute positioned -9000 90 9000 run reino terreno" >&3
+sitio "0 90 0"
+sitio "5000 90 0"
+sitio "-9000 90 9000"
 # Un glaciar, alta mar y un volcan de esa semilla
-echo "execute positioned 14457 90 -2989 run reino terreno" >&3
-echo "execute positioned -9000 90 -9000 run reino terreno" >&3
-echo "execute positioned 13908 90 13847 run reino terreno" >&3
+sitio "14457 90 -2989"
+sitio "-9000 90 -9000"
+sitio "13908 90 13847"
 # Paisajes de esa semilla: circo, rio subterraneo, sima de lava, montana de colores, acantilado, arco, red de arcos,
 # anillo, arco de valle, catedral, esqueleto, arboleda y dragos
 for sitio in "2390 90 -1847" "-48 90 -1563" "1248 90 2475" "1826 90 965" "1320 90 -4080" "4688 90 3001" "3780 90 -5390" \
     "2183 90 -4662" "-2902 90 -1233" "2315 90 -329" "540 90 2049" "1752 90 2279" "-576 90 -2122"; do
-  echo "execute positioned $sitio run reino terreno" >&3
+  sitio "$sitio"
 done
 # La Cordillera de los Titanes: que el bioma se encuentre, que el comando la de y unos cuantos sitios suyos
 echo "locate biome miejercito:cordillera_de_los_titanes" >&3
 echo "reino titanes" >&3
 for sitio in "2092 300 -2078" "1184 300 -1496" "2011 300 -1200" "2398 300 -2848" "1542 300 -3359" "2875 300 -2869" "674 300 -1165" "448 300 -2811" "183 300 -2173" "2609 300 -468"; do
-  echo "execute positioned $sitio run reino terreno" >&3
+  sitio "$sitio"
 done
 esperar 'TERRENO: .*TERRENO\|TERRENO' 300 || echo "say SIN TERRENO" >&3
 echo "locate structure miejercito:reino" >&3
