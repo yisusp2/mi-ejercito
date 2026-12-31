@@ -68,8 +68,8 @@ def hornea(piezas):
         elif p.nombre.startswith("ojo"):
             s = 1 if p.nombre[-1] == "I" else -1; ce = np.array(F.OJO)*(s, 1, 1); a = Z.norm(np.array([[s*.26, -.03, 1.0]]))[0]; r = Z.norm(np.cross([0, 1, 0], a)); u = np.cross(a, r); q = (P-ce)/F.R_OJO; x, y = q @ r, q @ u
             d = np.hypot(x, y); fib = noise(np.c_[np.arctan2(y, x)*4, d*2, d*0], 2.4, 5, 2)
-            c = C.mix(np.tile([[255., 196, 72]], (len(P), 1)), [214, 84, 14], C.rampa(d+fib*.12, .15, .62)); c = C.mix(c, [40, 16, 10], C.rampa(d, .66, .78))
-            pup = (x/.10)**2+(y/.40)**2; c = C.mix(c, [16, 6, 4], 1-C.rampa(pup, .7, 1.2)); g = np.c_[c*(1-C.rampa(d, .62, .74))[:, None]*(C.rampa(pup, .7, 1.2))[:, None], np.full(len(c), 255)]
+            c = C.mix(np.tile([[240., 150, 40]], (len(P), 1)), [214, 84, 14], C.rampa(d+fib*.12, .15, .62)); c = C.mix(c, [40, 16, 10], C.rampa(d, .66, .78))
+            pup = (x/.10)**2+(y/.40)**2; c = C.mix(c, [16, 6, 4], 1-C.rampa(pup, .7, 1.2)); g = np.c_[c*np.array([[.80, .46, .22]])*(1-C.rampa(d, .62, .74))[:, None]*(C.rampa(pup, .7, 1.2))[:, None], np.full(len(c), 255)]
         img[Y, X, :3] = np.clip(c, 0, 255); img[Y, X, 3] = 255
         if g is not None: brillo[Y, X] = np.clip(g, 0, 255)
     v = img[:LADO, :, 3] == 0; i = edt(v, return_distances=False, return_indices=True); img[:LADO, :, :3] = img[i[0], i[1], :3]

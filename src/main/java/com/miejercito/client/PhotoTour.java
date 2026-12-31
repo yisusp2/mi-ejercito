@@ -161,15 +161,15 @@ public final class PhotoTour {
             floor = best;
             LOG.info("FOTOS llano en {} (desnivel {})", best, flat);
             model(l, floor, 0, false);
-            around(l, 3.6, 0, 1.3, 1.0);
+            around(l, 2.7, 0, 1.25, 0.95);
         }, null);
         step(120, null, "01 frente");
-        step(40, l -> around(l, 3.9, 38, 1.7, 0.9), "02 tres cuartos");
-        step(40, l -> around(l, 4.4, 90, 1.4, 0.8), "03 perfil");
-        step(40, l -> around(l, 4.6, 150, 2.6, 0.8), "04 espalda");
-        step(40, l -> around(l, 1.9, 12, 1.35, 1.12), "05 cara");
+        step(40, l -> around(l, 2.7, 35, 1.45, 0.85), "02 tres cuartos");
+        step(40, l -> around(l, 2.6, 90, 1.2, 0.8), "03 perfil");
+        step(40, l -> around(l, 3.0, 150, 2.4, 0.8), "04 espalda");
+        step(40, l -> around(l, 1.75, 14, 1.25, 1.05), "05 cara");
         step(22, l -> {
-            around(l, 3.4, 20, 1.1, 0.9);
+            around(l, 2.5, 24, 1.0, 0.8);
             model.setMood(MountainBeast.Mood.TERRITORIAL);
             model.play(Act.ROAR);
         }, "06 rugido");
@@ -181,15 +181,15 @@ public final class PhotoTour {
         step(6, l -> model.play(Act.BITE), "09 mordisco");
         step(60, l -> {
             model.setMood(MountainBeast.Mood.RESTING);
-            around(l, 4.2, 40, 1.8, 0.5);
+            around(l, 2.8, 40, 1.5, 0.45);
         }, "10 tumbado");
         step(80, l -> model.setMood(MountainBeast.Mood.SLEEPING), "11 dormido");
-        step(40, l -> around(l, 26, 40, 6, 0.5), "12 lejos nivel 1");
+        step(40, l -> around(l, 18, 40, 5, 0.5), "12 lejos nivel 1");
         step(40, l -> around(l, 45, 40, 9, 0.5), "13 lejos nivel 2");
         step(60, l -> {
             l.setDayTime(18000);
             model.setMood(MountainBeast.Mood.ALERT);
-            around(l, 4.2, 15, 1.4, 1.0);
+            around(l, 2.8, 20, 1.3, 0.9);
         }, "14 noche");
         // Con su propia cabeza: ronda, busca repisa y se tumba
         step(20, l -> {
@@ -197,7 +197,10 @@ public final class PhotoTour {
             model(l, floor, 0, true);
             model.finalizeSpawn(l, l.getCurrentDifficultyAt(floor), net.minecraft.world.entity.MobSpawnType.NATURAL, null, null);
         }, null);
-        for (int i = 0; i < 5; i++) step(150, l -> around(l, 7, 50, 3.2, 0.6), "2" + i + " a su aire");
+        for (int i = 0; i < 6; i++) step(150, l -> {
+            LOG.info("FOTOS a su aire: {} {} en {}", model.getMood(), model.getAct(), model.blockPosition().toShortString());
+            around(l, 4.5, 50, 2.4, 0.6);
+        }, "2" + i + " a su aire");
         // Un jugador de carne y hueso se le acerca
         step(10, l -> {
             model(l, floor, 0, true);

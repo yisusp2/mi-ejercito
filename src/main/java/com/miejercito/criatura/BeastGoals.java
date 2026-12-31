@@ -50,6 +50,15 @@ final class BeastGoals {
         }
     }
 
+    /** Un punto al azar de la superficie, no mas de diez bloques por encima o por debajo. */
+    @Nullable
+    private static BlockPos surface(MountainBeast beast, int far) {
+        BlockPos p = beast.blockPosition().offset(beast.getRandom().nextInt(far * 2 + 1) - far, 0, beast.getRandom().nextInt(far * 2 + 1) - far);
+        if (!beast.level().isLoaded(p)) return null;
+        p = beast.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p);
+        return Math.abs(p.getY() - beast.getY()) > 10 ? null : p;
+    }
+
     /** Pelea: persigue, embiste de lejos, muerde o da zarpazos de cerca, y siempre descansa entre golpe y golpe. */
     static final class Fight extends Base {
         private int pause, repath, chase, landed, stuck;
@@ -237,7 +246,7 @@ final class BeastGoals {
 
         @Override
         public boolean canUse() {
-            if (beast.getTarget() != null || beast.calm > 0 || beast.tickCount % 8 != beast.getId() % 8) return false;
+            if (beast.getTarget() != null || beast.calm > 0 || beast.getRandom().nextInt(4) != 0) return false;
             intruder = null;
             double best = SIGHT * SIGHT;
             for (LivingEntity e : beast.level().getEntitiesOfClass(LivingEntity.class, beast.getBoundingBox().inflate(SIGHT, 12, SIGHT),
@@ -370,6 +379,8 @@ final class BeastGoals {
         @Nullable
         private BlockPos spot;
         private int time, length, walk, nap;
+        @Nullable
+        private net.minecraft.world.level.pathfinder.Path route;
 
         Rest(MountainBeast beast) { super(beast, Flag.MOVE, Flag.LOOK, Flag.JUMP); }
 
@@ -379,27 +390,28 @@ final class BeastGoals {
             boolean now = beast.sleepy;
             if (!now && beast.getRandom().nextInt(beast.level().isNight() ? 260 : 620) != 0) return false;
             beast.sleepy = false;
+            route = null;
             spot = now && score(beast.blockPosition()) > 0 ? beast.blockPosition() : lookout();
             return spot != null;
         }
 
-        /** La mejor plataforma de los alrededores: llana, de roca, alta y con caida cerca. */
+        /** La mejor plataforma de los alrededores a la que se pueda llegar: llana, de roca, alta y con caida cerca. */
         @Nullable
         private BlockPos lookout() {
-            BlockPos best = null;
-            double top = 0;
-            for (int i = 0; i < 24; i++) {
-                BlockPos p = beast.blockPosition().offset(beast.getRandom().nextInt(29) - 14, 0, beast.getRandom().nextInt(29) - 14);
-                if (!beast.level().isLoaded(p)) continue;
-                p = beast.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p);
-                if (Math.abs(p.getY() - beast.getY()) > 12 || !p.closerThan(beast.home(), 48)) continue;
+            java.util.TreeMap<Double, BlockPos> found = new java.util.TreeMap<>(java.util.Comparator.reverseOrder());
+            for (int i = 0; i < 28; i++) {
+                BlockPos p = surface(beast, 14);
+                if (p == null || !p.closerThan(beast.home(), 48)) continue;
                 double s = score(p);
-                if (s > top) {
-                    top = s;
-                    best = p;
-                }
+                if (s > 0) found.put(s + i * 1e-6, p);
             }
-            return best;
+            int tries = 0;
+            for (BlockPos p : found.values()) {
+                route = beast.getNavigation().createPath(p, 0);
+                if (route != null && route.canReach()) return p;
+                if (++tries >= 4) break;
+            }
+            return null;
         }
 
         private double score(BlockPos p) {
@@ -426,7 +438,7 @@ final class BeastGoals {
             nap = beast.level().isNight() || beast.getRandom().nextInt(4) == 0 ? 160 + beast.getRandom().nextInt(200) : length;
             if (!near()) {
                 beast.setMood(Mood.TRAVELLING);
-                beast.getNavigation().moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 0.64);
+                beast.getNavigation().moveTo(route != null ? route : beast.getNavigation().createPath(spot, 0), 0.64);
             }
         }
 
@@ -474,9 +486,11 @@ final class BeastGoals {
             double top = -99;
             boolean far = !beast.blockPosition().closerThan(beast.home(), 40);
             for (int i = 0; i < 8; i++) {
-                Vec3 p = far ? DefaultRandomPos.getPosTowards(beast, 16, 9, Vec3.atCenterOf(beast.home()), Math.PI / 2) : LandRandomPos.getPos(beast, 16, 9);
+                BlockPos at = surface(beast, 18);
+                Vec3 p = at != null ? Vec3.atBottomCenterOf(at) : LandRandomPos.getPos(beast, 16, 9);
                 if (p == null) continue;
-                BlockPos at = BlockPos.containing(p);
+                at = BlockPos.containing(p);
+                if (!beast.level().getFluidState(at).isEmpty() || far && !at.closerThan(beast.home(), beast.position().distanceTo(Vec3.atCenterOf(beast.home())))) continue;
                 double s = beast.getRandom().nextDouble() * 4 + (Creatures.rocky(beast.level(), at) ? 3 : 0) + Mth.clamp(p.y - beast.getY(), -3, 4) * 0.4
                         + (beast.level().getBiome(at).is(ModWorld.TITANS) ? 3 : 0);
                 if (s > top) {
@@ -541,7 +555,7 @@ final class BeastGoals {
 
         @Override
         public boolean canUse() {
-            if (beast.hunger > 0 || beast.calm > 0 || beast.isLying() || beast.getTarget() != null || beast.tickCount % 40 != beast.getId() % 40) return false;
+            if (beast.hunger > 0 || beast.calm > 0 || beast.isLying() || beast.getTarget() != null || beast.getRandom().nextInt(20) != 0) return false;
             LivingEntity prey = null;
             double best = 20 * 20;
             for (LivingEntity e : beast.level().getEntitiesOfClass(LivingEntity.class, beast.getBoundingBox().inflate(20, 8, 20), e -> beast.rules().food(e) && beast.canAttack(e))) {
