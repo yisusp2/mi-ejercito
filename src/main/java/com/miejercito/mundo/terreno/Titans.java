@@ -19,7 +19,9 @@ import static com.miejercito.mundo.terreno.Noise.*;
  */
 public final class Titans {
     private static final double CELL = 880;
-    private static final int TRIES = 40, CHOOSY = 30;
+    private static final int TRIES = 65, CHOOSY = 35;
+    /** Lo que se prueba si no aparece sitio para el tipo que habia tocado. */
+    private static final Rest[] OTHERS = {Rest.BURIED, Rest.SKULL, Rest.FALLEN, Rest.FOSSIL, Rest.CAGE};
 
     /** Como han llegado los restos hasta hoy. */
     public enum Rest {
@@ -77,21 +79,21 @@ public final class Titans {
         // Primero se busca un sitio para el tipo que ha tocado; si no aparece, lo que pida el terreno
         double pick = rand(s, i, j, 4) * (0.8 + config.buried() * 0.45), under = config.buried() * 0.45;
         Rest want = pick < under ? Rest.BURIED : (pick -= under) < 0.27 ? Rest.FALLEN : pick < 0.44 ? Rest.CAGE : pick < 0.65 ? Rest.SKULL
-                : pick < 0.72 ? Rest.LIMB : Rest.FOSSIL;
+                : pick < 0.705 ? Rest.LIMB : Rest.FOSSIL;
         for (int n = 0; n < TRIES; n++) {
             double x = cx + (rand(s, i, j, 10 + n * 3) - 0.5) * CELL * 0.68, z = cz + (rand(s, i, j, 11 + n * 3) - 0.5) * CELL * 0.68;
             if (geo.climate(floor(x), floor(z), Geography.TITAN) < 0.75) continue;
             // Un titan grande que no cabe se cambia por otro menor
-            double long1 = Math.max(small, length * (1 - 0.018 * n)), angle = rand(s, i, j, 12 + n * 3) * Math.PI * 2;
-            Spot found = suit(x, z, angle, long1, species, whole, id, rand(s, i, j, 140 + n), n < CHOOSY ? want : null);
+            double long1 = Math.max(small, length * (1 - 0.012 * n)), angle = rand(s, i, j, 12 + n * 3) * Math.PI * 2;
+            Spot found = suit(x, z, angle, long1, species, whole, id, n < CHOOSY ? want : OTHERS[n % OTHERS.length]);
             if (found == null || geo.built(floor(x), floor(z), (int) found.reach + 20) || forms.cave(x, z, found.reach * 0.8)) continue;
             return Optional.of(found);
         }
         return Optional.empty();
     }
 
-    /** Que restos pegan en ese terreno, si es que pega alguno. */
-    private Spot suit(double x, double z, double angle, double length, Species species, boolean whole, int id, double roll, Rest want) {
+    /** Los restos de ese tipo en ese sitio, o null si el terreno no da para ellos. */
+    private Spot suit(double x, double z, double angle, double length, Species species, boolean whole, int id, Rest rest) {
         Column c = at(x, z);
         if (c.wet() || c.ground() > config.highest() - 90) return null;
         double near = length * 0.16, sx = 0, sz = 0;
@@ -106,25 +108,15 @@ public final class Titans {
             if (o.wet()) wet++;
         }
         double steep = (high - low) / (near * 2), down = Math.atan2(-sz, -sx);
-        Rest rest;
-        if (want != null) {
-            boolean good = switch (want) {
-                case FALLEN -> steep < 0.5 && wet == 0;
-                case CAGE -> steep < 0.6;
-                case BURIED -> steep < 1.1 && wet == 0;
-                case SKULL -> steep > 0.35 && steep < 2;
-                case LIMB -> steep < 1.2;
-                case FOSSIL -> steep > 1.2 && steep < 4;
-            };
-            rest = good ? want : null;
-        } else if (steep < 0.42) {
-            rest = wet > 0 ? Rest.CAGE : roll < config.buried() * 0.6 ? Rest.BURIED : roll < 0.78 ? Rest.FALLEN : roll < 0.9 ? Rest.CAGE : Rest.LIMB;
-        } else if (steep < 1.15) {
-            rest = roll < 0.4 ? Rest.SKULL : roll < 0.4 + config.buried() * 0.8 ? Rest.BURIED : roll < 0.82 ? Rest.LIMB : Rest.FOSSIL;
-        } else {
-            rest = steep < 4 && roll < 0.35 ? Rest.FOSSIL : steep < 2.2 && roll > 0.6 ? Rest.SKULL : null;
-        }
-        if (rest == null) return null;
+        boolean good = switch (rest) {
+            case FALLEN -> steep < 0.5 && wet == 0;
+            case CAGE -> steep < 0.6;
+            case BURIED -> steep < 1.1 && wet == 0;
+            case SKULL -> steep > 0.35 && steep < 2;
+            case LIMB -> steep < 1.2;
+            case FOSSIL -> steep > 1.2 && steep < 4;
+        };
+        if (!good) return null;
         if (rest == Rest.SKULL || rest == Rest.LIMB) {
             // Tiene que salir de un monte, no coronar una cumbre
             double back = length * (rest == Rest.SKULL ? 0.2 : 0.14);
@@ -133,7 +125,7 @@ public final class Titans {
             }
         }
         // Los cuerpos tendidos siguen la ladera a lo largo, no cuesta abajo
-        if (rest == Rest.BURIED || rest == Rest.FALLEN) angle = steep > 0.2 ? down + Math.PI / 2 : angle;
+        if (rest == Rest.BURIED || rest == Rest.FALLEN || rest == Rest.CAGE) angle = steep > 0.2 ? down + Math.PI / 2 : angle;
         if (rest == Rest.FOSSIL) angle = down + Math.PI / 2;
         if (rest == Rest.SKULL || rest == Rest.LIMB) angle = down + (rand(id, 5, 5, 0) - 0.5) * 0.6;
         if (rest == Rest.CAGE) length = Math.min(config.largest() * 1.05, length * 1.25);
@@ -143,16 +135,17 @@ public final class Titans {
             case CAGE -> length * 0.3 + 12;
             case LIMB -> length * 0.26 + 10;
         };
-        if (rest == Rest.FALLEN || rest == Rest.BURIED) {
+        if (rest == Rest.FALLEN || rest == Rest.BURIED || rest == Rest.CAGE) {
             // Que el eje no salte de un monte a otro
+            boolean cage = rest == Rest.CAGE;
             int least = 9999, most = -9999;
             for (int k = -4; k <= 4; k++) {
-                Column o = at(x + Math.cos(angle) * length * 0.11 * k, z + Math.sin(angle) * length * 0.11 * k);
-                if (o.wet() && o.top() - o.ground() > 5) return null;
+                Column o = at(x + Math.cos(angle) * length * (cage ? 0.06 : 0.11) * k, z + Math.sin(angle) * length * (cage ? 0.06 : 0.11) * k);
+                if (!cage && o.wet() && o.top() - o.ground() > 5) return null;
                 least = Math.min(least, o.ground());
                 most = Math.max(most, o.ground());
             }
-            if (most - least > length * 0.24) return null;
+            if (most - least > length * (cage ? 0.11 : 0.24)) return null;
         }
         return new Spot(rest, species, x, z, angle, length, whole, id, reach);
     }
@@ -165,7 +158,9 @@ public final class Titans {
             for (int dj = -1; dj <= 1; dj++) {
                 if (di == 0 && dj == 0) continue;
                 Spot o = spots.get(i + di, j + dj).orElse(null);
-                if (o != null && o.id > s.id && Math.hypot(o.x - s.x, o.z - s.z) < o.reach + s.reach) return Optional.empty();
+                if (o == null) continue;
+                // De dos que se pisarian queda el mayor
+                if ((o.reach > s.reach || o.reach == s.reach && o.id > s.id) && Math.hypot(o.x - s.x, o.z - s.z) < o.reach + s.reach) return Optional.empty();
             }
         }
         Limbs l = new Limbs(s.id);

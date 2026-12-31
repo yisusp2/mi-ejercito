@@ -71,9 +71,12 @@ sleep 10
 echo "reino prueba_muebles" >&3
 esperar 'PRUEBA MUEBLES:' 300 || fallo "la prueba de muebles no termina"
 # La capital del primer territorio, con los mods de decoracion puestos
-echo "execute positioned 832 70 832 run reino capital" >&3
+# (no todos los territorios tienen: alguno es todo mar o alta montana)
+for sitio in "832 70 832" "3392 70 832" "832 70 3392" "-1728 70 832" "3392 70 3392"; do
+  echo "execute positioned $sitio run reino capital" >&3
+done
 esperar 'La capital de este territorio' 300 || fallo "no hay capital"
-linea=$(grep 'La capital de este territorio' servidor.log | tail -1)
+linea=$(grep 'La capital de este territorio' servidor.log | head -1)
 echo "$linea"
 x=$(echo "$linea" | sed -E 's/.*x=(-?[0-9]+) z=.*/\1/')
 z=$(echo "$linea" | sed -E 's/.*z=(-?[0-9]+).*/\1/')
@@ -82,6 +85,11 @@ echo "forceload add $((x-120)) $((z-120)) $((x+120)) $((z+120))" >&3
 sleep 150
 echo "execute positioned $x 90 $z run reino contar_muebles" >&3
 esperar 'PRUEBA CIUDAD:' 300 || fallo "no se pudo contar la ciudad"
+# El bioma propio tiene que convivir con TerraBlender
+echo "forceload remove all" >&3
+echo "locate biome miejercito:cordillera_de_los_titanes" >&3
+echo "execute positioned 2875 300 -2869 run reino terreno" >&3
+esperar 'SelfTest.*TERRENO: .*cordillera_de_los_titanes' 300 || fallo "el bioma no sale con TerraBlender"
 echo "stop" >&3
 for _ in $(seq 120); do kill -0 $pid 2>/dev/null || break; sleep 1; done
 ls crash-reports 2>/dev/null && fallo "hubo un crasheo"
@@ -89,6 +97,7 @@ grep -q 'Stopping the server' servidor.log || fallo "el servidor no llego a cerr
 
 echo "===== RESULTADO ====="
 grep -m5 'PRUEBA CIUDAD tipos' servidor.log | cut -c1-6000
+grep -E "nearest miejercito|PAISAJE" servidor.log | cut -c1-300
 grep -E "PRUEBA (MAGIA|MUEBLES|CIUDAD|perg|invocacion|hechizo.*no se)|Test passed|Test failed|entity data|No entity was found" servidor.log | sed -E 's/^.*\]: //' | cut -c1-200
 grep -q 'entity data: .*irons_spellbooks:scroll' servidor.log && fallo "el mago no gasto su pergamino"
 grep -q 'entity data: \[\]' servidor.log || fallo "el soldado no uso el pergamino de su mochila"

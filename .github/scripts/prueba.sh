@@ -60,9 +60,12 @@ for _ in 1 2 3 4; do
   sleep 9
 done
 # La capital del primer territorio
-echo "execute positioned 832 70 832 run reino capital" >&3
-sleep 40
-linea=$(grep 'La capital de este territorio' servidor.log | tail -1)
+for sitio in "832 70 832" "3392 70 832" "832 70 3392" "-1728 70 832" "3392 70 3392"; do
+  echo "execute positioned $sitio run reino capital" >&3
+done
+esperar 'La capital de este territorio' 300 || fallo "ningun territorio tiene capital"
+sleep 20
+linea=$(grep 'La capital de este territorio' servidor.log | head -1)
 echo "$linea"
 x=$(echo "$linea" | sed -E 's/.*x=(-?[0-9]+) z=.*/\1/')
 z=$(echo "$linea" | sed -E 's/.*z=(-?[0-9]+).*/\1/')
@@ -80,7 +83,7 @@ echo "say TOTAL" >&3
 echo "execute if entity @e[type=miejercito:ciudadano]" >&3
 echo "execute if entity @e[type=miejercito:soldado]" >&3
 sleep 10
-echo "execute positioned 832 70 832 run reino caminos" >&3
+echo "execute positioned $x 70 $z run reino caminos" >&3
 esperar 'en el territorio' 300 || echo "say SIN CAMINOS" >&3
 echo "forceload remove all" >&3
 echo "forceload add -16 -48 64 176" >&3
