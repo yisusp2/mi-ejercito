@@ -34,7 +34,7 @@ public class Quebrantacumbres extends MountainBeast {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 56)
+                .add(Attributes.MAX_HEALTH, 64)
                 .add(Attributes.ATTACK_DAMAGE, 9)
                 .add(Attributes.ARMOR, 8)
                 .add(Attributes.ARMOR_TOUGHNESS, 2)

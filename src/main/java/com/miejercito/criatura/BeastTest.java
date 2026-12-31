@@ -167,6 +167,7 @@ public final class BeastTest {
             nanos -= System.nanoTime();
             return;
         }
+        if (nanos == 0) return;
         nanos += System.nanoTime();
         time++;
         for (Watch w : watches) {

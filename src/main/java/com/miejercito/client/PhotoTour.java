@@ -203,27 +203,41 @@ public final class PhotoTour {
             model(l, floor, 0, true);
             ServerPlayer p = player(l);
             BlockPos at = ground(l, floor.getX() + 3, floor.getZ() + 12);
+            for (int i = 0; i < 64; i++) {
+                double a = i * Math.PI / 32;
+                BlockPos q = ground(l, floor.getX() + (int) Math.round(Math.sin(a) * 13), floor.getZ() + (int) Math.round(Math.cos(a) * 13));
+                Vec3 eye = Vec3.atBottomCenterOf(q).add(0, 1.6, 0);
+                boolean open = l.clip(new net.minecraft.world.level.ClipContext(eye, model.getEyePosition(), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, model)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+                if (open && Math.abs(q.getY() - floor.getY()) < 4) {
+                    at = q;
+                    break;
+                }
+            }
             p.setGameMode(GameType.SURVIVAL);
             p.getInventory().armor.set(2, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NETHERITE_CHESTPLATE));
             p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 6000, 2, false, false));
             p.teleportTo(l, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
         }, null);
-        for (int i = 0; i < 26; i++) {
+        for (int i = 0; i < 30; i++) {
             step(9, l -> {
                 look = model.position().add(0, 0.9, 0);
-                LOG.info("FOTOS pelea: {} {} vida jugador {} distancia {}", model.getMood(), model.getAct(), player(l).getHealth(), Math.round(model.distanceTo(player(l)) * 10) / 10.0);
+                LOG.info("FOTOS pelea: {} {} vida jugador {} distancia {} se ven {} dificultad {}", model.getMood(), model.getAct(), player(l).getHealth(), Math.round(model.distanceTo(player(l)) * 10) / 10.0, model.hasLineOfSight(player(l)), l.getDifficulty());
             }, String.format("3%02d pelea", i));
         }
         // Aparicion natural: esperar y contar
-        step(900, l -> {
+        step(1500, l -> {
             model.discard();
             camera(l, floor.getX(), floor.getY() + 40, floor.getZ(), new Vec3(floor.getX() + 40, floor.getY(), floor.getZ() + 40));
+            // Con un espectador no aparece nada
+            player(l).setGameMode(GameType.CREATIVE);
+            player(l).getAbilities().flying = true;
+            player(l).onUpdateAbilities();
         }, null);
         step(5, l -> {
             StringBuilder where = new StringBuilder();
             int n = 0;
             for (var e : l.getAllEntities()) {
-                if (!(e instanceof Quebrantacumbres q)) continue;
+                if (!(e instanceof Quebrantacumbres q) || q.getY() > 595) continue;
                 n++;
                 where.append(' ').append(q.blockPosition().toShortString()).append(' ').append(q.getMood());
                 if (n == 1) {
