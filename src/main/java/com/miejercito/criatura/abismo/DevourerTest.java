@@ -132,7 +132,6 @@ public final class DevourerTest {
         lastAct = beast.getActCount();
         nanos = 0;
         yaw = beast.getYRot();
-        time = 0;
     }
 
     private void watch() {
