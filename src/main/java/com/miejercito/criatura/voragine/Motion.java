@@ -138,7 +138,7 @@ final class Motion {
             d = rotate(d, c, 8 / WIDE);
             p = p.add(d.scale(8));
             // Al llegar a su hondura se pone llana: no va a seguir subiendo hasta salir
-            if (!open) p = new Vec3(p.x, Math.min(p.y, Math.max(me.tip().y, this.level)), p.z);
+            if (!open && cover <= 12) p = new Vec3(p.x, Math.min(p.y, Math.max(me.tip().y, this.level)), p.z);
             double w = 1.7 - k * 0.13;
             Vec3 side = new Vec3(-d.z, 0, d.x).scale(7);
             if (p.y < floor) cost += (floor - p.y) * 0.3 * w;

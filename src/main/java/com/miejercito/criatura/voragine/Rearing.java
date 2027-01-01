@@ -72,8 +72,8 @@ final class Rearing {
     /** Al salir de la tierra sigue como viene por debajo, y de ahi pasa poco a poco a la postura: asi no se quiebra a ras de suelo. */
     private Vec3 lean(float[] shape, double bend, double s) {
         Vec3 d = way(shape, yaw, bend, s / most);
-        double k = Mth.clamp(s / 18, 0, 1);
-        return k >= 1 ? d : root.lerp(d, k * k * (3 - 2 * k)).normalize();
+        double k = Mth.clamp(s / 30, 0, 1);
+        return k >= 1 ? d : root.lerp(d, k).normalize();
     }
 
     /** Donde quedaria el morro con esa postura, y hacia donde miraria. */

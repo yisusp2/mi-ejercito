@@ -249,6 +249,7 @@ public final class VoragineTest {
     }
 
     private Vec3 spot;
+    private final List<String> heard = new ArrayList<>();
 
     private void plan() {
         level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
@@ -364,7 +365,7 @@ public final class VoragineTest {
         });
         step(700, () -> {}, () -> !v.exposed(), () -> check("se entierra entera", !v.exposed(), seen()));
         // Por encima de la arena
-        step(1100, () -> {
+        step(1700, () -> {
             stage();
             calm(Mood.SURFACING, 440);
             one.goal = new Vec3(home.getX() + 190, 0, home.getZ());
@@ -394,8 +395,10 @@ public final class VoragineTest {
             calm(Mood.EXPLORING, 9999);
             Vec3 at = open(one.tip().x + 40, one.tip().z);
             prey = at == null ? null : mob(EntityType.COW, at.x, at.z, 900, false);
+            heard.clear();
+            VoragineEvents.ear = s -> { if (heard.size() < 6) heard.add(s); };
             begin();
-        }, () -> false, () -> check("sin vibraciones no ataca", !story.contains("STALKING") && !story.contains("EMERGING"), "historia " + story + "; " + v.mind.quarry()));
+        }, () -> false, () -> check("sin vibraciones no ataca", !story.contains("STALKING") && !story.contains("EMERGING"), "historia " + story + "; " + v.mind.quarry() + "; ha oido " + heard));
         // Las casas no son arena
         step(10, () -> {
             clear();

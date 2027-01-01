@@ -118,7 +118,8 @@ public final class Individual {
     static Individual load(CompoundTag t) {
         Individual me = new Individual(t.getUUID("id"), Mth.clamp(t.getInt("anillos"), Anatomy.FEWEST, Anatomy.MOST));
         me.track.load(t.getCompound("camino"));
-        me.dir = get(t, "rumbo").normalize();
+        me.dir = get(t, "rumbo");
+        if (Math.abs(me.dir.lengthSqr() - 1) > 1e-6) me.dir = me.dir.normalize();
         me.home = get(t, "casa");
         me.goal = get(t, "destino");
         try {

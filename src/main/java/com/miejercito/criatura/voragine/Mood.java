@@ -7,7 +7,7 @@ public enum Mood {
     /** Desplazamiento subterraneo, a otra parte de su territorio. */
     TRAVELLING(30, 0.46),
     /** Exploracion territorial, mas cerca de la superficie. */
-    EXPLORING(5, 0.34),
+    EXPLORING(3.8, 0.34),
     /** Ha notado una vibracion y se para a escuchar. */
     SENSING(14, 0.06),
     /** Va a ver que ha sido. */

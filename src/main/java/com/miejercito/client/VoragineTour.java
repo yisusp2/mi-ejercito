@@ -186,7 +186,14 @@ final class VoragineTour {
             p.setGameMode(GameType.SURVIVAL);
             p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 9000, 2, false, false));
             p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 9000, 1, false, false));
-            p.teleportTo(l, spot.x, spot.y + 0.1, spot.z, 90, 4);
+            // En lo mas alto de por ahi, para que ningun escalon tape la vista
+            Vec3 on = spot;
+            for (int i = 0; i < 60; i++) {
+                double x = spot.x + Math.cos(i * 2.4) * i * 0.25, z = spot.z + Math.sin(i * 2.4) * i * 0.25;
+                int y = Ground.top(l, x, z);
+                if (y > on.y && y < spot.y + 6) on = new Vec3(x, y, z);
+            }
+            p.teleportTo(l, on.x, on.y + 0.1, on.z, 90, 4);
             VoragineTest.show(v, "caza", null, p);
         });
         for (int i = 0; i < 20; i++) {

@@ -357,7 +357,7 @@ final class Mind {
                 abandon();
                 return;
             }
-            if (p.y > (top == Ground.NONE ? exit.y : top) - 7 && me.dir.y > 0.9) {
+            if (p.y > (top == Ground.NONE ? exit.y : top) - 7 && me.dir.y > 0.94) {
                 rearing = new Rearing(me, quick ? Rearing.LEAP : Rearing.HIGH, quick ? Rearing.LONG_LEAP : Rearing.LONG_NECK);
                 phase = 2;
                 hit = false;

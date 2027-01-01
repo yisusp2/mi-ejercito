@@ -16,6 +16,9 @@ import net.minecraftforge.fml.common.Mod;
 public final class VoragineEvents {
     private VoragineEvents() {}
 
+    /** Solo para las pruebas: todo lo que suena. */
+    static java.util.function.Consumer<String> ear;
+
     @SubscribeEvent
     public static void tick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
@@ -29,6 +32,7 @@ public final class VoragineEvents {
         LivingEntity by = event.getCause() instanceof LivingEntity e ? e : event.getCause() instanceof Projectile p && p.getOwner() instanceof LivingEntity e ? e : null;
         double loud = loud(event.getVanillaEvent(), by);
         if (loud <= 0) return;
+        if (ear != null) ear.accept(event.getVanillaEvent().getName() + " " + by + " " + event.getEventPosition());
         VoragineWorld world = VoragineWorld.find(level);
         if (world != null) for (Individual one : world.all) if (one.body != null && one.body.mind != null) one.body.mind.hear(event.getEventPosition(), loud, by);
     }
