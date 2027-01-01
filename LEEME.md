@@ -1,4 +1,4 @@
-# Mi Ejercito y Reinos (Forge 1.20.1) - version 7.3
+# Mi Ejercito y Reinos (Forge 1.20.1) - version 7.4
 
 ## Conseguir el .jar
 **Con GitHub:** pestaña *Actions*, abre la ultima ejecucion y descarga `miejercito-jar`.
@@ -111,7 +111,23 @@ tiene barra, ni musica, ni avisos. Se puede explorar durante horas sin ver ningu
   (pisa los cambios hechos a mano) y `sonidos.py` crea las voces. En la linea de tiempo, los huesos acabados en `_a` son de las acciones y los
   acabados en `_g`, de los giros.
 
-### Dragon Sombrio
+### La Gran Voragine
+Un gusano excavador de entre 240 y 300 bloques de largo que vive bajo los desiertos. Casi siempre esta enterrada: lo normal es ver pasar el monticulo,
+notar como tiembla el suelo y no saber nada mas.
+- **Donde:** en cualquier bioma de la etiqueta `miejercito:habitat_gran_voragine` (desierto, las tres tierras baldias y los desiertos de otros mods que
+  usen las etiquetas comunes). Para anadir otro basta con ponerlo en esa etiqueta con un paquete de datos. Vale tambien en mundos ya creados.
+- **Cuantas:** como mucho una por region de 2048 bloques, y solo en algo mas de la mitad de las que tienen desierto de sobra. Nace lejos de los jugadores.
+  `/reino voragine` (operador) dice donde esta la mas cercana, a que hondura y que hace. Tambien hay huevo generador: aparece bajo tierra y acude.
+- **Como caza:** apenas ve, nota las vibraciones. Correr, picar, construir o una explosion la atraen; andar, menos; **agachado no te nota**. Primero
+  escucha, luego va a ver, acecha desde abajo y solo entonces sale. Si te quedas quieto puede perder el rastro. Una casa o un suelo construido te protegen:
+  solo sale por terreno natural.
+- **Que hace:** emergencia colosal, mordisco (se ve venir: aparta), barrido con el cuello y hundimiento. Tras cada encuentro pasa unos minutos en lo hondo.
+  Ninguna rompe bloques: la arena que se levanta es solo un dibujo y vuelve a su sitio.
+- **Pelear con ella:** 1000 de vida y mucha coraza en el cuerpo; dentro de la boca abierta, ninguna. Bajo tierra no se la puede tocar.
+- **Ajustes** en `mundo/serverconfig/miejercito-gran-voragine.toml`: aparicion, region, territorio, vida, danios, descansos, agresividad y calma.
+- Los modelos editables y lo que los genera estan en `herramientas/gran_voragine/`.
+
+## Dragon Sombrio
 Dragon de las cienagas (`miejercito:dragon_sombrio`): unos 15 bloques de largo, 20 de envergadura y la cabeza a 6 del suelo. Muy raro,
 solitario y territorial. Es una criatura propia del mod.
 

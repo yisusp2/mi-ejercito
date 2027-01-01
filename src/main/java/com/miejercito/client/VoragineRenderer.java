@@ -59,7 +59,7 @@ public class VoragineRenderer extends GeoEntityRenderer<GranVoragine> {
 
     /** Lo que se averigua de vez en cuando y vale para muchos fotogramas: que se ve y con que luz. */
     private static final class Sight {
-        final boolean[] seen = new boolean[Anatomy.MOST + 1];
+        final boolean[] seen = new boolean[Anatomy.MOST + 1], shown = new boolean[Anatomy.MOST + 1];
         final int[] light = new int[Anatomy.MOST + 1];
         int clock = -1;
     }
@@ -127,14 +127,20 @@ public class VoragineRenderer extends GeoEntityRenderer<GranVoragine> {
         s.clock = v.tickCount;
         Level level = v.level();
         Track t = v.track();
-        // Cada tick se repasa una cuarta parte
+        // Cada tick se repasa una cuarta parte; si asoma, todo, que entonces va deprisa
         for (int i = 0; i <= v.rings(); i++) {
-            if (!first && (i + v.tickCount) % 4 != 0) continue;
+            if (!first && !v.exposed() && (i + v.tickCount) % 4 != 0) continue;
             boolean head = i == v.rings();
             double b = head ? -12 : Anatomy.behind(i), r = head ? Anatomy.HEAD_RADIUS + 1 : Anatomy.girth(b, v.rings());
             Vec3 p = v.ahead(t.head - b), d = t.way(t.head - Math.max(0, b));
             s.seen[i] = bare(level, p, d, r) || head && (bare(level, v.ahead(t.head + 22), d, 6) || bare(level, v.head(), d, 9));
             if (s.seen[i]) s.light[i] = light(level, p, r);
+        }
+        // Los vecinos de los que asoman tambien: estan a punto de salir, y por el hueco se los ve
+        for (int i = 0; i < v.rings(); i++) {
+            int by = s.seen[i] ? i : i > 0 && s.seen[i - 1] ? i - 1 : i + 1 < v.rings() && s.seen[i + 1] ? i + 1 : i < 2 && s.seen[v.rings()] ? v.rings() : -1;
+            s.shown[i] = by >= 0;
+            if (by >= 0) s.light[i] = s.light[by];
         }
         return s;
     }
@@ -230,7 +236,7 @@ public class VoragineRenderer extends GeoEntityRenderer<GranVoragine> {
             if (model == null) continue;
             VertexConsumer out = null;
             for (int i = 0; i < rings; i++) {
-                if (!sight.seen[i] || Anatomy.kind(i, rings) != kind) continue;
+                if (!sight.shown[i] || Anatomy.kind(i, rings) != kind) continue;
                 double b = s - Anatomy.behind(i);
                 Vec3 p = t.point(b, partial);
                 float r = (float) Anatomy.girth(Anatomy.behind(i), rings);

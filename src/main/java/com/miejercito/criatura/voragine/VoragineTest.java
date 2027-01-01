@@ -233,6 +233,7 @@ public final class VoragineTest {
 
     private void calm(Mood mood, int left) {
         v.mind.ready();
+        v.mind.forget();
         v.mind.mood(mood, left);
         one.calm = 0;
         one.show = 99999;
@@ -250,6 +251,7 @@ public final class VoragineTest {
     private Vec3 spot;
 
     private void plan() {
+        level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
         survey();
         step(900, () -> {
             one = null;
@@ -262,7 +264,7 @@ public final class VoragineTest {
             }
             home = BlockPos.containing(one.home.x, 70, one.home.z);
             // Lo trae a su casa para probarlo con los chunks justos
-            double low = 0;
+            double low = -1e9;
             for (double b = 0; b < one.length(); b += 10) low = Math.max(low, one.track.point(one.track.head - b).y + Anatomy.GIRTH - Ground.guess(level, one.track.point(one.track.head - b).x, one.track.point(one.track.head - b).z));
             check("nace entero bajo tierra", low < -4, "casa " + home.toShortString() + ", anillos " + one.rings + ", largo " + (int) Anatomy.length(one.rings) + " bloques, lo mas alto a " + (int) low + " de la superficie");
             load(home, 260, true);
@@ -307,12 +309,12 @@ public final class VoragineTest {
             return false;
         }, () -> check("explora cerca de la superficie sin asomar", shallow > -3 && shallow < 16, seen()));
         // Emergencia lenta
-        step(1900, () -> {
+        step(2300, () -> {
             stage();
             calm(Mood.EXPLORING, 2000);
             begin();
             if (spot != null) v.mind.emerge(spot, false);
-        }, () -> one.mood == Mood.RETREATING && time > 300 && !v.exposed(), () -> {
+        }, () -> (one.mood == Mood.RETREATING || one.mood == Mood.RESTING) && time > 300 && !v.exposed(), () -> {
             check("emerge despacio y se alza", moods.containsKey("ATTACKING") && highest > 20 && highest < 48, "en " + spot + "; " + seen());
             check("sale y se hunde sin aparecer de golpe", leap < 2 && !v.exposed() && bend < 24, time + " ticks; " + seen());
         });
@@ -364,7 +366,7 @@ public final class VoragineTest {
         // Por encima de la arena
         step(1100, () -> {
             stage();
-            calm(Mood.SURFACING, 380);
+            calm(Mood.SURFACING, 440);
             one.goal = new Vec3(home.getX() + 190, 0, home.getZ());
             begin();
         }, () -> one.mood != Mood.SURFACING && !v.exposed(), () -> check("repta por la superficie un rato y se hunde", outMost >= 8 && !v.exposed() && bend < 20, time + " ticks; " + seen()));
@@ -381,7 +383,7 @@ public final class VoragineTest {
             if (prey == null) return true;
             if (time == 40) level.gameEvent(prey, GameEvent.EXPLODE, prey.position());
             if (time < 2600 && time % 6 == 0) level.gameEvent(prey, GameEvent.STEP, prey.position());
-            if (time < 2600 && time % 14 == 0) level.gameEvent(prey, GameEvent.HIT_GROUND, prey.position());
+            if (time < 2600 && time % 10 == 0) level.gameEvent(prey, GameEvent.HIT_GROUND, prey.position());
             return story.contains("RETREATING") && one.mood == Mood.RESTING;
         }, () -> {
             check("oye, investiga, acecha, ataca y se retira", story.contains("SENSING") && story.contains("INVESTIGATING") && story.contains("STALKING") && story.contains("EMERGING") && story.contains("RETREATING"), (level.getGameTime() - began) + " ticks; historia " + story + "; " + seen());
@@ -393,7 +395,7 @@ public final class VoragineTest {
             Vec3 at = open(one.tip().x + 40, one.tip().z);
             prey = at == null ? null : mob(EntityType.COW, at.x, at.z, 900, false);
             begin();
-        }, () -> false, () -> check("sin vibraciones no ataca", !story.contains("STALKING") && !story.contains("EMERGING"), "historia " + story));
+        }, () -> false, () -> check("sin vibraciones no ataca", !story.contains("STALKING") && !story.contains("EMERGING"), "historia " + story + "; " + v.mind.quarry()));
         // Las casas no son arena
         step(10, () -> {
             clear();
@@ -532,6 +534,7 @@ public final class VoragineTest {
                 v.mind.mood(Mood.STALKING, 2000);
             }
             case "seguir" -> one.left = 9999;
+            case "erguida" -> v.mind.stand();
             case "enfada" -> v.mind.order(prey, 1);
             case "irse" -> v.mind.leave();
             case "morir" -> v.hurt(v.damageSources().genericKill(), 1e6F);
@@ -544,16 +547,27 @@ public final class VoragineTest {
         return t.open(x, z);
     }
 
+    private static boolean town(ServerLevel level, BlockPos p) {
+        var set = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).get(new net.minecraft.resources.ResourceLocation("miejercito", "reinos"));
+        if (set == null || !(set.placement() instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement spread)) return false;
+        for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+            BlockPos at = spread.getPotentialStructureChunk(level.getSeed(), (p.getX() >> 4) + i * spread.spacing(), (p.getZ() >> 4) + j * spread.spacing()).getMiddleBlockPosition(p.getY());
+            if (at.distSqr(p) < 250 * 250) return true;
+        }
+        return false;
+    }
+
     /** El hogar mas llano de los primeros que hay en ese bioma. */
     public static BlockPos nearest(ServerLevel level, String biome) {
         BlockPos best = null;
         int least = 1 << 30, found = 0;
-        for (int ring = 0; ring < 16 && found < 9; ring++) for (int i = -ring; i <= ring; i++) for (int j = -ring; j <= ring; j++) {
+        for (int ring = 0; ring < 16 && (found < 9 || least >= 500); ring++) for (int i = -ring; i <= ring; i++) for (int j = -ring; j <= ring; j++) {
             if (Math.max(Math.abs(i), Math.abs(j)) != ring) continue;
             BlockPos p = VoragineWorld.site(level, i, j);
             if (p == null || !level.getUncachedNoiseBiome(p.getX() >> 2, 16, p.getZ() >> 2).unwrapKey().map(k -> k.location().getPath().contains(biome)).orElse(false)) continue;
             found++;
-            int rough = VoragineWorld.rough(level, p.getX(), p.getZ());
+            // Las ciudades tapan la vista
+            int rough = VoragineWorld.rough(level, p.getX(), p.getZ()) + (town(level, p) ? 500 : 0);
             if (rough < least) {
                 least = rough;
                 best = p;

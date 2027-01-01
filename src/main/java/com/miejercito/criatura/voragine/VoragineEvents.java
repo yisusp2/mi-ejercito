@@ -35,7 +35,7 @@ public final class VoragineEvents {
 
     /** Lo que retumba cada cosa. Agachado no se hace ruido al andar: esa es la forma de cruzar un desierto sin llamarla. */
     private static double loud(GameEvent e, LivingEntity by) {
-        if (e == GameEvent.STEP) return (by != null && by.isSprinting() ? 0.56 : 0.34) * (by == null ? 1 : by instanceof Player ? 1 : Math.min(1.6, 0.25 + by.getBbWidth() * by.getBbHeight() * 0.22));
+        if (e == GameEvent.STEP) return (by != null && by.isSprinting() ? 0.56 : 0.34) * (by == null ? 1 : by instanceof Player ? 1 : Math.min(1.4, 0.16 + by.getBbWidth() * by.getBbHeight() * 0.16));
         if (e == GameEvent.HIT_GROUND) return 0.5;
         if (e == GameEvent.EXPLODE) return 9;
         if (e == GameEvent.BLOCK_DESTROY) return 0.9;

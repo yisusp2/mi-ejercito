@@ -17,7 +17,7 @@ public enum Mood {
     /** Sube y sale a la superficie. */
     EMERGING(0, 0.5),
     /** Repta por encima. */
-    SURFACING(-10, 0.48),
+    SURFACING(-10, 0.56),
     /** Persecucion bajo la arena. */
     CHASING(3, 0.85),
     /** Ataque, alzada sobre la arena. */

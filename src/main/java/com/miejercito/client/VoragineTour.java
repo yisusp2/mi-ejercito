@@ -120,6 +120,7 @@ final class VoragineTour {
         // Retratos, parada
         step(30, "30 alzada", l -> {
             v.setNoAi(true);
+            VoragineTest.show(v, "erguida", null, null);
             LOG.info("FOTOS estado al posar {} alto {}", v.getMood(), VoragineTest.tallness(v));
             around(l, 55, 46, -6, 4);
         });

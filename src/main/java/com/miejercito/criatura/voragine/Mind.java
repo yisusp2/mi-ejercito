@@ -23,7 +23,7 @@ final class Mind {
     private LivingEntity quarry;
     private Rearing rearing;
     private Vec3 exit, aim = Vec3.ZERO;
-    private boolean quick, hit;
+    private boolean quick, hit, away;
     private double side;
     private float hurtHere;
 
@@ -151,7 +151,9 @@ final class Mind {
         me.motion.pace(0);
         if (me.motion.speed > 0.01) cruise(me.tip().add(me.dir.scale(60)), 40, 0);
         if (time % 900 == 500) v.voice(VoragineContent.BELLOW.get(), 1.6F);
-        if (startled()) sense();
+        // Descansar es cosa de lo hondo: con algo fuera, sigue bajando
+        if (time == 20 && v.exposed()) mood(Mood.TRAVELLING, 900);
+        else if (startled()) sense();
         else if (me.left <= 0) mood(random().nextInt(3) == 0 ? Mood.EXPLORING : Mood.TRAVELLING, 2400);
     }
 
@@ -184,11 +186,11 @@ final class Mind {
         if (random().nextBoolean()) {
             for (int i = 1; i <= 8; i++) if (!Ground.opening(level(), p.x + f.x * i * 20, p.z + f.z * i * 20, 12, 9)) return false;
             me.goal = new Vec3(p.x + f.x * 230, 0, p.z + f.z * 230);
-            mood(Mood.SURFACING, 330 + random().nextInt(160));
+            mood(Mood.SURFACING, 400 + random().nextInt(180));
             v.voice(VoragineContent.RUMBLE.get(), 4);
         } else {
             Vec3 x = opening(p.add(f.scale(60)), 22);
-            if (x == null || close(x, 34)) return false;
+            if (x == null || close(x, 34) || !me.motion.reach(x) || !clear(x, x.subtract(p), 20, 40)) return false;
             emerge(x, false);
         }
         me.show = 7000 + random().nextInt(9000);
@@ -286,19 +288,34 @@ final class Mind {
         if (far < 64 && time % 10 == 0) strikeFrom(true);
     }
 
-    /** Elige por donde salir para atacar: bajo la presa (rapida) o a cuarenta bloques, alzandose ante ella. */
+    /** Si el suelo es natural a esas distancias en esa direccion: ni sus golpes ni su salto deben caer sobre una casa. */
+    private boolean clear(Vec3 from, Vec3 way, double... at) {
+        Vec3 d = way.multiply(1, 0, 1).normalize();
+        for (double r : at) if (!Ground.natural(level(), from.x + d.x * r, from.z + d.z * r)) return false;
+        return true;
+    }
+
+    /**
+     * Elige por donde salir para atacar: bajo la presa (rapida) o a unos cuarenta bloques, alzandose ante ella. Solo valen los claros a los que llega
+     * girando desde donde esta; si ahora no hay ninguno, sigue acechando.
+     */
     private boolean strikeFrom(boolean fast) {
-        Vec3 q = quarry.position();
+        Vec3 q = quarry.position(), here = me.tip(), f = new Vec3(me.dir.x, 0, me.dir.z).normalize(), best = null;
         if (fast && breachRest > 0) fast = false;
-        Vec3 here = me.tip(), from = here.subtract(q).multiply(1, 0, 1);
-        double a0 = Math.atan2(from.z, from.x), r = fast ? 9 : 41;
-        for (int i = 0; i < 12; i++) {
-            double a = a0 + (i % 2 == 0 ? 1 : -1) * ((i + 1) / 2) * 0.5, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r;
-            if (!Ground.opening(level(), x, z, 11, 8)) continue;
-            emerge(new Vec3(x, Ground.top(level(), x, z), z), fast);
-            return true;
+        double least = 1e9;
+        for (int i = 0; i < 48; i++) {
+            double a = i * Math.PI / 8 + i / 16 * 0.13, r = fast ? 5 + i / 16 * 4 : 36 + i / 16 * 6, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r;
+            Vec3 gap = new Vec3(x - here.x, 0, z - here.z);
+            double far = gap.length(), score = far * 0.02 + Math.acos(Mth.clamp(f.dot(gap.normalize()), -1, 1));
+            if (far < 36 || far > 130 || score >= least || !me.motion.reach(new Vec3(x, 0, z)) || !Ground.opening(level(), x, z, 11, 8)) continue;
+            Vec3 at = new Vec3(x, Ground.top(level(), x, z), z);
+            if (!(fast ? clear(at, gap, 22, 38, 52) : clear(at, q.subtract(at), 12, 24, 36, 48))) continue;
+            least = score;
+            best = at;
         }
-        return false;
+        if (best == null) return false;
+        emerge(best, fast);
+        return true;
     }
 
     // ---------- Salir ----------
@@ -308,6 +325,7 @@ final class Mind {
         exit = at;
         quick = fast;
         tries = 0;
+        away = false;
         blows = 0;
         hurtHere = 0;
     }
@@ -317,22 +335,24 @@ final class Mind {
         double far = gap.horizontalDistance();
         if (phase == 0) {
             // Se coloca por debajo, con sitio para empinarse
-            if (pause > 0) {
-                me.motion.approach(level(), p.add(flat.scale(80)).multiply(1, 0, 1).add(0, exit.y, 0), 0.7);
+            if (away) {
+                // Le quedaba dentro del giro: se aleja derecha hasta que pueda volver a encararlo
+                me.motion.approach(level(), p.add(flat.scale(80)).multiply(1, 0, 1).add(0, exit.y, 0), 0.75);
+                if (far > 44 && me.motion.reach(exit)) away = false;
+                if (me.left <= 0) abandon();
                 return;
             }
             me.motion.approach(level(), exit, quick ? 0.95 : 0.6);
-            double deep = exit.y - p.y;
-            if (far < 23) {
-                if (deep > 17 && flat.dot(gap.normalize()) > 0.93) {
-                    phase = 1;
-                    aim = gap.normalize();
-                    v.voice(VoragineContent.RUMBLE.get(), 5);
-                } else if (far < 15) {
-                    // Ha llegado torcida: pasa de largo y vuelve
-                    if (++tries > 3) abandon();
-                    else pause = 70;
+            if (far < 23 && exit.y - p.y > 17 && flat.dot(gap.normalize()) > 0.93) {
+                phase = 1;
+                aim = gap.normalize();
+                v.voice(VoragineContent.RUMBLE.get(), 5);
+            } else if (far < 15 || far > 23 && !me.motion.reach(exit)) {
+                if (++tries > 3) {
+                    abandon();
+                    return;
                 }
+                away = true;
             }
             if (me.left <= 0) abandon();
         } else if (phase == 1) {
@@ -398,7 +418,7 @@ final class Mind {
             if (held < 30 && blows == 0 && random().nextInt(3) == 0) {
                 v.roar();
                 pause = 80;
-            } else if (sweepRest == 0 && far < 62 && (far < 30 || blows > 0 && random().nextInt(3) == 0)) {
+            } else if (sweepRest == 0 && far < 62 && (far < 30 || blows > 0 && random().nextInt(3) == 0) && open()) {
                 sweep = 1;
                 side = Mth.wrapDegrees(bearing(quarry.position()) - rearing.yaw) >= 0 ? 1 : -1;
                 v.play(Act.SWEEP);
@@ -425,6 +445,19 @@ final class Mind {
             biteRest = VoragineConfig.get(VoragineConfig.BITE_REST) * 20;
             pause = 14 + random().nextInt(20);
         }
+    }
+
+    /** Sitio para barrer: todo el arco delante de ella es terreno natural. */
+    private boolean open() {
+        for (int a = -75; a <= 75; a += 25) {
+            double y = Math.toRadians(rearing.yaw + a);
+            if (!clear(rearing.foot, new Vec3(-Math.sin(y), 0, Math.cos(y)), 20, 38, 56)) {
+                // No mira otra vez hasta dentro de un rato
+                sweepRest = 40;
+                return false;
+            }
+        }
+        return true;
     }
 
     /** El barrido: se tiende a un lado y recorre el suelo hasta el otro. */
@@ -478,7 +511,11 @@ final class Mind {
             // El cuerpo entero tiene que estar otra vez bajo tierra antes de volver a salir
             if (time > 130 && quarry != null && !v.exposed()) mood(Mood.STALKING, 520);
             else if (quarry == null && time > 200 || me.left <= 0) mood(Mood.EXPLORING, 1500);
-        } else if (me.left <= 0 || time > 200 && p.subtract(me.goal).horizontalDistance() < 40) mood(Mood.RESTING, 2400 + random().nextInt(3600));
+        } else if (me.left <= 0 || time > 200 && p.subtract(me.goal).horizontalDistance() < 40) {
+            // Aun queda cola por entrar: sigue tirando de ella
+            if (v.exposed() && me.left > -900) me.goal = p.subtract(me.goal).horizontalDistance() < 40 ? range(level(), me, 160) : me.goal;
+            else mood(Mood.RESTING, 2400 + random().nextInt(3600));
+        }
     }
 
     /** Un trecho por encima de la arena, medio hundida, y otra vez abajo. */
@@ -503,6 +540,25 @@ final class Mind {
         lost = 0;
         anger = rage;
         me.calm = 0;
+    }
+
+    /** Como si nada hubiera pasado. */
+    void forget() {
+        quarry = null;
+        noise = null;
+        noiseAge = 9999;
+        alert = anger = 0;
+        lost = 0;
+    }
+
+    /** Erguida del todo, a medio gesto o no: para las fotos. */
+    void stand() {
+        if (rearing == null) return;
+        forget();
+        strike = sweep = 0;
+        rearing.pose(Rearing.HIGH, 0, 1);
+        for (int i = 0; i < 3; i++) rearing.tick(0, 0);
+        v.play(Act.NONE);
     }
 
     void ready() { breachRest = biteRest = sweepRest = pause = encounter = 0; }

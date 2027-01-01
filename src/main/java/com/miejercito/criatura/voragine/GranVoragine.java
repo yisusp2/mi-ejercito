@@ -187,7 +187,8 @@ public class GranVoragine extends Mob implements GeoEntity, IEntityAdditionalSpa
         }
         if (now || tickCount % 5 == 0) anchor = anchor(now);
         Vec3 at = track.point(track.head - anchor);
-        setPos(at.x, at.y, at.z);
+        // El cliente no dibuja lo que cae en un trozo de mundo enterrado que nunca ha tenido que mirar: alli cuenta como si estuviera por encima del cielo
+        setPos(at.x, level().isClientSide ? level().getMaxBuildHeight() + 8 : at.y, at.z);
     }
 
     /** Un punto del eje; por delante de la articulacion sigue recto, que es donde esta la cabeza. */

@@ -70,6 +70,13 @@ final class Motion {
         me.advance(pace * ticks);
     }
 
+    /** Si puede llegar hasta ahi girando sin mas. Lo que cae dentro de su circulo de giro no lo alcanza nunca: solo daria vueltas alrededor. */
+    boolean reach(Vec3 to) {
+        Vec3 p = me.tip(), f = new Vec3(me.dir.x, 0, me.dir.z).normalize();
+        double x = to.x - p.x, z = to.z - p.z, along = x * f.x + z * f.z, across = Math.abs(x * f.z - z * f.x), r = WIDE * 1.3;
+        return along * along + (across - r) * (across - r) > r * r;
+    }
+
     private double roof = 1e9;
 
     /** Se acerca por debajo al sitio por el que va a salir, a la hondura justa para empinarse. */

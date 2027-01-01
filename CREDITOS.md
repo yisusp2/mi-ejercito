@@ -15,6 +15,7 @@ El modelo, las texturas, las animaciones y los sonidos del Quebrantacumbres son 
 programas de `herramientas/quebrantacumbres`, sin material de terceros.
 
 El modelo, las texturas, las animaciones y los sonidos del Dragon Sombrio son propios de este mod (`herramientas/dragon_sombrio`).
+Tambien los de la Gran Voragine (`herramientas/gran_voragine`): disenio original, hecho a partir de una descripcion escrita.
 
 El modelo, las texturas, las animaciones y los sonidos del Devorador Abisal son propios de este mod; se generan con los programas de
 `herramientas/devorador` y se editan con Blockbench. Sus animaciones las mueve GeckoLib 4 (licencia MIT, Gecko, Eliot, AzureDoom, DerToaster,
