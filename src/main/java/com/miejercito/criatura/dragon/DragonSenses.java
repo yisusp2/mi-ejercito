@@ -118,7 +118,7 @@ final class DragonSenses {
         boolean guard = d.obeys() && d.getOrder() == DragonSombrio.Order.GUARD;
         Vec3 post = guard || owner == null ? Vec3.atCenterOf(d.home()) : d.position();
         double reach = guard ? 26 : 12;
-        for (Mob m : d.level().getEntitiesOfClass(Mob.class, new AABB(post, post).inflate(reach, 14, reach), d::canAttack)) {
+        for (Mob m : d.level().getEntitiesOfClass(Mob.class, new AABB(post, post).inflate(reach, 24, reach), d::canAttack)) {
             boolean hostile = TargetRules.kindOf(m) == TargetRules.Kind.HOSTILE && worth(d, m);
             if (hostile && (guard || m.getTarget() == d || owner != null && m.getTarget() == owner) && (d.distanceTo(m) < 20 || d.hasLineOfSight(m))) return m;
             if (d.starving() && m instanceof Animal && TargetRules.kindOf(m) != TargetRules.Kind.TAMED && !m.hasCustomName() && !m.isLeashed() && worth(d, m) && d.hasLineOfSight(m)) return m;

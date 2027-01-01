@@ -7,12 +7,12 @@
   ],
   "placement": {
     "type": "minecraft:random_spread",
-    "spacing": 16,
-    "separation": 8,
+    "spacing": 8,
+    "separation": 4,
     "salt": 586204177,
     "exclusion_zone": {
       "other_set": "miejercito:reinos",
-      "chunk_count": 9
+      "chunk_count": 12
     }
   }
 }

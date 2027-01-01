@@ -24,7 +24,7 @@ public class NestStructure extends Structure {
     public StructureType<?> type() { return DragonContent.NEST.get(); }
 
     /** Los mismos numeros que structure_set/nidos_sombrios.json. */
-    private static final RandomSpreadStructurePlacement CELLS = new RandomSpreadStructurePlacement(16, 8, RandomSpreadType.LINEAR, 586204177);
+    private static final RandomSpreadStructurePlacement CELLS = new RandomSpreadStructurePlacement(8, 4, RandomSpreadType.LINEAR, 586204177);
     /** Distancia minima entre dos nidos, en bloques. */
     private static final int APART = 400;
 
@@ -36,8 +36,8 @@ public class NestStructure extends Structure {
         if (at == null) return Optional.empty();
         // Entre dos sitios demasiado juntos se queda uno solo, siempre el mismo
         long mine = rank(context, chunk);
-        for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) {
-            ChunkPos other = CELLS.getPotentialStructureChunk(context.seed(), chunk.x + i * 16, chunk.z + j * 16);
+        for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) {
+            ChunkPos other = CELLS.getPotentialStructureChunk(context.seed(), chunk.x + i * 8, chunk.z + j * 8);
             if (other.equals(chunk) || rank(context, other) <= mine) continue;
             BlockPos there = site(context, other);
             if (there != null && there.distSqr(at) < (double) APART * APART) return Optional.empty();
@@ -53,8 +53,8 @@ public class NestStructure extends Structure {
     static BlockPos site(GenerationContext context, ChunkPos chunk) {
         Random random = new Random(rank(context, chunk));
         if (random.nextDouble() >= DragonConfig.get(DragonConfig.NEST_CHANCE)) return null;
-        for (int i = 0; i < 16; i++) {
-            double a = random.nextDouble() * Math.PI * 2, r = i == 0 ? 0 : 100 * Math.sqrt(i / 15.0);
+        for (int i = 0; i < 10; i++) {
+            double a = random.nextDouble() * Math.PI * 2, r = i == 0 ? 0 : 48 * Math.sqrt(i / 9.0);
             int x = chunk.getMiddleBlockX() + (int) (Math.cos(a) * r), z = chunk.getMiddleBlockZ() + (int) (Math.sin(a) * r), y = ground(context, x, z);
             if (y != Integer.MIN_VALUE) return new BlockPos(x, y, z);
         }
@@ -85,7 +85,7 @@ public class NestStructure extends Structure {
         }
         Arrays.sort(tops);
         if (deep > 4) SEEN[2]++;
-        else if (in < 5) SEEN[3]++;
+        else if (in < 3) SEEN[3]++;
         else if (tops[15] - tops[1] > 7) SEEN[4]++;
         else if (tops[8] > sea + 14) SEEN[5]++;
         else return Math.max(tops[8], sea + 1);

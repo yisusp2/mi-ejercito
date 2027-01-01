@@ -20,13 +20,14 @@ final class Trip {
     private Vec3 last = Vec3.ZERO;
     @Nullable
     private Vec3 pad, padFor;
-    private int padAge, hung, tries;
+    private int padAge, hung, tries, dodge;
+    private Vec3 aside = Vec3.ZERO;
     private Vec3 before = Vec3.ZERO;
 
     Trip(DragonSombrio d) { this.d = d; }
 
     void reset() {
-        replan = stuck = hopeless = 0;
+        replan = stuck = hopeless = dodge = 0;
         pad = null;
         last = d.position();
     }
@@ -53,6 +54,11 @@ final class Trip {
             stuck = hopeless = 0;
             return false;
         }
+        if (dodge > 0) {
+            dodge--;
+            d.getMoveControl().setWantedPosition(aside.x, aside.y, aside.z, pace);
+            return false;
+        }
         if (--replan <= 0) {
             replan = 12 + d.getRandom().nextInt(8);
             Path path = d.getNavigation().createPath(to.x, to.y, to.z, 1);
@@ -65,7 +71,13 @@ final class Trip {
             else stuck = d.position().distanceToSqr(last) < 0.25 + d.bulk() * 0.3 ? stuck + 10 : Math.max(0, stuck - 20);
             last = d.position();
             // Ni andando ni volando: un salto para zafarse
-            if (stuck > 60 && stuck % 40 == 0 && d.onGround()) d.getJumpControl().jump();
+            if (stuck > 60 && stuck % 40 == 0 && d.onGround()) {
+                d.getNavigation().stop();
+                d.getJumpControl().jump();
+                double a = d.getRandom().nextDouble() * Math.PI * 2;
+                aside = d.position().add(Math.cos(a) * 7, 0, Math.sin(a) * 7);
+                dodge = 30;
+            }
         }
         return false;
     }
@@ -80,7 +92,8 @@ final class Trip {
         before = at;
         if (hung > 30) {
             hung = 0;
-            if (d.verticalCollisionBelow || d.onGround() || d.clearance(5) < 5 && tries++ % 2 == 0) {
+            d.squeeze = Math.max(d.squeeze, 80);
+            if (d.level().noCollision(d, d.getBoundingBox().deflate(0.1)) && (d.verticalCollisionBelow || d.onGround() || d.clearance(5) < 5 && tries++ % 2 == 0)) {
                 d.settleDown();
                 return;
             }

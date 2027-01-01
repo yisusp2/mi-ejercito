@@ -557,6 +557,10 @@ public class DragonSombrio extends PathfinderMob implements GeoEntity, OwnableEn
         if (!level().isClientSide) setFlying(false);
     }
 
+    /** A un cuerpo asi no lo ahoga una rama. */
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) { return !isBaby() && source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) || super.isInvulnerableTo(source); }
+
     @Override
     protected void tickDeath() {
         if (++deathTime < DragonAct.DEATH.length || level().isClientSide || isRemoved()) return;
@@ -1028,6 +1032,7 @@ public class DragonSombrio extends PathfinderMob implements GeoEntity, OwnableEn
 
     @Override
     public void travel(Vec3 input) {
+        if (!level().isClientSide) squeeze();
         if (!isControlledByLocalInstance() || !isFlying() || isDeadOrDying()) {
             super.travel(input);
             return;
@@ -1054,12 +1059,49 @@ public class DragonSombrio extends PathfinderMob implements GeoEntity, OwnableEn
         if (!getStage().flies() || isFlying() || isDeadOrDying()) return false;
         float h = getBbHeight();
         AABB box = getBoundingBox();
-        return level().noCollision(this, box.move(0, h * 0.9 + 0.6, 0)) && level().noCollision(this, box.inflate(bulk() * 1.6, 0, bulk() * 1.6).move(0, h * 1.9 + 1, 0));
+        return free(box.move(0, h * 0.9 + 0.6, 0)) && free(box.inflate(bulk() * 0.5, 0, bulk() * 0.5).move(0, h * 1.9 + 1, 0));
+    }
+
+    /** Si en ese hueco no hay nada que lo pare. Las ramas y los troncos de los arboles los aparta. */
+    private boolean free(AABB box) {
+        if (level().noCollision(this, box)) return true;
+        if (isBaby()) return false;
+        net.minecraft.world.phys.shapes.VoxelShape body = net.minecraft.world.phys.shapes.Shapes.create(box);
+        for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ), BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
+            BlockState s = level().getBlockState(p);
+            if (s.isAir() || thicket(s)) continue;
+            net.minecraft.world.phys.shapes.VoxelShape shape = s.getCollisionShape(level(), p);
+            if (!shape.isEmpty() && net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(shape.move(p.getX(), p.getY(), p.getZ()), body, net.minecraft.world.phys.shapes.BooleanOp.AND)) return false;
+        }
+        return true;
+    }
+
+    /** Arboles y, en su propio nido, las costillas del borde. */
+    private boolean thicket(BlockState s) {
+        return s.is(net.minecraft.tags.BlockTags.LOGS) || s.is(net.minecraft.tags.BlockTags.LEAVES) || s.is(net.minecraft.world.level.block.Blocks.MANGROVE_ROOTS) || s.getBlock() instanceof VineBlock
+                || nested && (s.is(com.miejercito.ModBlocks.FOSSIL_BONE.get()) || s.is(com.miejercito.ModBlocks.ANCESTRAL_BONE.get())) && home().closerThan(blockPosition(), 24);
+    }
+
+    /** Ticks durante los que se abre paso volando entre los arboles que lo tienen enganchado. Nunca a traves de otra cosa. */
+    int squeeze;
+
+    private void squeeze() {
+        boolean through = false;
+        if (squeeze > 0) {
+            squeeze--;
+            AABB next = getBoundingBox().expandTowards(getDeltaMovement()).deflate(0.05);
+            if (isFlying() && !ridden() && !level().noCollision(this, next) && free(next)) {
+                through = true;
+                squeeze = Math.max(squeeze, 12);
+            }
+        }
+        noPhysics = through;
     }
 
     public boolean takeOff() {
         if (!canTakeOff() || !getAct().idle()) return false;
         getNavigation().stop();
+        squeeze = 140;
         play(DragonAct.CROUCH);
         return true;
     }

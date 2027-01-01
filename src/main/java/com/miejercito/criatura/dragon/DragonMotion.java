@@ -205,6 +205,8 @@ public final class DragonMotion extends MoveControl {
                 }
             }
         }
+        // Encerrado entre ramas: hacia arriba, apartandolas
+        if (best == null) dragon.squeeze = Math.max(dragon.squeeze, 30);
         return best == null ? new Vec3(0, 1, 0) : best;
     }
 

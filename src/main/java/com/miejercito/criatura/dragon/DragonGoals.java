@@ -243,7 +243,7 @@ final class DragonGoals {
                 }
             }
             // Arriba si no alcanza, si el otro vuela, o para cambiar de ataque
-            boolean wings = d.getStage().ordinal() >= Stage.SUBADULT.ordinal() && (high > d.getStage().head * d.size() + 3 && !t.onGround() || d.trip.lost() || gap > 30 || aground > 420 && gap > 9 && random().nextInt(60) == 0);
+            boolean wings = d.getStage().ordinal() >= Stage.SUBADULT.ordinal() && (high > d.getStage().head * d.size() + 2.5 && aground > 20 || d.trip.lost() || gap > 30 || aground > 420 && gap > 9 && random().nextInt(60) == 0);
             if (wings && d.takeOff()) {
                 aground = 0;
                 pass = 50;

@@ -116,7 +116,13 @@ public final class DragonTest {
         return d;
     }
 
-    private Vec3 ground(double x, double z) { return new Vec3(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z)), z); }
+    /** El suelo de verdad, no la copa ni el tronco de un arbol. */
+    private Vec3 ground(double x, double z) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(Mth.floor(x), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z)) - 1, Mth.floor(z));
+        for (BlockState s = level.getBlockState(at); s.isAir() || s.is(net.minecraft.tags.BlockTags.LOGS) || s.is(net.minecraft.tags.BlockTags.LEAVES) || s.is(Blocks.MANGROVE_ROOTS) || !s.blocksMotion() && s.getFluidState().isEmpty(); s = level.getBlockState(at)) at.move(0, -1, 0);
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(0, 1, 0), at.offset(0, 2, 0))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+        return new Vec3(x, at.getY() + 1, z);
+    }
 
     // ---------- Seguimiento ----------
 
@@ -210,7 +216,7 @@ public final class DragonTest {
             List<BlockPos> found = new ArrayList<>();
             long t = System.nanoTime();
             java.util.Arrays.fill(NestStructure.SEEN, 0);
-            for (int i = -32; i <= 32; i++) for (int j = -32; j <= 32; j++) {
+            for (int i = -64; i <= 64; i++) for (int j = -64; j <= 64; j++) {
                 cells++;
                 ChunkPos c = place.getPotentialStructureChunk(level.getSeed(), i * place.spacing(), j * place.spacing());
                 if (!place.isStructureChunk(state, c.x, c.z)) {
@@ -225,7 +231,7 @@ public final class DragonTest {
                 found.add(p);
                 n++;
             }
-            double side = 65 * place.spacing() * 16;
+            double side = 129 * place.spacing() * 16;
             note("puntos mirados, en pantano, hondos, al borde, en cuesta, altos", java.util.Arrays.toString(NestStructure.SEEN));
             found.sort(java.util.Comparator.comparingDouble(p -> p.distSqr(BlockPos.ZERO)));
             check("nidos en el mundo", n > 0 && close == 0, n + " en un cuadrado de " + (int) side + " bloques (" + cells + " celdas, " + out + " junto a ciudades); uno cada " + (int) Math.sqrt(side * side / Math.max(1, n)) + " bloques de lado; demasiado juntos " + close + "; " + (System.nanoTime() - t) / 1000000 + " ms; los primeros " + found.subList(0, Math.min(6, found.size())));
@@ -498,7 +504,9 @@ public final class DragonTest {
             if (cub == null) return;
             begin(cub);
             if (!level.players().contains(player)) level.players().add(player);
+            cub.moveTo(lab.getX() - 6, lab.getY(), lab.getZ() + 6, 0, 0);
             player.moveTo(lab.getX() + 10, lab.getY(), lab.getZ() + 6, 0, 0);
+            player.setOnGround(true);
         }, () -> {
             if (cub == null) return true;
             watch(cub);
@@ -613,7 +621,7 @@ public final class DragonTest {
             return prey.getHealth() < 120;
         }, () -> {
             if (mine == null) return;
-            check("de guardia ataca a los monstruos y no al ganado", prey.getHealth() < 200 && !targets.contains("cow"), "zombi " + (int) prey.getHealth() + ", vaca " + cow.getHealth() + "; " + seen());
+            check("de guardia ataca a los monstruos y no al ganado", prey.getHealth() < 200 && !targets.contains("cow"), "zombi " + (int) prey.getHealth() + " en " + prey.blockPosition() + ", vaca " + cow.getHealth() + ", nido " + nest + "; " + seen());
             prey.discard();
             cow.discard();
         });

@@ -117,7 +117,7 @@ solitario y territorial. Es una criatura propia del mod.
 
 - **Donde:** solo en su nido, un cuenco de barro, raices, roca oscura y costillas de titan en un pantano o manglar. Un nido, un adulto; no
   aparece en ningun otro sitio ni cerca de ti. Los nidos salen en terreno que aun no se haya generado. Para encontrarlo (operadores):
-  `/locate structure miejercito:nido_sombrio`.
+  `/locate structure miejercito:nido_sombrio` (te deja a menos de 60 bloques).
 - **Como vive:** duerme de dia en el nido y de noche ronda por el aire, pasea, vigila y va a ver que ha sonado. Ataca a **todo** lo que entra
   en su territorio, tambien a otros hostiles. A un jugador le avisa antes, si no esta ya encima. Si sales de su zona, te deja. Dormido, y
   contigo agachado, te puedes acercar mucho.
