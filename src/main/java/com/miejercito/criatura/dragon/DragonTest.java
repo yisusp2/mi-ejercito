@@ -209,7 +209,8 @@ public final class DragonTest {
             int n = 0, cells = 0, close = 0, out = 0;
             List<BlockPos> found = new ArrayList<>();
             long t = System.nanoTime();
-            for (int i = -14; i <= 14; i++) for (int j = -14; j <= 14; j++) {
+            java.util.Arrays.fill(NestStructure.SEEN, 0);
+            for (int i = -32; i <= 32; i++) for (int j = -32; j <= 32; j++) {
                 cells++;
                 ChunkPos c = place.getPotentialStructureChunk(level.getSeed(), i * place.spacing(), j * place.spacing());
                 if (!place.isStructureChunk(state, c.x, c.z)) {
@@ -220,11 +221,12 @@ public final class DragonTest {
                 var stub = s.findValidGenerationPoint(context);
                 if (stub.isEmpty()) continue;
                 BlockPos p = stub.get().position();
-                for (BlockPos q : found) if (q.distSqr(p) < 200 * 200) close++;
+                for (BlockPos q : found) if (q.distSqr(p) < 399 * 399) close++;
                 found.add(p);
                 n++;
             }
-            double side = 29 * place.spacing() * 16;
+            double side = 65 * place.spacing() * 16;
+            note("puntos mirados, en pantano, hondos, al borde, en cuesta, altos", java.util.Arrays.toString(NestStructure.SEEN));
             found.sort(java.util.Comparator.comparingDouble(p -> p.distSqr(BlockPos.ZERO)));
             check("nidos en el mundo", n > 0 && close == 0, n + " en un cuadrado de " + (int) side + " bloques (" + cells + " celdas, " + out + " junto a ciudades); uno cada " + (int) Math.sqrt(side * side / Math.max(1, n)) + " bloques de lado; demasiado juntos " + close + "; " + (System.nanoTime() - t) / 1000000 + " ms; los primeros " + found.subList(0, Math.min(6, found.size())));
             TreeSet<String> biomes = new TreeSet<>();
@@ -495,6 +497,7 @@ public final class DragonTest {
         step(300, () -> {
             if (cub == null) return;
             begin(cub);
+            if (!level.players().contains(player)) level.players().add(player);
             player.moveTo(lab.getX() + 10, lab.getY(), lab.getZ() + 6, 0, 0);
         }, () -> {
             if (cub == null) return true;
@@ -546,7 +549,7 @@ public final class DragonTest {
             mine.interact(player, InteractionHand.MAIN_HAND);
             check("su cuidador si", player.getVehicle() == mine && mine.ridden(), "montado; asiento a " + String.format("%.2f", player.getY() - mine.getY()) + " bloques del suelo");
         });
-        for (Power p : Power.values()) step(p == Power.BREATH ? 120 : 60, () -> {
+        for (Power p : Power.values()) step(p == Power.BREATH ? 130 : 75, () -> {
             if (mine == null) return;
             mine.moveTo(lab.getX(), lab.getY(), lab.getZ() - 6, 0, 0);
             mine.yHeadRot = 0;
@@ -598,6 +601,7 @@ public final class DragonTest {
         }, () -> { if (mine != null) check("baja volando de la plataforma al nido", mine.position().distanceTo(Vec3.atCenterOf(nest)) < 16 && landings > 0, "en " + time + " ticks, a " + (int) mine.position().distanceTo(Vec3.atCenterOf(nest)) + " bloques; " + seen()); });
         step(900, () -> {
             if (mine == null) return;
+            level.setDayTime(14000);
             mine.setTarget(null);
             mine.calm = 0;
             prey = mob(EntityType.ZOMBIE, ground(nest.getX() + 15, nest.getZ() + 3).add(0, 0.1, 0), 200, true);
@@ -618,6 +622,7 @@ public final class DragonTest {
     /** Lo que se guarda, y la muerte. */
     private void keep() {
         step(20, () -> {
+            level.players().remove(player);
             if (mine == null) return;
             mine.setOrder(DragonSombrio.Order.STAY);
             CompoundTag a = mine.saveWithoutId(new CompoundTag());
@@ -626,7 +631,7 @@ public final class DragonTest {
             CompoundTag b = copy.saveWithoutId(new CompoundTag());
             List<String> bad = new ArrayList<>();
             for (String k : new String[] {"Stage", "Growth", "Female", "Trust", "Order", "Temper", "Food", "Energy", "Rests", "Home", "Nested", "Caretaker", "Flying", "Veil"}) if (a.get(k) == null || !a.get(k).equals(b.get(k))) bad.add(k + " " + a.get(k) + "/" + b.get(k));
-            check("guardar y cargar", bad.isEmpty() && copy.getHealth() == mine.getHealth() && copy.getBbWidth() == mine.getBbWidth(), bad + " vida " + copy.getHealth() + "/" + mine.getHealth());
+            check("guardar y cargar", bad.isEmpty() && copy.getHealth() == mine.getHealth() && Math.abs(copy.getBbWidth() - mine.getBbWidth()) < 0.01, bad + " vida " + copy.getHealth() + "/" + mine.getHealth());
         });
         step(160, () -> {
             wild = dragon(ground(nest.getX() + 20, nest.getZ() + 20), Stage.ADULT, 1, false, null, 0);

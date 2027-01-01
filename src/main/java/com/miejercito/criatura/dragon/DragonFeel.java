@@ -49,7 +49,7 @@ final class DragonFeel {
         if (d.isVeiled()) for (int i = 0; i < 2; i++) shroud(d, level, r, k, 1);
         // Un hilo de sombra alrededor de la cabeza, muy de vez en cuando; algo mas si esta furioso
         boolean angry = d.getMood() == DragonSombrio.Mood.FIGHTING || d.getMood() == DragonSombrio.Mood.THREATENING;
-        if (r.nextInt(angry ? 7 : 55) == 0 && !d.isDeadOrDying()) {
+        if (r.nextInt(angry ? 7 : 55) == 0 && !d.isDeadOrDying() && d.bulk() > 0.3F) {
             Vec3 h = d.head.centre();
             level.addParticle(DragonContent.SMOKE.get(), h.x + spread(r, 0.7 * k), h.y + spread(r, 0.5 * k), h.z + spread(r, 0.7 * k), spread(r, 0.01), 0.02, spread(r, 0.01));
         }

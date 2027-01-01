@@ -173,9 +173,9 @@ final class DragonGoals {
             unseen = d.hasLineOfSight(t) ? 0 : unseen + 1;
             DragonAct act = d.getAct();
             if (act == DragonAct.BREATH) {
-                if (d.isFlying()) pass(t, gap);
+                if (d.isFlying()) strafe(t, gap);
                 else d.motion.face(t.position(), 8);
-                if (unseen > 12 || gap > DragonConfig.get(DragonConfig.BREATH_RANGE) * 1.15 || Math.abs(off(t)) > 75) d.stopBreath();
+                if (unseen > 20 || gap > DragonConfig.get(DragonConfig.BREATH_RANGE) * 1.15 || Math.abs(off(t)) > 75) d.stopBreath();
                 return;
             }
             if (d.getHealth() < d.getMaxHealth() * 0.4F && d.ready(Power.VEIL) && gap < 24) d.use(Power.VEIL);
@@ -257,13 +257,17 @@ final class DragonGoals {
 
         private void strike(DragonAct act) {
             d.play(act);
-            pause = act.length + 6 + random().nextInt(14) - (d.temper == DragonSombrio.Temper.FIERCE ? 5 : 0);
+            pause = act.length + 2 + random().nextInt(9) - (d.temper == DragonSombrio.Temper.FIERCE ? 5 : 0);
         }
 
         /** Da vueltas alrededor y de vez en cuando entra en pasada echando veneno. */
         private void air(LivingEntity t, double gap) {
             DragonAct act = d.getAct();
             if (act == DragonAct.TAKEOFF || act == DragonAct.LAND) return;
+            if (act == DragonAct.BREATH_IN) {
+                strafe(t, gap);
+                return;
+            }
             boolean flies = !t.onGround() && t.getY() - DragonMotion.ridge(d.level(), t.position(), t.position()) > 4;
             if (!flies && (d.aloft > 520 || d.getEnergy() < 12 && d.aloft > 260) && act.idle()) {
                 // Abajo, cerca de el
@@ -278,12 +282,19 @@ final class DragonGoals {
                 return;
             }
             pass(t, gap);
-            if (gap < 17 && Math.abs(off(t)) < 30 && unseen < 5 && d.ready(Power.BREATH)) d.use(Power.BREATH);
+            if (gap < 26 && gap > 9 && Math.abs(off(t)) < 35 && unseen < 8 && d.ready(Power.BREATH)) d.use(Power.BREATH);
             if (act.idle() && d.mouth().distanceTo(t.getBoundingBox().getCenter()) < 2 + 2.4 * d.size()) d.play(DragonAct.BITE);
             if (pass < -130 || gap < 5) {
                 pass = 70 + random().nextInt(60);
                 side = -side;
             }
+        }
+
+        /** Mientras sopla se acerca despacio y se queda a distancia, batiendo las alas. */
+        private void strafe(LivingEntity t, double gap) {
+            double top = DragonMotion.ridge(d.level(), d.position(), d.position()), high = Math.max(top + 2, t.getY() + 3) + d.getBbHeight() * 0.5;
+            if (gap > 12) d.motion.fly(new Vec3(t.getX(), high, t.getZ()), 0.34);
+            else d.motion.hold(new Vec3(d.getX(), high, d.getZ()));
         }
 
         private void pass(LivingEntity t, double gap) {

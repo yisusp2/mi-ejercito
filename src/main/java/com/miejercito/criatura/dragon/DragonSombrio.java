@@ -730,7 +730,7 @@ public class DragonSombrio extends PathfinderMob implements GeoEntity, OwnableEn
 
     public int getFood() { return food; }
 
-    void eat(int amount) { food = Math.min(20, food + amount); }
+    void eat(int amount) { food = Mth.clamp(food + amount, 0, 20); }
 
     /** Come: crece un poco, se cura y, si se lo dan, coge confianza. */
     void feed(ItemStack stack, @Nullable Player from) {
@@ -977,7 +977,8 @@ public class DragonSombrio extends PathfinderMob implements GeoEntity, OwnableEn
     Vec3 seat(float partial) {
         float k = size(), pitch = isFlying() ? getXRot() : 0, roll = level().isClientSide ? animation.bank(partial) : 0;
         double hub = 3.3 * k;
-        Vec3 off = new Vec3(0, 1.62 * k + animation.bob(), 0.35 * k);
+        Vec3 on = level().isClientSide ? animation.saddle() : null;
+        Vec3 off = on == null ? new Vec3(0, 1.62 * k, 0.35 * k) : new Vec3(on.x * k, on.y * k - hub, on.z * k);
         off = off.zRot(-roll * Mth.DEG_TO_RAD).xRot(-pitch * Mth.DEG_TO_RAD).yRot(-getYRot() * Mth.DEG_TO_RAD);
         return position().add(0, hub, 0).add(off);
     }

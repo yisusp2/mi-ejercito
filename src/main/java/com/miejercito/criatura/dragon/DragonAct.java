@@ -34,7 +34,7 @@ public enum DragonAct {
     /** Un gesto de estar tranquilo: cualquier cosa urgente lo corta. */
     boolean idle() {
         return switch (this) {
-            case NONE, HURT, ALERT, SNIFF, NUZZLE, FEED, EAT, PET, CURIOUS, PLAY, SHAKE, YAWN, CALL, BRAKE -> true;
+            case NONE, MOUNT, HURT, ALERT, SNIFF, NUZZLE, FEED, EAT, PET, CURIOUS, PLAY, SHAKE, YAWN, CALL, BRAKE -> true;
             default -> false;
         };
     }

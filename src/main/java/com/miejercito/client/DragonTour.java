@@ -25,7 +25,7 @@ final class DragonTour {
     private DragonTour() {}
 
     private static final Logger LOG = LogUtils.getLogger();
-    private static final BlockPos AT = new BlockPos(8, 190, 8);
+    private static final BlockPos AT = new BlockPos(8, 150, 8);
     private static DragonSombrio d;
     private static BlockPos nest;
     private static Vec3 from = Vec3.ZERO;
@@ -85,7 +85,10 @@ final class DragonTour {
             shot((int) a[1], (String) a[2], 52, 15, 5, 3, 1, (DragonAct) a[0]);
             shot(45, null, 52, 15, 5, 3, 1, null);
         }
-        shot(45, "35 aliento", 62, 17, 5, 2.5, 6, DragonAct.BREATH);
+        PhotoTour.step(50, l -> {
+            around(l, 68, 19, 5, 2.5, 7);
+            d.use(Power.BREATH);
+        }, "35 aliento");
         PhotoTour.step(60, l -> d.play(DragonAct.NONE), null);
         // Los cuatro tamanios juntos
         PhotoTour.step(70, l -> {
@@ -236,9 +239,10 @@ final class DragonTour {
         PhotoTour.step(14, l -> look(110, 4), "75 vira");
         PhotoTour.step(14, l -> look(160, 6), "76 vira b");
         key(1, null, mc -> {}, "vira");
-        key(44, "77 aliento en vuelo", mc -> DragonRider.POWERS[0].setDown(true), "aliento");
-        PhotoTour.step(30, l -> client(mc -> DragonRider.POWERS[0].setDown(false)), null);
-        key(27, "78 oscuridad en vuelo", mc -> DragonRider.POWERS[1].setDown(true), "oscuridad");
+        key(40, "77 aliento en vuelo", mc -> DragonRider.POWERS[0].setDown(true), "aliento");
+        PhotoTour.step(12, l -> { state("soplando"); client(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT)); }, "77b aliento de frente");
+        PhotoTour.step(30, l -> client(mc -> { DragonRider.POWERS[0].setDown(false); mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK); }), null);
+        key(23, "78 oscuridad en vuelo", mc -> DragonRider.POWERS[1].setDown(true), "oscuridad");
         PhotoTour.step(50, l -> client(mc -> { DragonRider.POWERS[1].setDown(false); mc.options.keyUp.setDown(false); }), "79 planea");
         key(1, null, mc -> {}, "planea");
         PhotoTour.step(26, l -> look(160, 62), "80 picado");

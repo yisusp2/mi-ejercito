@@ -4,12 +4,15 @@ import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
 
+import javax.annotation.Nullable;
 import java.util.Arrays;
 import java.util.Optional;
+import java.util.Random;
 
 /** Un nido de Dragon Sombrio: uno como mucho por celda, solo en pantano, en un sitio llano, abierto y sin aguas hondas. */
 public class NestStructure extends Structure {
@@ -20,24 +23,46 @@ public class NestStructure extends Structure {
     @Override
     public StructureType<?> type() { return DragonContent.NEST.get(); }
 
+    /** Los mismos numeros que structure_set/nidos_sombrios.json. */
+    private static final RandomSpreadStructurePlacement CELLS = new RandomSpreadStructurePlacement(16, 8, RandomSpreadType.LINEAR, 586204177);
+    /** Distancia minima entre dos nidos, en bloques. */
+    private static final int APART = 400;
+
     @Override
     public Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
         if (!DragonConfig.get(DragonConfig.NESTS)) return Optional.empty();
-        WorldgenRandom random = context.random();
-        if (random.nextDouble() >= DragonConfig.get(DragonConfig.NEST_CHANCE)) return Optional.empty();
         ChunkPos chunk = context.chunkPos();
-        // El pantano puede empezar un poco mas alla: mira alrededor antes de renunciar
-        for (int i = 0; i < 18; i++) {
-            double a = random.nextDouble() * Math.PI * 2, r = i == 0 ? 0 : 84 * Math.sqrt(i / 17.0);
-            int x = chunk.getMiddleBlockX() + (int) (Math.cos(a) * r), z = chunk.getMiddleBlockZ() + (int) (Math.sin(a) * r);
-            int y = ground(context, x, z);
-            if (y == Integer.MIN_VALUE) continue;
-            BlockPos at = new BlockPos(x, y, z);
-            long seed = random.nextLong();
-            return Optional.of(new GenerationStub(at, builder -> builder.addPiece(new NestPiece(at, seed))));
+        BlockPos at = site(context, chunk);
+        if (at == null) return Optional.empty();
+        // Entre dos sitios demasiado juntos se queda uno solo, siempre el mismo
+        long mine = rank(context, chunk);
+        for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) {
+            ChunkPos other = CELLS.getPotentialStructureChunk(context.seed(), chunk.x + i * 16, chunk.z + j * 16);
+            if (other.equals(chunk) || rank(context, other) <= mine) continue;
+            BlockPos there = site(context, other);
+            if (there != null && there.distSqr(at) < (double) APART * APART) return Optional.empty();
         }
-        return Optional.empty();
+        long seed = mine ^ 0x5B4D01L;
+        return Optional.of(new GenerationStub(at, builder -> builder.addPiece(new NestPiece(at, seed))));
     }
+
+    private static long rank(GenerationContext c, ChunkPos chunk) { return new Random(c.seed() ^ chunk.x * 341873128712L ^ chunk.z * 132897987541L ^ 0xD7A60L).nextLong(); }
+
+    /** El sitio para un nido en esa celda, si lo hay: el pantano puede empezar un poco mas alla, asi que mira alrededor. */
+    @Nullable
+    static BlockPos site(GenerationContext context, ChunkPos chunk) {
+        Random random = new Random(rank(context, chunk));
+        if (random.nextDouble() >= DragonConfig.get(DragonConfig.NEST_CHANCE)) return null;
+        for (int i = 0; i < 16; i++) {
+            double a = random.nextDouble() * Math.PI * 2, r = i == 0 ? 0 : 100 * Math.sqrt(i / 15.0);
+            int x = chunk.getMiddleBlockX() + (int) (Math.cos(a) * r), z = chunk.getMiddleBlockZ() + (int) (Math.sin(a) * r), y = ground(context, x, z);
+            if (y != Integer.MIN_VALUE) return new BlockPos(x, y, z);
+        }
+        return null;
+    }
+
+    /** Para las pruebas: puntos mirados, en pantano, y por que se descartan (aguas hondas, borde del bioma, cuestas, demasiado alto). */
+    static final int[] SEEN = new int[6];
 
     private static boolean swamp(GenerationContext c, int x, int y, int z) {
         return c.validBiome().test(c.chunkGenerator().getBiomeSource().getNoiseBiome(x >> 2, y >> 2, z >> 2, c.randomState().sampler()));
@@ -46,7 +71,9 @@ public class NestStructure extends Structure {
     /** Altura del suelo del nido, o nada si el sitio no sirve. */
     private static int ground(GenerationContext c, int x, int z) {
         int sea = c.chunkGenerator().getSeaLevel();
+        SEEN[0]++;
         if (!swamp(c, x, sea, z)) return Integer.MIN_VALUE;
+        SEEN[1]++;
         int[] tops = new int[17];
         int deep = 0, in = 0;
         for (int i = 0; i < 17; i++) {
@@ -57,7 +84,11 @@ public class NestStructure extends Structure {
             if (i > 8 && swamp(c, px, tops[i], pz)) in++;
         }
         Arrays.sort(tops);
-        if (deep > 3 || in < 6 || tops[15] - tops[1] > 6) return Integer.MIN_VALUE;
-        return Math.max(tops[8], sea + 1);
+        if (deep > 4) SEEN[2]++;
+        else if (in < 5) SEEN[3]++;
+        else if (tops[15] - tops[1] > 7) SEEN[4]++;
+        else if (tops[8] > sea + 14) SEEN[5]++;
+        else return Math.max(tops[8], sea + 1);
+        return Integer.MIN_VALUE;
     }
 }

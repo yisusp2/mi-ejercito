@@ -1,4 +1,4 @@
-# Mi Ejercito y Reinos (Forge 1.20.1) - version 7.2
+# Mi Ejercito y Reinos (Forge 1.20.1) - version 7.3
 
 ## Conseguir el .jar
 **Con GitHub:** pestaña *Actions*, abre la ultima ejecucion y descarga `miejercito-jar`.
@@ -110,6 +110,56 @@ tiene barra, ni musica, ni avisos. Se puede explorar durante horas sin ver ningu
   `python3 herramientas/devorador/exportar.py src/main/resources/assets/miejercito` lo lleva al juego. `crear.py` lo regenera desde cero
   (pisa los cambios hechos a mano) y `sonidos.py` crea las voces. En la linea de tiempo, los huesos acabados en `_a` son de las acciones y los
   acabados en `_g`, de los giros.
+
+### Dragon Sombrio
+Dragon de las cienagas (`miejercito:dragon_sombrio`): unos 15 bloques de largo, 20 de envergadura y la cabeza a 6 del suelo. Muy raro,
+solitario y territorial. Es una criatura propia del mod.
+
+- **Donde:** solo en su nido, un cuenco de barro, raices, roca oscura y costillas de titan en un pantano o manglar. Un nido, un adulto; no
+  aparece en ningun otro sitio ni cerca de ti. Los nidos salen en terreno que aun no se haya generado. Para encontrarlo (operadores):
+  `/locate structure miejercito:nido_sombrio`.
+- **Como vive:** duerme de dia en el nido y de noche ronda por el aire, pasea, vigila y va a ver que ha sonado. Ataca a **todo** lo que entra
+  en su territorio, tambien a otros hostiles. A un jugador le avisa antes, si no esta ya encima. Si sales de su zona, te deja. Dormido, y
+  contigo agachado, te puedes acercar mucho.
+- **Combate:** mordisco, zarpazo, coletazo, aliento venenoso, onda de oscuridad (ciega), rugido (acobarda) y manto de sombras (le protege). Si no
+  te alcanza, despega. 360 de vida.
+- **El huevo:** uno de cada doce nidos de hembra tiene uno. Se recoge a mano; la madre ira a por ti. Solo ponen las hembras adultas.
+
+**Incubarlo.** Ponlo donde quieras, pero solo avanza si esta a gusto. Tocalo con la mano vacia para notar como esta; tambien se ve: pavesas
+violetas si va bien, humo si le falta algo, escarcha, llamas o ceniza si se ha parado. (Lo que sigue destripa el misterio.)
+
+| Necesita | Si no |
+|---|---|
+| Oscuridad: luz 7 o menos, y sin cielo encima de dia | se para |
+| Calor suave: el de un pantano o un llano; en sitios frios, magma o lava **tapada** cerca; nunca un desierto al aire | se para |
+| Lecho: 8 bloques de barro, raices, musgo, tierra de almas, pizarra profunda... alrededor | va a menos de la mitad |
+| Veneno: ojos de arania, patatas venenosas, pez globo o pociones de veneno (clic derecho), de vez en cuando | va a menos de la mitad |
+| Humedad: agua a menos de tres bloques, o lluvia | va algo mas despacio |
+
+Con todo a favor tarda cuatro dias de juego. Un comparador lee el avance. Si lo recoges no pierde nada.
+
+**Criarlo.** La cria se queda con quien la incubo. Come carne cruda, podrida y, lo que mas le gusta, cosas venenosas. Pasa por cuatro edades
+(cria, joven, subadulto y adulto), cada una con su modelo, y crece en unos nueve dias de juego; bien alimentada, antes. La confianza se
+gana dandole de comer, acariciandola (mano vacia), estando juntos y defendiendola; pegarle la quita.
+
+| Confianza | |
+|---|---|
+| 400 | obedece: agachado y con la mano vacia cambias entre seguir, quedarse, vigilar y rondar |
+| 650 | de adulto, te deja montar (clic con la mano vacia) |
+
+Sigue siendo un dragon: defiende a quien lo cuida, gruñe a los extraños y, con mucha hambre, caza ganado suelto sin nombre.
+
+**Volar.** Se dirige con la mirada. Espacio: despegar y subir. W: batir las alas; sin tocar nada, planea; S: frenar y quedarse en el aire. En
+picado coge velocidad y al subir la pierde. Correr: ir a fondo. Z: bajar; al tocar el suelo despacio, se posa. R: aliento (mantener), G: onda de
+oscuridad, V: rugido, B: manto, clic izquierdo con la mano vacia: mordisco. Todo se cambia en Controles. Las habilidades gastan fuerza
+sombria, que vuelve antes a oscuras.
+
+- **Ajustes:** `saves/tu_mundo/serverconfig/miejercito-dragon-sombrio.toml` (nidos, huevos, incubacion, crecimiento, vida, danio, habilidades...).
+  La separacion entre nidos esta en `worldgen/structure_set/nidos_sombrios.json` y se cambia con un paquete de datos.
+- **Probarlo ya:** huevo generador y huevo de verdad en la pestania del mod.
+- **Modelo:** `herramientas/dragon_sombrio/*.bbmodel`, uno por edad, mas el huevo. Todo son cubos: se abren con Blockbench. `exportar.py` los genera
+  enteros desde `forma.py` (medidas y piezas), `pintura.py` (textura) y `animaciones.py`, y `sonidos.py` crea las voces. Los huesos `_luz` brillan
+  en la oscuridad y los `_det` no se dibujan de lejos.
 
 GeckoLib 4.8.3 va dentro del jar: no hay que instalarlo.
 

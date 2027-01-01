@@ -20,7 +20,8 @@ final class Trip {
     private Vec3 last = Vec3.ZERO;
     @Nullable
     private Vec3 pad, padFor;
-    private int padAge;
+    private int padAge, hung, tries;
+    private Vec3 before = Vec3.ZERO;
 
     Trip(DragonSombrio d) { this.d = d; }
 
@@ -74,6 +75,20 @@ final class Trip {
 
     private void fly(Vec3 to, double pace) {
         Vec3 at = d.position();
+        // Enganchado en algo mientras baja: se posa ahi mismo si puede y, si no, busca otro claro
+        hung = at.distanceToSqr(before) < 0.0012 ? hung + 1 : 0;
+        before = at;
+        if (hung > 30) {
+            hung = 0;
+            if (d.verticalCollisionBelow || d.onGround() || d.clearance(5) < 5 && tries++ % 2 == 0) {
+                d.settleDown();
+                return;
+            }
+            pad = pad(at.add((d.getRandom().nextDouble() - 0.5) * 24, 0, (d.getRandom().nextDouble() - 0.5) * 24), 14);
+            padFor = to;
+            padAge = 0;
+            d.setDeltaMovement(d.getDeltaMovement().add((d.getRandom().nextDouble() - 0.5) * 0.5, 0.45, (d.getRandom().nextDouble() - 0.5) * 0.5));
+        }
         double speed = (0.50 + 0.22 * pace) * (0.6 + 0.4 * d.bulk());
         if (pad == null || padFor == null || padFor.distanceToSqr(to) > 36 || ++padAge > 200) {
             pad = pad(to, 4 + d.bulk() * 12);

@@ -14,6 +14,8 @@ La composición de capas y la genética siguen el sistema de MCA.
 El modelo, las texturas, las animaciones y los sonidos del Quebrantacumbres son propios de este mod; se generan con los
 programas de `herramientas/quebrantacumbres`, sin material de terceros.
 
+El modelo, las texturas, las animaciones y los sonidos del Dragon Sombrio son propios de este mod (`herramientas/dragon_sombrio`).
+
 El modelo, las texturas, las animaciones y los sonidos del Devorador Abisal son propios de este mod; se generan con los programas de
 `herramientas/devorador` y se editan con Blockbench. Sus animaciones las mueve GeckoLib 4 (licencia MIT, Gecko, Eliot, AzureDoom, DerToaster,
 Tslat y Witixin), que se incluye sin modificar dentro del jar.

@@ -13,7 +13,6 @@ import software.bernie.geckolib.cache.object.GeoVertex;
 import software.bernie.geckolib.util.RenderUtils;
 
 import java.util.Map;
-import java.util.WeakHashMap;
 
 /**
  * Dibuja los cubos de un modelo de GeckoLib mucho mas deprisa que el propio GeckoLib: como los cubos no se mueven dentro de su hueso, sus
@@ -27,7 +26,8 @@ final class GeoDraw {
     /** Por cara: normal (3), si es un plano (1) y cuatro esquinas de x, y, z, u, v. */
     private static final int FACE = 24;
     private static final float[] EMPTY = new float[0];
-    private static final Map<GeoBone, float[]> BAKED = new WeakHashMap<>();
+    /** Por identidad: para GeckoLib, dos huesos con el mismo nombre de modelos distintos son "iguales". */
+    private static final Map<GeoBone, float[]> BAKED = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
     private static float[] bake(GeoBone bone) {
         if (bone.getCubes().isEmpty()) return EMPTY;

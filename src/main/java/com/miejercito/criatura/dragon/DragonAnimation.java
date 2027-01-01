@@ -49,7 +49,17 @@ public final class DragonAnimation {
     /** Lo que se queda atras la cola al girar. */
     public float sway(float partial) { return Mth.lerp(partial, swayO, sway); }
 
-    double bob() { return 0; }
+    /** Donde queda el asiento en el modelo ya animado (lado, altura y hacia delante, en bloques del modelo), y de que tick es. */
+    private net.minecraft.world.phys.Vec3 saddle = net.minecraft.world.phys.Vec3.ZERO;
+    private int saddled = -99;
+
+    public void saddle(float x, float y, float ahead) {
+        saddle = new net.minecraft.world.phys.Vec3(x, y, ahead);
+        saddled = d.tickCount;
+    }
+
+    /** El asiento segun la animacion, o el de reposo si hace rato que no se dibuja. */
+    net.minecraft.world.phys.Vec3 saddle() { return d.tickCount - saddled < 5 && d.tickCount >= saddled ? saddle : null; }
 
     public double pace() { return pace; }
 

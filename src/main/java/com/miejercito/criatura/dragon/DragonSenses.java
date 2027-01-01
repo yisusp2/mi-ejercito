@@ -90,7 +90,8 @@ final class DragonSenses {
     static boolean notices(DragonSombrio d, LivingEntity e, double far, double toNest) {
         boolean quiet = e.isCrouching() || e.isInvisible();
         if (d.asleep()) return far < (quiet ? 4.5 : e.isSprinting() ? 20 : e instanceof Player ? 13 : 8);
-        if (far < (quiet ? 7 : 15) || d.egg != null && toNest < 12 && !quiet) return true;
+        // En los alrededores del nido no hace falta que lo vea: lo oye y lo huele
+        if (far < (quiet ? 7 : 15) || !quiet && toNest < (d.egg != null ? 32 : d.nested ? 24 : 12) && far < 40) return true;
         double sight = territory(d) * (quiet ? 0.45 : 1) * e.getVisibilityPercent(d);
         return far < sight * 1.4 && d.hasLineOfSight(e);
     }
@@ -119,7 +120,7 @@ final class DragonSenses {
         double reach = guard ? 26 : 12;
         for (Mob m : d.level().getEntitiesOfClass(Mob.class, new AABB(post, post).inflate(reach, 14, reach), d::canAttack)) {
             boolean hostile = TargetRules.kindOf(m) == TargetRules.Kind.HOSTILE && worth(d, m);
-            if (hostile && (guard || m.getTarget() == d || owner != null && m.getTarget() == owner) && d.hasLineOfSight(m)) return m;
+            if (hostile && (guard || m.getTarget() == d || owner != null && m.getTarget() == owner) && (d.distanceTo(m) < 20 || d.hasLineOfSight(m))) return m;
             if (d.starving() && m instanceof Animal && TargetRules.kindOf(m) != TargetRules.Kind.TAMED && !m.hasCustomName() && !m.isLeashed() && worth(d, m) && d.hasLineOfSight(m)) return m;
         }
         return null;

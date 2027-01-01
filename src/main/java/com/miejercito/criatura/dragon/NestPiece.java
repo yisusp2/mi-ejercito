@@ -177,7 +177,7 @@ public class NestPiece extends StructurePiece {
         for (int i = 0; i < 15; i++) {
             double a = i / 15.0 * Math.PI * 2 + (hash(i, 0, 21) - 0.5) * 0.3, wide = open(a);
             if (wide > 0.35) continue;
-            boolean bone = hash(i, 1, 21) < 0.42;
+            boolean bone = hash(i, 1, 21) < 0.34;
             double r = 9.2 + hash(i, 2, 21) * 1.6, base = y0 - 2 + rise(r, a, centre.getX() + (int) (Math.cos(a) * r), centre.getZ() + (int) (Math.sin(a) * r)), tall = (bone ? 7.5 : 5.5) + hash(i, 3, 21) * 4, lean = bone ? 4.5 : 2.5 + hash(i, 4, 21) * 3, twist = (hash(i, 5, 21) - 0.5) * 1.2;
             int steps = (int) (tall * 2.4);
             for (int s = 0; s <= steps; s++) {
@@ -187,7 +187,7 @@ public class NestPiece extends StructurePiece {
                     BlockPos p = BlockPos.containing(px + ox * 0.5, y + oy * 0.5, pz + oz * 0.5);
                     if (!box.isInside(p) || Vec3.atCenterOf(p).distanceToSqr(px, y, pz) > thick * thick + 0.25) continue;
                     Direction.Axis axis = t < 0.7 && bone || !bone && lean < tall ? Direction.Axis.Y : Math.abs(Math.cos(a)) > 0.7 ? Direction.Axis.X : Direction.Axis.Z;
-                    level.setBlock(p, bone ? hash(p.getX() + p.getY() * 7, p.getZ(), 22) < 0.25 ? ModBlocks.FOSSIL_BONE.get().defaultBlockState() : ModBlocks.ANCESTRAL_BONE.get().defaultBlockState()
+                    level.setBlock(p, bone ? hash(p.getX() + p.getY() * 7, p.getZ(), 22) < 0.78 ? ModBlocks.FOSSIL_BONE.get().defaultBlockState() : ModBlocks.ANCESTRAL_BONE.get().defaultBlockState()
                             : (i % 3 == 0 ? Blocks.STRIPPED_DARK_OAK_WOOD : i % 3 == 1 ? Blocks.DARK_OAK_LOG : Blocks.MANGROVE_LOG).defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis), 2);
                 }
                 // Lianas que cuelgan de los troncos

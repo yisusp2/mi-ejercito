@@ -106,6 +106,7 @@ public class DragonRenderer extends GeoEntityRenderer<DragonSombrio> {
     public void renderRecursively(PoseStack pose, DragonSombrio d, GeoBone bone, RenderType type, MultiBufferSource buffers, VertexConsumer buffer, boolean again, float partial, int light,
                                   int overlay, float red, float green, float blue, float alpha) {
         remember(pose);
+        if (d.isVehicle()) saddle(d, bone);
         float dark = d.isVeiled() ? 0.45F : 1;
         GeoDraw.bone(pose, bone, buffer, pass, light, overlay, red * dark, green * dark, blue * dark, alpha);
     }
@@ -132,6 +133,21 @@ public class DragonRenderer extends GeoEntityRenderer<DragonSombrio> {
     /** Donde quedo colocado el modelo en la ultima pasada: las luces van exactamente encima. */
     private final org.joml.Matrix4f placed = new org.joml.Matrix4f();
     private final org.joml.Matrix3f turned = new org.joml.Matrix3f();
+
+    /** Sigue el sitio del jinete por los huesos del tronco, para que suba y baje con el lomo. */
+    private static void saddle(DragonSombrio d, GeoBone root) {
+        org.joml.Matrix4f m = new org.joml.Matrix4f();
+        GeoBone bone = root;
+        while (bone != null) {
+            float x = bone.getPivotX() / 16, y = bone.getPivotY() / 16, z = bone.getPivotZ() / 16;
+            m.translate(x - bone.getPosX() / 16, y + bone.getPosY() / 16, z + bone.getPosZ() / 16).rotateZ(bone.getRotZ()).rotateY(bone.getRotY()).rotateX(bone.getRotX()).translate(-x, -y, -z);
+            GeoBone next = null;
+            if (!bone.getName().equals("pecho")) for (GeoBone child : bone.getChildBones()) if (child.getName().equals(bone.getName().equals("raiz") ? "cuerpo" : "pecho")) next = child;
+            bone = next;
+        }
+        org.joml.Vector3f at = m.transformPosition(new org.joml.Vector3f(0, 4.94F, -0.35F));
+        d.animation.saddle(-at.x, at.y, -at.z);
+    }
 
     private void remember(PoseStack pose) {
         placed.set(pose.last().pose());
