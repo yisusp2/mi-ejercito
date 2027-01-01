@@ -15,6 +15,7 @@ public final class ClientSetup {
 
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
+        VoragineView.install();
         event.enqueueWork(() -> MenuScreens.register(MiEjercito.SOLDIER_MENU.get(), SoldierScreen::new));
     }
 
@@ -32,6 +33,7 @@ public final class ClientSetup {
         event.registerEntityRenderer(com.miejercito.criatura.Creatures.QUEBRANTACUMBRES.get(), QuebrantacumbresRenderer::new);
         event.registerEntityRenderer(com.miejercito.criatura.abismo.AbyssCreatures.DEVORADOR.get(), DevoradorRenderer::new);
         event.registerEntityRenderer(com.miejercito.criatura.dragon.DragonContent.DRAGON.get(), DragonRenderer::new);
+        event.registerEntityRenderer(com.miejercito.criatura.voragine.VoragineContent.VORAGINE.get(), VoragineRenderer::new);
         event.registerBlockEntityRenderer(com.miejercito.criatura.dragon.DragonContent.EGG_ENTITY.get(), context -> new ShadowEggRenderer());
     }
 }

@@ -53,6 +53,10 @@ public final class KingdomCommands {
         root.then(Commands.literal("prueba_dragon").requires(s -> s.hasPermission(2))
                 .executes(c -> com.miejercito.criatura.dragon.DragonTest.run(c.getSource().getServer().overworld()))
                 .then(Commands.literal("recargada").executes(c -> com.miejercito.criatura.dragon.DragonTest.reload(c.getSource().getServer().overworld()))));
+        root.then(Commands.literal("voragine").requires(s -> s.hasPermission(2)).executes(c -> com.miejercito.criatura.voragine.VoragineTest.find(c.getSource())));
+        root.then(Commands.literal("prueba_voragine").requires(s -> s.hasPermission(2))
+                .executes(c -> com.miejercito.criatura.voragine.VoragineTest.run(c.getSource().getServer().overworld()))
+                .then(Commands.literal("recargada").executes(c -> com.miejercito.criatura.voragine.VoragineTest.reload(c.getSource().getServer().overworld()))));
         root.then(Commands.literal("prueba_sociedad").requires(s -> s.hasPermission(2))
                 .executes(c -> SocialTest.run(c.getSource().getServer().overworld()))
                 .then(Commands.literal("recargada").executes(c -> SocialTest.reload(c.getSource().getServer().overworld()))));

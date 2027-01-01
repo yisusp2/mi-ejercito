@@ -527,5 +527,224 @@
     "sounds": [
       "miejercito:dragon_sombrio/eclosion1"
     ]
+  },
+  "gran_voragine.bajo_tierra": {
+    "subtitle": "subtitles.miejercito.gran_voragine.bajo_tierra",
+    "sounds": [
+      {
+        "name": "miejercito:gran_voragine/bajo_tierra1",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "gran_voragine.reptar": {
+    "subtitle": "subtitles.miejercito.gran_voragine.reptar",
+    "sounds": [
+      {
+        "name": "miejercito:gran_voragine/reptar1",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "gran_voragine.vibracion": {
+    "subtitle": "subtitles.miejercito.gran_voragine.vibracion",
+    "sounds": [
+      {
+        "name": "miejercito:gran_voragine/vibracion1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "miejercito:gran_voragine/vibracion2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "miejercito:gran_voragine/vibracion3",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "miejercito:gran_voragine/vibracion4",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "gran_voragine.arena": {
+    "subtitle": "subtitles.miejercito.gran_voragine.arena",
+    "sounds": [
+      {
+        "name": "miejercito:gran_voragine/arena1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "miejercito:gran_voragine/arena2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "miejercito:gran_voragine/arena3",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "miejercito:gran_voragine/arena4",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "gran_voragine.rugido": {
+    "subtitle": "subtitles.miejercito.gran_voragine.rugido",
+    "sounds": [
+      {
+        "name": "miejercito:gran_voragine/rugido1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "miejercito:gran_voragine/rugido2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "gran_voragine.bramido": {
+    "subtitle": "subtitles.miejercito.gran_voragine.bramido",
+    "sounds": [
+      {
+        "name": "miejercito:gran_voragine/bramido1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "miejercito:gran_voragine/bramido2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "miejercito:gran_voragine/bramido3",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "gran_voragine.mandibula": {
+    "subtitle": "subtitles.miejercito.gran_voragine.mandibula",
+    "sounds": [
+      {
+        "name": "miejercito:gran_voragine/mandibula1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "miejercito:gran_voragine/mandibula2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "gran_voragine.mordisco": {
+    "subtitle": "subtitles.miejercito.gran_voragine.mordisco",
+    "sounds": [
+      {
+        "name": "miejercito:gran_voragine/mordisco1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "miejercito:gran_voragine/mordisco2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "gran_voragine.emergencia": {
+    "subtitle": "subtitles.miejercito.gran_voragine.emergencia",
+    "sounds": [
+      {
+        "name": "miejercito:gran_voragine/emergencia1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "miejercito:gran_voragine/emergencia2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "gran_voragine.hundimiento": {
+    "subtitle": "subtitles.miejercito.gran_voragine.hundimiento",
+    "sounds": [
+      {
+        "name": "miejercito:gran_voragine/hundimiento1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "miejercito:gran_voragine/hundimiento2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "gran_voragine.placas": {
+    "subtitle": "subtitles.miejercito.gran_voragine.placas",
+    "sounds": [
+      {
+        "name": "miejercito:gran_voragine/placas1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "miejercito:gran_voragine/placas2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "miejercito:gran_voragine/placas3",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "miejercito:gran_voragine/placas4",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "gran_voragine.sensores": {
+    "subtitle": "subtitles.miejercito.gran_voragine.sensores",
+    "sounds": [
+      {
+        "name": "miejercito:gran_voragine/sensores1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "miejercito:gran_voragine/sensores2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "miejercito:gran_voragine/sensores3",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "gran_voragine.barrido": {
+    "subtitle": "subtitles.miejercito.gran_voragine.barrido",
+    "sounds": [
+      {
+        "name": "miejercito:gran_voragine/barrido1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "miejercito:gran_voragine/barrido2",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "gran_voragine.herida": {
+    "subtitle": "subtitles.miejercito.gran_voragine.herida",
+    "sounds": [
+      {
+        "name": "miejercito:gran_voragine/herida1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "miejercito:gran_voragine/herida2",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "miejercito:gran_voragine/herida3",
+        "attenuation_distance": 64
+      }
+    ]
+  },
+  "gran_voragine.muerte": {
+    "subtitle": "subtitles.miejercito.gran_voragine.muerte",
+    "sounds": [
+      {
+        "name": "miejercito:gran_voragine/muerte1",
+        "attenuation_distance": 64
+      }
+    ]
   }
 }

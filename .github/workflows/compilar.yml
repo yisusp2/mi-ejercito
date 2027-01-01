@@ -195,6 +195,7 @@ jobs:
             cliente.log
             juego.wav
   dragon:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -218,5 +219,31 @@ jobs:
           path: |
             run/screenshots
             dragon.log
+            recarga.log
+            cliente.log
+  voragine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches
+          key: gradle-${{ github.job }}-${{ hashFiles('build.gradle') }}
+          restore-keys: |
+            gradle-${{ github.job }}-
+            gradle-
+      - run: bash .github/scripts/voragine.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fotos-voragine
+          path: |
+            run/screenshots
+            voragine.log
             recarga.log
             cliente.log

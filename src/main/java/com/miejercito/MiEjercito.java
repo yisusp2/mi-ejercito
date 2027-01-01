@@ -74,6 +74,7 @@ public class MiEjercito {
         com.miejercito.criatura.Creatures.register(bus, ITEMS);
         com.miejercito.criatura.abismo.AbyssCreatures.register(bus, ITEMS);
         com.miejercito.criatura.dragon.DragonContent.register(bus, ITEMS);
+        com.miejercito.criatura.voragine.VoragineContent.register(bus, ITEMS);
         VoiceSounds.register(bus);
         ITEMS.register(bus);
         ENTITIES.register(bus);
