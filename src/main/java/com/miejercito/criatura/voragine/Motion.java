@@ -67,6 +67,11 @@ final class Motion {
         flat = flat.lengthSqr() < 1 ? new Vec3(me.dir.x, 0, me.dir.z) : flat;
         flat = flat.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : flat.normalize();
         double rise = Mth.clamp((y - p.y) / (cover > 12 ? 32 : 15), -0.8, 0.7);
+        // Cerca de la superficie no sube mas empinada de lo que puede enderezar: si no, en una cresta se pasaria de largo y asomaria
+        if (cover > 0 && cover <= 12 && span > 1e8 && rise > 0) {
+            double flatten = 1 - Math.min(0.06, (y - p.y) / (WIDE * 1.5));
+            rise = Math.min(rise, Math.sqrt(1 - flatten * flatten));
+        }
         return flat.scale(Math.sqrt(1 - rise * rise)).add(0, rise, 0);
     }
 
