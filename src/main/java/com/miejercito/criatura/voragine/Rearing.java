@@ -9,8 +9,8 @@ import net.minecraft.world.phys.Vec3;
  */
 final class Rearing {
     /** Alzada con la cabeza colgando; golpe corto, medio y largo; tendida en el suelo; y el salto de la emergencia rapida. */
-    static final float[] HIGH = {86, 84, 74, 50, 8, -38, -56}, COIL = {92, 92, 84, 60, 20, -24, -40}, NEAR = {92, 88, 70, 26, -30, -74, -86}, MIDDLE = {84, 70, 42, 8, -34, -60, -70}, LONG = {70, 44, 20, 0, -17, -28, -34},
-            FLAT = {62, 34, 6, -14, -16, -4, 0}, LEAP = {84, 80, 66, 34, -6, -44, -68, -78};
+    static final float[] HIGH = {88, 87, 80, 58, 16, -30, -52}, COIL = {92, 94, 88, 64, 24, -20, -38}, NEAR = {91, 109, 94, 50, 6, -38, -82}, MIDDLE = {84, 82, 67, 40, 4, -35, -65}, LONG = {71, 55, 37, 18, -1, -19, -35},
+            FLAT = {65, 40, 18, 3, -6, -8, -1}, LEAP = {84, 80, 66, 34, -6, -44, -68, -78};
     static final double LONG_NECK = 72, LONG_LEAP = 84;
 
     private final Individual me;

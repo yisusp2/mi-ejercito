@@ -37,13 +37,14 @@ final class Motion {
     }
 
     /** Altura del terreno por aqui: bajo tierra cuenta lo mas bajo de lo que viene, para no asomar en un barranco. */
-    private double surface(ServerLevel level, boolean lowest) {
+    private double surface(ServerLevel level, double cover) {
         double at = me.track.head;
-        if (!Double.isNaN(low) && Math.abs(at - lowAt) < (lowest ? 6 : 2)) return low;
+        boolean lowest = cover > 0;
+        if (!Double.isNaN(low) && Math.abs(at - lowAt) < (cover > 12 ? 6 : 2)) return low;
         lowAt = at;
         Vec3 p = me.tip(), f = new Vec3(me.dir.x, 0, me.dir.z).normalize();
         double sum = 0, min = 1e9;
-        int[] ahead = lowest ? new int[] {0, 14, 28, 42} : new int[] {4, 12, 20};
+        int[] ahead = cover > 12 ? new int[] {0, 14, 28, 42} : lowest ? new int[] {2, 10, 19} : new int[] {4, 12, 20};
         for (int d : ahead) {
             double y = Ground.guess(level, p.x + f.x * d, p.z + f.z * d);
             sum += y;
@@ -54,11 +55,11 @@ final class Motion {
 
     private Vec3 wish(ServerLevel level, Vec3 to, double cover) {
         Vec3 p = me.tip();
-        double y = Math.max(level.getMinBuildHeight() + 15, surface(level, cover > 0) - cover - Anatomy.GIRTH);
+        double y = Math.max(level.getMinBuildHeight() + 15, Math.min(roof, surface(level, cover) - cover - Anatomy.GIRTH));
         Vec3 flat = new Vec3(to.x - p.x, 0, to.z - p.z);
         flat = flat.lengthSqr() < 1 ? new Vec3(me.dir.x, 0, me.dir.z) : flat;
         flat = flat.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : flat.normalize();
-        double rise = Mth.clamp((y - p.y) / 32, -0.8, 0.7);
+        double rise = Mth.clamp((y - p.y) / (cover > 12 ? 32 : 15), -0.8, 0.7);
         return flat.scale(Math.sqrt(1 - rise * rise)).add(0, rise, 0);
     }
 
@@ -67,6 +68,15 @@ final class Motion {
         speed = pace;
         me.dir = rotate(me.dir, wish(level, to, cover), pace * ticks / WIDE);
         me.advance(pace * ticks);
+    }
+
+    private double roof = 1e9;
+
+    /** Se acerca por debajo al sitio por el que va a salir, a la hondura justa para empinarse. */
+    void approach(ServerLevel level, Vec3 exit, double pace) {
+        roof = exit.y - 27;
+        cruise(level, exit, 5, pace);
+        roof = 1e9;
     }
 
     /** Avanza bajo tierra (o por encima, si 'cover' es negativo) rodeando cuevas, agua, obras y su propio cuerpo. */

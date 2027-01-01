@@ -154,7 +154,8 @@ public class GranVoragine extends Mob implements GeoEntity, IEntityAdditionalSpa
         if (getMood() != me.mood) entityData.set(MOOD, (byte) me.mood.ordinal());
         me.health = getHealth();
         settle(false);
-        if (tickCount % 2 == 0 && track.changed()) VoragineNet.step(this);
+        // Alzada se mueve mucho mas deprisa: entonces, cada tick
+        if ((tickCount % 2 == 0 || mind.rearing() != null) && track.changed()) VoragineNet.step(this);
         shoulder();
     }
 
@@ -173,7 +174,7 @@ public class GranVoragine extends Mob implements GeoEntity, IEntityAdditionalSpa
     public void lerpTo(double x, double y, double z, float yaw, float pitch, int steps, boolean jump) {}
 
     /** Coloca las cajas y elige el trozo de cuerpo que hace de posicion. */
-    private void settle(boolean now) {
+    void settle(boolean now) {
         double length = Anatomy.body(rings);
         out = false;
         for (int i = 0; i < PARTS; i++) {

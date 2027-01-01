@@ -61,7 +61,7 @@ final class VoragineTour {
     }
 
     private static void arrive(String biome, String photo) {
-        PhotoTour.step(700, l -> {
+        PhotoTour.step(1100, l -> {
             home = VoragineTest.nearest(l, biome);
             LOG.info("FOTOS sitio {} {}", biome, home);
             if (home == null) return;
@@ -97,7 +97,7 @@ final class VoragineTour {
         arrive("desert", "00 desierto");
         // El monticulo
         step(60, null, l -> {
-            bring(l, 120, 17);
+            bring(l, 105, 15);
             VoragineTest.show(v, "explora", spot.add(160, 0, 0), null);
             beside(l, 90, 34, 9, spot.add(-20, 0, 0));
         });
@@ -111,7 +111,7 @@ final class VoragineTour {
         });
         // Emergencia lenta
         step(40, null, l -> {
-            bring(l, 75, 27);
+            bring(l, 75, 24);
             VoragineTest.show(v, "lenta", spot, null);
             beside(l, 62, 62, 7, spot.add(12, 16, 0));
         });
@@ -151,7 +151,7 @@ final class VoragineTour {
         for (int i = 0; i < 8; i++) step(34, "4" + i + " se hunde", l -> {});
         // Por encima de la arena
         step(200, null, l -> {
-            bring(l, 110, 24);
+            bring(l, 100, 20);
             VoragineTest.show(v, "superficie", spot.add(190, 0, 0), null);
             beside(l, 100, 70, 30, spot.add(-10, 0, 0));
         });
@@ -161,7 +161,7 @@ final class VoragineTour {
         });
         // Emergencia colosal bajo un golem
         step(30, null, l -> {
-            bring(l, 80, 27);
+            bring(l, 78, 24);
             golem(l, spot);
             VoragineTest.show(v, "rapida", spot, golem);
             beside(l, 75, 66, 10, spot.add(14, 16, 0));
@@ -169,7 +169,7 @@ final class VoragineTour {
         for (int i = 0; i < 9; i++) step(16, "6" + i + " emergencia", l -> {});
         // Ataques
         step(60, null, l -> {
-            bring(l, 75, 27);
+            bring(l, 75, 24);
             golem(l, spot.add(42, 0, 0));
             VoragineTest.show(v, "lenta", spot, golem);
             beside(l, 55, 72, 9, spot.add(24, 10, 0));
@@ -194,14 +194,14 @@ final class VoragineTour {
                 ServerPlayer p = PhotoTour.player(l);
                 Vec3 h = v.head();
                 PhotoTour.look = v.exposed() ? h : new Vec3(h.x, p.getEyeY(), h.z);
-                if (v.getMood() == Mood.STALKING) VoragineTest.show(v, "caza", null, p);
+                if (v.getMood() == Mood.STALKING) VoragineTest.show(v, "enfada", null, p);
                 LOG.info("FOTOS encuentro {}: vida {}, jugador en {}, cabeza a {}", n, p.getHealth(), p.blockPosition().toShortString(), (int) p.position().distanceTo(h));
             });
         }
         // Muerte
         step(40, null, l -> {
             PhotoTour.player(l).setGameMode(GameType.SPECTATOR);
-            bring(l, 75, 27);
+            bring(l, 75, 24);
             VoragineTest.show(v, "lenta", spot, null);
             beside(l, 62, 70, 12, spot.add(20, 12, 0));
         });
@@ -212,7 +212,7 @@ final class VoragineTour {
         // Otro desierto: las tierras rojas
         arrive("badlands", "93 tierras rojas");
         step(40, null, l -> {
-            bring(l, 75, 27);
+            bring(l, 75, 24);
             VoragineTest.show(v, "lenta", spot, null);
             beside(l, 62, 66, 9, spot.add(14, 14, 0));
         });

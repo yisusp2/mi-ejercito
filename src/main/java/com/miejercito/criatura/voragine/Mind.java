@@ -318,13 +318,13 @@ final class Mind {
         if (phase == 0) {
             // Se coloca por debajo, con sitio para empinarse
             if (pause > 0) {
-                cruise(p.add(flat.scale(80)), 18, 0.7);
+                me.motion.approach(level(), p.add(flat.scale(80)).multiply(1, 0, 1).add(0, exit.y, 0), 0.7);
                 return;
             }
-            cruise(exit, 18, quick ? 0.95 : 0.6);
+            me.motion.approach(level(), exit, quick ? 0.95 : 0.6);
             double deep = exit.y - p.y;
             if (far < 23) {
-                if (deep > 17 && deep < 42 && flat.dot(gap.normalize()) > 0.93) {
+                if (deep > 17 && flat.dot(gap.normalize()) > 0.93) {
                     phase = 1;
                     aim = gap.normalize();
                     v.voice(VoragineContent.RUMBLE.get(), 5);

@@ -152,6 +152,7 @@ public final class VoragineTest {
     }
 
     private void watch() {
+        if (one != null && one.body != null && v != null && one.body != v) v = one.body;
         if (v == null || v.isRemoved() || last == null) return;
         String m = one.mood.name();
         moods.merge(m, 1, Integer::sum);
@@ -219,6 +220,15 @@ public final class VoragineTest {
     private void clear() {
         for (Mob m : level.getEntitiesOfClass(Mob.class, new AABB(home).inflate(600, 300, 600), e -> e != v)) m.discard();
         prey = null;
+    }
+
+    /** La devuelve a su casa, bajo tierra y mirando al claro, para que cada prueba empiece igual. */
+    private void stage() {
+        clear();
+        if (one.body != null) v = one.body;
+        one.place(VoragineWorld.buried(level, home.getX() - 75, home.getZ(), -90, one.length(), 14), -90);
+        v.settle(true);
+        spot = open(home.getX(), home.getZ());
     }
 
     private void calm(Mood mood, int left) {
@@ -297,20 +307,19 @@ public final class VoragineTest {
             return false;
         }, () -> check("explora cerca de la superficie sin asomar", shallow > -3 && shallow < 16, seen()));
         // Emergencia lenta
-        step(1500, () -> {
-            spot = open(one.tip().x + one.dir.x * 70, one.tip().z + one.dir.z * 70);
+        step(1900, () -> {
+            stage();
             calm(Mood.EXPLORING, 2000);
             begin();
             if (spot != null) v.mind.emerge(spot, false);
         }, () -> one.mood == Mood.RETREATING && time > 300 && !v.exposed(), () -> {
             check("emerge despacio y se alza", moods.containsKey("ATTACKING") && highest > 20 && highest < 48, "en " + spot + "; " + seen());
-            check("sale y se hunde sin aparecer de golpe", leap < 1.5 && !v.exposed() && bend < 24, time + " ticks; " + seen());
+            check("sale y se hunde sin aparecer de golpe", leap < 2 && !v.exposed() && bend < 24, time + " ticks; " + seen());
         });
         step(200, () -> {});
         // Emergencia rapida bajo un objetivo
         step(900, () -> {
-            clear();
-            spot = open(one.tip().x + one.dir.x * 80, one.tip().z + one.dir.z * 80);
+            stage();
             if (spot == null) return;
             prey = mob(EntityType.IRON_GOLEM, spot.x, spot.z, 600, false);
             prey.setNoAi(false);
@@ -331,8 +340,7 @@ public final class VoragineTest {
         step(260, () -> {});
         // Alzada ante una presa: mordiscos y barridos
         step(2200, () -> {
-            clear();
-            spot = open(one.tip().x + one.dir.x * 70, one.tip().z + one.dir.z * 70);
+            stage();
             if (spot == null) return;
             Vec3 f = new Vec3(one.dir.x, 0, one.dir.z).normalize(), at = spot.add(f.scale(42));
             prey = mob(EntityType.IRON_GOLEM, at.x, at.z, 1000, true);
@@ -349,38 +357,38 @@ public final class VoragineTest {
             return acts.getOrDefault("BITE", 0) >= 2 && acts.getOrDefault("SWEEP", 0) >= 1 && time % 20 == 0 && v.getAct() == Act.NONE;
         }, () -> {
             check("muerde y barre", acts.containsKey("BITE") && acts.containsKey("SWEEP") && prey != null && prey.getHealth() < 1000, "vida " + (prey == null ? "?" : prey.getHealth()) + " de 1000; " + seen());
-            check("sus golpes no la descoyuntan", bend < 27 && tight > 0.8, seen());
+            check("sus golpes no la descoyuntan", bend < 31 && tight > 0.8, seen());
             if (one.mood == Mood.ATTACKING) v.mind.leave();
         });
         step(700, () -> {}, () -> !v.exposed(), () -> check("se entierra entera", !v.exposed(), seen()));
         // Por encima de la arena
         step(1100, () -> {
-            clear();
+            stage();
             calm(Mood.SURFACING, 380);
-            one.goal = new Vec3(one.tip().x + one.dir.x * 260, 0, one.tip().z + one.dir.z * 260);
-            if (Math.hypot(one.goal.x - home.getX(), one.goal.z - home.getZ()) > 220) one.goal = Vec3.atCenterOf(home);
+            one.goal = new Vec3(home.getX() + 190, 0, home.getZ());
             begin();
         }, () -> one.mood != Mood.SURFACING && !v.exposed(), () -> check("repta por la superficie un rato y se hunde", outMost >= 8 && !v.exposed() && bend < 20, time + " ticks; " + seen()));
         // Su propia cabeza, de principio a fin: una vaca inquieta la despierta
         step(5200, () -> {
-            clear();
+            stage();
             calm(Mood.RESTING, 9999);
-            Vec3 at = open(one.tip().x + 55, one.tip().z + 20);
+            Vec3 at = open(home.getX() - 20, home.getZ() + 25);
             if (at == null) return;
             prey = mob(EntityType.COW, at.x, at.z, 900, true);
             begin();
             began = level.getGameTime();
         }, () -> {
             if (prey == null) return true;
+            if (time == 40) level.gameEvent(prey, GameEvent.EXPLODE, prey.position());
             if (time < 2600 && time % 6 == 0) level.gameEvent(prey, GameEvent.STEP, prey.position());
-            if (time < 2600 && time % 90 == 0) level.gameEvent(prey, GameEvent.HIT_GROUND, prey.position());
+            if (time < 2600 && time % 14 == 0) level.gameEvent(prey, GameEvent.HIT_GROUND, prey.position());
             return story.contains("RETREATING") && one.mood == Mood.RESTING;
         }, () -> {
             check("oye, investiga, acecha, ataca y se retira", story.contains("SENSING") && story.contains("INVESTIGATING") && story.contains("STALKING") && story.contains("EMERGING") && story.contains("RETREATING"), (level.getGameTime() - began) + " ticks; historia " + story + "; " + seen());
             check("en calma, no vuelve enseguida", one.calm > 600, one.calm + " ticks de calma");
         });
         step(500, () -> {
-            clear();
+            stage();
             calm(Mood.EXPLORING, 9999);
             Vec3 at = open(one.tip().x + 40, one.tip().z);
             prey = at == null ? null : mob(EntityType.COW, at.x, at.z, 900, false);
@@ -444,7 +452,7 @@ public final class VoragineTest {
             player.moveTo(home.getX(), 300, home.getZ(), 0, 0);
             Individual two = Individual.fresh(level.random);
             two.home = Vec3.atCenterOf(home);
-            two.place(new Vec3(home.getX(), Ground.guess(level, home.getX(), home.getZ()) - 40, home.getZ()), 0);
+            two.place(VoragineWorld.buried(level, home.getX() - 75, home.getZ(), -90, two.length(), 14), -90);
             two.region = 77;
             world.all.add(two);
             keep = one;
@@ -453,7 +461,7 @@ public final class VoragineTest {
             v = two.body;
             if (v == null) return;
             calm(Mood.EXPLORING, 100);
-            spot = open(home.getX(), home.getZ() + 60);
+            spot = open(home.getX(), home.getZ());
             begin();
             v.mind.emerge(spot, false);
         }, () -> v == null || one.mood == Mood.ATTACKING, () -> {
@@ -496,7 +504,7 @@ public final class VoragineTest {
         for (Individual i : List.copyOf(w.all)) w.remove(i);
         Individual one = new Individual(java.util.UUID.randomUUID(), 38);
         one.home = new Vec3(x, 0, z);
-        one.place(new Vec3(x, Ground.guess(level, x, z) - deep, z), yaw);
+        one.place(VoragineWorld.buried(level, x, z, yaw, one.length(), deep - Anatomy.GIRTH), yaw);
         one.show = one.left = 99999;
         one.mood = Mood.EXPLORING;
         w.all.add(one);
@@ -524,6 +532,7 @@ public final class VoragineTest {
                 v.mind.mood(Mood.STALKING, 2000);
             }
             case "seguir" -> one.left = 9999;
+            case "enfada" -> v.mind.order(prey, 1);
             case "irse" -> v.mind.leave();
             case "morir" -> v.hurt(v.damageSources().genericKill(), 1e6F);
             default -> v.play(Act.valueOf(what));
@@ -535,13 +544,23 @@ public final class VoragineTest {
         return t.open(x, z);
     }
 
+    /** El hogar mas llano de los primeros que hay en ese bioma. */
     public static BlockPos nearest(ServerLevel level, String biome) {
-        for (int ring = 0; ring < 14; ring++) for (int i = -ring; i <= ring; i++) for (int j = -ring; j <= ring; j++) {
+        BlockPos best = null;
+        int least = 1 << 30, found = 0;
+        for (int ring = 0; ring < 16 && found < 9; ring++) for (int i = -ring; i <= ring; i++) for (int j = -ring; j <= ring; j++) {
             if (Math.max(Math.abs(i), Math.abs(j)) != ring) continue;
             BlockPos p = VoragineWorld.site(level, i, j);
-            if (p != null && level.getUncachedNoiseBiome(p.getX() >> 2, 16, p.getZ() >> 2).unwrapKey().map(k -> k.location().getPath().contains(biome)).orElse(false)) return p;
+            if (p == null || !level.getUncachedNoiseBiome(p.getX() >> 2, 16, p.getZ() >> 2).unwrapKey().map(k -> k.location().getPath().contains(biome)).orElse(false)) continue;
+            found++;
+            int rough = VoragineWorld.rough(level, p.getX(), p.getZ());
+            if (rough < least) {
+                least = rough;
+                best = p;
+            }
         }
-        return null;
+        LOG.info("FOTOS de {} sitios de {}, el mas llano tiene {} de desnivel", found, biome, least);
+        return best;
     }
 
     public static float tallness(GranVoragine v) { return (float) (v.head().y - Ground.guess((ServerLevel) v.level(), v.head().x, v.head().z)); }

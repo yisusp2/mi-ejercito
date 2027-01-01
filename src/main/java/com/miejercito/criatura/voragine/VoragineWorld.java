@@ -128,7 +128,7 @@ public final class VoragineWorld extends SavedData {
         Individual one = Individual.fresh(body.getRandom());
         double a = body.getRandom().nextDouble() * 360;
         Vec3 at = body.position(), from = at.add(Math.sin(Math.toRadians(a)) * 95, 0, -Math.cos(Math.toRadians(a)) * 95);
-        one.place(new Vec3(from.x, Math.max(level.getMinBuildHeight() + 16, Ground.guess(level, from.x, from.z) - 40), from.z), a);
+        one.place(buried(level, from.x, from.z, a, one.length(), 22), a);
         one.home = at;
         one.mood = Mood.EXPLORING;
         one.goal = at;
@@ -186,11 +186,39 @@ public final class VoragineWorld extends SavedData {
         int size = VoragineConfig.get(VoragineConfig.REGION);
         Random r = new Random(level.getSeed() * 31 + cx * 341873128712L ^ cz * 132897987541L ^ 0x6A4B0CAL);
         if (r.nextDouble() >= VoragineConfig.get(VoragineConfig.CHANCE)) return null;
-        for (int i = 0; i < 40; i++) {
+        Vec3 best = null;
+        int least = Integer.MAX_VALUE, found = 0;
+        for (int i = 0; i < 40 && found < 4; i++) {
             double x = (cx + 0.12 + 0.76 * r.nextDouble()) * size, z = (cz + 0.12 + 0.76 * r.nextDouble()) * size;
-            if (Ground.habitat(level, x, 64, z) && roomy(level, x, z)) return new Vec3(x, 0, z);
+            if (!Ground.habitat(level, x, 64, z) || !roomy(level, x, z)) continue;
+            found++;
+            // De los sitios buenos, el mas llano: es donde mejor se mueve
+            int rough = rough(level, x, z);
+            if (rough >= least) continue;
+            least = rough;
+            best = new Vec3(x, 0, z);
         }
-        return null;
+        return best;
+    }
+
+    /** Desnivel del terreno alrededor. */
+    static int rough(ServerLevel level, double x, double z) {
+        int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+        for (int k = 0; k < 17; k++) {
+            double a = k * 2.4, d = 110 * Math.sqrt(k / 16.0);
+            int y = Ground.guess(level, x + Math.cos(a) * d, z + Math.sin(a) * d);
+            low = Math.min(low, y);
+            high = Math.max(high, y);
+        }
+        return high - low;
+    }
+
+    /** Un cuerpo recto tan hondo que no asome por ningun sitio, ni en mitad de un barranco. */
+    static Vec3 buried(ServerLevel level, double x, double z, double yaw, double length, double cover) {
+        double a = Math.toRadians(yaw);
+        int low = Integer.MAX_VALUE;
+        for (double b = -24; b < length; b += 8) low = Math.min(low, Ground.guess(level, x + Math.sin(a) * b, z - Math.cos(a) * b));
+        return new Vec3(x, Math.max(level.getMinBuildHeight() + 16, low - cover - Anatomy.GIRTH), z);
     }
 
     /** Sitio para vivir: desierto alrededor, tierra de sobra debajo y nada de mar. */
@@ -215,7 +243,7 @@ public final class VoragineWorld extends SavedData {
         one.home = home;
         double yaw = level.random.nextDouble() * 360;
         // Al menos la cabeza y el cuello, lejos de los jugadores; todo, muy hondo
-        one.place(new Vec3(home.x, Math.max(level.getMinBuildHeight() + 16, Ground.guess(level, home.x, home.z) - Mood.RESTING.cover - Anatomy.GIRTH), home.z), yaw);
+        one.place(buried(level, home.x, home.z, yaw, one.length(), 30), yaw);
         one.mood = level.random.nextBoolean() ? Mood.RESTING : Mood.TRAVELLING;
         one.left = 600 + level.random.nextInt(1800);
         one.goal = home;

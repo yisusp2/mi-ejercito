@@ -66,7 +66,7 @@ cat run/world/serverconfig/miejercito-gran-voragine.toml | grep "="
 sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libgl1 libxrandr2 libxinerama1 libxcursor1 libxi6 > /dev/null
 mkdir -p run/saves && rm -rf run/saves/foto && mv run/world run/saves/foto
 printf 'onboardAccessibility:false\nrenderDistance:11\nsimulationDistance:10\nguiScale:2\nmaxFps:60\ngraphicsMode:1\nenableVsync:false\ntutorialStep:none\npauseOnLostFocus:false\n' > run/options.txt
-export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe MIEJERCITO_FOTOS=true
+export ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe MIEJERCITO_FOTOS=true
 timeout 2400 xvfb-run -a -s "-screen 0 1280x720x24" sh gradlew runClient --no-daemon --args="--quickPlaySingleplayer foto --width 1280 --height 720" > cliente.log 2>&1 &
 esperar 'FOTOS FIN' 2400 cliente.log || fallo "el cliente no acaba las fotos" cliente.log
 echo "===== FOTOS ====="

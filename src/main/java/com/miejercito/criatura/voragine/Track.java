@@ -56,6 +56,8 @@ public final class Track {
 
     /** Empieza un camino recto hacia atras desde la cabeza. */
     void lay(Vec3 tip, Vec3 dir, double length) {
+        // Si ya tenia otro camino, este no lo continua
+        first += size == 0 ? 0 : size + 50;
         size = 0;
         int n = Mth.ceil(length / STEP) + 2;
         double yaw = yaw(dir);
@@ -163,11 +165,11 @@ public final class Track {
             steps--;
         }
         System.arraycopy(now, 0, old, 0, size * 4);
-        for (int i = Math.max(0, size - 90) * 4; i < size * 4; i++) {
+        for (int i = 0; i < size * 4; i++) {
             double gap = to[i] - now[i];
             if (gap == 0) continue;
             if ((i & 3) == 3) gap = Mth.wrapDegrees(gap);
-            now[i] = Math.abs(gap) < 1e-3 ? to[i] : now[i] + gap * 0.45;
+            now[i] = Math.abs(gap) < 1e-3 ? to[i] : now[i] + gap * 0.55;
         }
     }
 

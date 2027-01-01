@@ -22,7 +22,7 @@ echo "reino prueba_$prueba" >&3
 esperar "$marca FIN" 1900 || fallo "la prueba no acaba en el jar instalado"
 echo "stop" >&3
 sleep 25
-grep -iE "geckolib|$marca (bien|FALLO)" servidor.log | sed -E "s/^.*($marca)/\1/" | cut -c1-260
+grep -iE "geckolib|$marca (bien|FALLO)" servidor.log | sed -E "s/^.*($marca)/\1/" | cut -c1-700
 grep -nE "/ERROR|Exception" servidor.log | head
 grep -q "$marca FALLO" servidor.log && { echo "FALLO: alguna prueba no pasa"; exit 1; }
 exit 0
