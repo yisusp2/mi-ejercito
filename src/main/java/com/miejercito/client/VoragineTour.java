@@ -61,7 +61,7 @@ final class VoragineTour {
     }
 
     private static void arrive(String biome, String photo) {
-        PhotoTour.step(1100, l -> {
+        PhotoTour.step(1700, l -> {
             home = VoragineTest.nearest(l, biome);
             LOG.info("FOTOS sitio {} {}", biome, home);
             if (home == null) return;

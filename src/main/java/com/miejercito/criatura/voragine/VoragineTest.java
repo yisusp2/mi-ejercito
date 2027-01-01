@@ -243,7 +243,10 @@ public final class VoragineTest {
     private Vec3 open(double x, double z) {
         for (int i = 0; i < 400; i++) {
             double a = i * 2.4, r = 7 * Math.sqrt(i), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
-            if (Ground.opening(level, px, pz, 12, 8)) return new Vec3(px, Ground.top(level, px, pz), pz);
+            if (!Ground.opening(level, px, pz, 12, 8)) continue;
+            Vec3 at = new Vec3(px, Ground.top(level, px, pz), pz);
+            // Sin cactus al lado: pincharian a quien se ponga aqui, y eso tambien se oye
+            if (level.getBlockStates(new AABB(at, at).inflate(1.2, 0, 1.2).expandTowards(0, 2, 0)).noneMatch(b -> b.is(Blocks.CACTUS))) return at;
         }
         return null;
     }

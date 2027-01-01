@@ -44,7 +44,7 @@ final class Motion {
         lowAt = at;
         Vec3 p = me.tip(), f = new Vec3(me.dir.x, 0, me.dir.z).normalize();
         double sum = 0, min = 1e9;
-        int[] ahead = cover > 12 ? new int[] {0, 14, 28, 42} : lowest ? new int[] {2, 10, 19} : new int[] {4, 12, 20};
+        int[] ahead = cover > 12 ? new int[] {0, 14, 28, 42} : lowest ? new int[] {2, 10, 19, 29} : new int[] {4, 12, 20};
         for (int d : ahead) {
             double y = Ground.guess(level, p.x + f.x * d, p.z + f.z * d);
             sum += y;
