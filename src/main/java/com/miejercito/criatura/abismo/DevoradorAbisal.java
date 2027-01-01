@@ -79,6 +79,8 @@ public class DevoradorAbisal extends Monster implements GeoEntity {
     /** Ticks seguidos con hambre y sin encontrar nada. */
     int fruitless;
     boolean landed;
+    /** Radio de su zona, en bloques. */
+    double roam = 110;
 
     public DevoradorAbisal(EntityType<? extends DevoradorAbisal> type, Level level) {
         super(type, level);

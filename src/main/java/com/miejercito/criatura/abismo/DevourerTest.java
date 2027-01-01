@@ -33,7 +33,7 @@ public final class DevourerTest {
     private LivingEntity other;
     private int stage = -1, time;
     private long nanos, started, window;
-    private int ticks;
+    private int ticks, age, frozen;
 
     // Lo que se va viendo en cada prueba
     private final Map<String, Integer> moods = new LinkedHashMap<>(), acts = new LinkedHashMap<>();
@@ -94,6 +94,7 @@ public final class DevourerTest {
         b.moveTo(at.x, at.y, at.z, yaw, 0);
         b.yBodyRot = b.yHeadRot = yaw;
         b.settle(BlockPos.containing(at));
+        b.roam = 40;
         level.addFreshEntity(b);
         return b;
     }
@@ -128,6 +129,7 @@ public final class DevourerTest {
         targets.clear();
         from = last = beast.position();
         path = climb = fastest = turned = farthest = 0;
+        frozen = 0;
         inRock = samples = still = longestStill = hits = 0;
         lastAct = beast.getActCount();
         nanos = 0;
@@ -135,6 +137,13 @@ public final class DevourerTest {
     }
 
     private void watch() {
+        // Fuera de los chunks activos el juego congela a cualquier criatura: eso no es un atasco
+        if (beast.tickCount == age) {
+            frozen++;
+            return;
+        }
+        age = beast.tickCount;
+        if (stage == 1 && other != null) other.setDeltaMovement(0.1, 0, 0);
         moods.merge(beast.getMood().name(), 1, Integer::sum);
         if (beast.getActCount() != lastAct) {
             lastAct = beast.getActCount();
@@ -169,8 +178,8 @@ public final class DevourerTest {
     private void report(String name) {
         // Una pausa dura como mucho doscientos ticks
         if (longestStill > 280) LOG.error("DEVORADOR FALLO: atascado {} ticks en {}", longestStill, name);
-        LOG.info("DEVORADOR {}: vida {}/{}, recorrido {} bloques, lejos {}, desnivel {}, velocidad maxima {} b/s, giro maximo {} grados/tick, parado como mucho {} ticks, cuerpo en la roca {} de {} muestras, animos {}, gestos {}, objetivos {}",
-                name, (int) beast.getHealth(), (int) beast.getMaxHealth(), (int) path, (int) farthest, (int) climb, String.format("%.1f", fastest * 20), String.format("%.1f", turned), longestStill, inRock, samples, moods, acts, targets);
+        LOG.info("DEVORADOR {}: vida {}/{}, recorrido {} bloques, lejos {}, desnivel {}, velocidad maxima {} b/s, giro maximo {} grados/tick, parado como mucho {} ticks, congelado {}, cuerpo en la roca {} de {} muestras, animos {}, gestos {}, objetivos {}",
+                name, (int) beast.getHealth(), (int) beast.getMaxHealth(), (int) path, (int) farthest, (int) climb, String.format("%.1f", fastest * 20), String.format("%.1f", turned), longestStill, frozen, inRock, samples, moods, acts, targets);
     }
 
     @SubscribeEvent
@@ -212,7 +221,7 @@ public final class DevourerTest {
         BlockPos plain = sites.get("llanura"), canyon = sites.get("canon"), trench = sites.get("fosa");
         switch (stage) {
             case -1 -> {
-                if (time == 1) load(plain, 112, true);
+                if (time == 1) load(plain, 144, true);
                 if (time == 600) {
                     chances("la llanura abisal, con el jugador a media agua", plain.above(70));
                     chances("la superficie del Abismo", new BlockPos(plain.getX(), 63, plain.getZ()));
@@ -239,7 +248,7 @@ public final class DevourerTest {
                     Vec3 p = water(plain, 25);
                     beast = put(p, 0);
                     beast.hunger = 0;
-                    other = mob(EntityType.SQUID, p.add(4, 4, 34), 900, false);
+                    other = mob(EntityType.SQUID, p.add(4, 4, 30), 900, false);
                     mob(EntityType.DROWNED, p.add(12, 3, 16), 0, false);
                     mob(EntityType.GUARDIAN, p.add(-12, 3, 16), 0, false);
                     begin();
@@ -291,7 +300,7 @@ public final class DevourerTest {
             }
             // Terreno dificil: un canion y una fosa
             case 4 -> {
-                if (time == 1) load(canyon, 112, true);
+                if (time == 1) load(canyon, 144, true);
                 if (time == 300) {
                     beast = put(water(canyon, 10), 130);
                     beast.hunger = 2390;
@@ -301,12 +310,12 @@ public final class DevourerTest {
                 if (time > 300) watch();
                 if (time == 5100) {
                     report("patrulla en el canion");
-                    load(canyon, 112, false);
+                    load(canyon, 144, false);
                     next();
                 }
             }
             case 5 -> {
-                if (time == 1) load(trench, 112, true);
+                if (time == 1) load(trench, 144, true);
                 if (time == 300) {
                     beast = put(water(trench, 30), 220);
                     beast.hunger = 2390;
@@ -331,8 +340,8 @@ public final class DevourerTest {
                 if (time == 2920) {
                     LOG.info("DEVORADOR muerto: retirado {}, botin {}", beast.isRemoved(), level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, beast.getBoundingBox().inflate(40)).stream().map(i -> i.getItem().toString()).toList());
                     if (!beast.isRemoved()) LOG.error("DEVORADOR FALLO: no desaparece al morir");
-                    load(trench, 112, false);
-                    load(plain, 112, false);
+                    load(trench, 144, false);
+                    load(plain, 144, false);
                     next();
                     end();
                 }

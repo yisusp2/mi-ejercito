@@ -341,7 +341,7 @@ final class DevourerGoals {
         private boolean astray() {
             BlockPos home = beast.home();
             double dx = beast.getX() - home.getX(), dz = beast.getZ() - home.getZ();
-            return dx * dx + dz * dz > 170 * 170 || beast.getY() > beast.ceiling() + 4;
+            return dx * dx + dz * dz > (beast.roam + 60) * (beast.roam + 60) || beast.getY() > beast.ceiling() + 4;
         }
 
         @Override
@@ -515,7 +515,7 @@ final class DevourerGoals {
                 if (to != null && beast.getRandom().nextInt(7) == 0) pause = 80 + beast.getRandom().nextInt(120);
                 time = 0;
                 Vec3 home = Vec3.atCenterOf(beast.home());
-                boolean wide = home.subtract(beast.position()).horizontalDistance() > 110;
+                boolean wide = home.subtract(beast.position()).horizontalDistance() > beast.roam;
                 to = somewhere(beast.centre(), 35, 72, wide ? home.subtract(beast.position()) : beast.swim.trapped() ? beast.forward().scale(-1) : beast.forward());
             }
             if (to != null) beast.swim.swim(to, beast.hunger == 0 ? CRUISE * 0.95 : 0.18, 1.5F);
