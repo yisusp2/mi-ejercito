@@ -41,5 +41,7 @@ public class DevoradorModel extends GeoModel<DevoradorAbisal> {
         if (bone == null) return;
         bone.setRotX(bone.getRotX() + pitch * Mth.DEG_TO_RAD);
         bone.setRotY(bone.getRotY() + yaw * Mth.DEG_TO_RAD);
+        // Si no, GeckoLib cree que lo ha movido una animacion y no lo devuelve a su sitio: el giro se iria sumando
+        bone.resetStateChanges();
     }
 }

@@ -9,7 +9,7 @@ def hexa(t): return np.array([[int(c[i:i+2], 16) for i in (0, 2, 4)] for c in t.
 LOMO = hexa("0c131d 121d2b 1a2b3d 233a50 2e4a63 3c5d78 51768f")
 FLANCO = hexa("121b26 1b2a38 27394a 344b5d 445e70 587486 708c9b")
 VIENTRE = hexa("2b333a 3c464e 515c64 687279 7f898e 969f a2a9a9".replace("969f a2a9a9", "979fa1 b0b6b4"))
-PLACA = hexa("101923 1b2836 293a4b 395063 4b6579 627d8f 839aa5")
+PLACA = hexa("0e1a28 18293c 243c54 325470 446b88 5b84a0 7ea1b5")
 CARNE = hexa("2a1218 3e1a22 56262e 70353a 8a484a a36360")
 HUESO = hexa("6d6250 8d8068 aa9d80 c4b998 dad1b2 ece6cf")
 LUZ = np.array([92., 226, 214])

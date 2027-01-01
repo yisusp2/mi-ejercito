@@ -221,7 +221,7 @@ public final class DevourerTest {
             case 0 -> {
                 if (time == 1) {
                     beast = put(water(plain, 25), 40);
-                    beast.hunger = 99999;
+                    beast.hunger = 2390;
                     begin();
                 }
                 if (time > 1) watch();

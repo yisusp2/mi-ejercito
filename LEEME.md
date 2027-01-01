@@ -1,4 +1,4 @@
-# Mi Ejercito y Reinos (Forge 1.20.1) - version 7.0
+# Mi Ejercito y Reinos (Forge 1.20.1) - version 7.1
 
 ## Conseguir el .jar
 **Con GitHub:** pestaña *Actions*, abre la ultima ejecucion y descarga `miejercito-jar`.
@@ -92,6 +92,26 @@ Para encontrarlo (operadores): `/reino abismo` da el mas cercano y botones para 
 borde y arco. Se ajusta en `[abismo]` del archivo de abajo (frecuencia, tamano, profundidades, fosas, cordilleras y cavernas).
 Cada jugador puede suavizar la oscuridad o quitar los rayos en `config/miejercito-vista.toml`.
 Las texturas se generan con `herramientas/abismo/texturas.py`.
+
+### Devorador Abisal
+El animal mas grande del Abismo Eterno (`miejercito:devorador_abisal`): unos 37 bloques de largo, solitario y rarisimo. No es un jefe: no
+tiene barra, ni musica, ni avisos. Se puede explorar durante horas sin ver ninguno.
+
+- **Donde:** solo en el Abismo Eterno, a mas de 250 bloques de profundidad, con sitio para nadar, uno solo, y nunca a la vista de un jugador.
+  Con los ajustes de fabrica aparece de media uno cada doce a diecisiete horas de juego en sus aguas. No desaparece al alejarse.
+- **Como vive:** ronda su zona, descansa, investiga lo que se mueve cerca, acecha cuando tiene hambre y se muda si no encuentra comida. Nota
+  mejor a quien nada deprisa; agachado y quieto se pasa mas inadvertido. Si lo pierde de vista o subes hacia la superficie, lo deja.
+- **Ataques:** mordisco, embestida y barrido de cola. Tiene 450 de vida y un mordisco puede matar a un jugador sin armadura.
+- **Que caza:** calamares, delfines, tortugas, peces y jugadores. A los hostiles no les hace caso si no le atacan. Se amplia con la etiqueta
+  `miejercito:criaturas/presas_abisales` o en los ajustes.
+- **Ajustes:** `saves/tu_mundo/serverconfig/miejercito-criaturas.toml` (rareza, profundidad, separacion, vida, danio, presas y a quien respeta).
+- **Probarlo ya:** huevo generador en la pestania del mod, o `/summon miejercito:devorador_abisal` bajo el agua, en un sitio amplio y hondo.
+- **Modelo:** `herramientas/devorador/devorador_abisal.bbmodel` se abre y se edita con Blockbench 5 o posterior. Despues,
+  `python3 herramientas/devorador/exportar.py src/main/resources/assets/miejercito` lo lleva al juego. `crear.py` lo regenera desde cero
+  (pisa los cambios hechos a mano) y `sonidos.py` crea las voces. En la linea de tiempo, los huesos acabados en `_a` son de las acciones y los
+  acabados en `_g`, de los giros.
+
+GeckoLib 4.8.3 va dentro del jar: no hay que instalarlo.
 
 **Ajustes:** `saves/tu_mundo/serverconfig/miejercito-terreno.toml` (escala, continentes, islas, oceanos, montanas,
 cavernas...). Cambialos antes de explorar. Para que valgan en todos los mundos nuevos, copia el archivo a la

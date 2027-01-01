@@ -94,9 +94,9 @@ final class DevourerTour {
             model.tempt();
             ServerPlayer p = PhotoTour.player(l);
             p.setGameMode(GameType.SURVIVAL);
-            p.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 99999));
-            p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 99999));
-            p.addEffect(new MobEffectInstance(MobEffects.HEALTH_BOOST, 99999, 120));
+            p.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 99999, 0, false, false));
+            p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 99999, 0, false, false));
+            p.addEffect(new MobEffectInstance(MobEffects.HEALTH_BOOST, 99999, 120, false, false));
             p.setHealth(p.getMaxHealth());
             life = p.getHealth();
             p.teleportTo(l, spot.x, spot.y + 28, spot.z + 34, 0, 0);

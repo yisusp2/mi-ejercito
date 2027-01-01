@@ -15,7 +15,7 @@ import java.util.EnumSet;
 final class DevourerGoals {
     private DevourerGoals() {}
 
-    static final double IDLE = 0.11, CRUISE = 0.2, HURRY = 0.34, CHASE = 0.5;
+    static final double IDLE = 0.12, CRUISE = 0.23, HURRY = 0.34, CHASE = 0.5;
 
     abstract static class Swim extends Goal {
         final DevoradorAbisal beast;
@@ -192,7 +192,7 @@ final class DevourerGoals {
                 begin(DevourerAct.BITE);
                 return true;
             }
-            if (far > 21 && far < 48 && line > 0.94 && beast.ramRest == 0 && Waters.clear(beast.level(), beast.centre(), to.scale(1 / far), far - 4, 3) >= far - 7) {
+            if (far > 15 && far < 48 && line > 0.93 && beast.ramRest == 0 && Waters.clear(beast.level(), beast.centre(), to.scale(1 / far), far - 4, 3) >= far - 8) {
                 beast.ramRest = 260 + beast.getRandom().nextInt(160);
                 begin(DevourerAct.BRACE);
                 return true;
@@ -518,7 +518,7 @@ final class DevourerGoals {
                 boolean wide = home.subtract(beast.position()).horizontalDistance() > 110;
                 to = somewhere(beast.centre(), 35, 72, wide ? home.subtract(beast.position()) : beast.swim.trapped() ? beast.forward().scale(-1) : beast.forward());
             }
-            if (to != null) beast.swim.swim(to, beast.hunger == 0 ? CRUISE * 0.9 : 0.145, 1.5F);
+            if (to != null) beast.swim.swim(to, beast.hunger == 0 ? CRUISE * 0.95 : 0.18, 1.5F);
             else beast.swim.swim(beast.centre().add(beast.forward().yRot(1).scale(30)), IDLE, 1.5F);
         }
     }
