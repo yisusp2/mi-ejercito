@@ -34,7 +34,7 @@ repositories {
     maven {
         name = 'GeckoLib'
         url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
-        content { includeGroupByRegex 'software\\.bernie.*'; includeGroup 'com.eliotlash.mclib' }
+        content { includeGroupByRegex 'software\\.bernie.*' }
     }
 }
 
@@ -44,7 +44,6 @@ jarJar.enable()
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.3.0'
     implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.20.1:4.8.3')
-    minecraftLibrary 'com.eliotlash.mclib:mclib:20'
     jarJar(group: 'software.bernie.geckolib', name: 'geckolib-forge-1.20.1', version: '[4.8.3,5)') { jarJar.pin(it, '4.8.3') }
 }
 
