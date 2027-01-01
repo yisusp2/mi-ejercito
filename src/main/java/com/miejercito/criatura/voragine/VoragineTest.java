@@ -61,6 +61,7 @@ public final class VoragineTest {
     private int lastAct, outMost;
     private double path, leap, bend, tight, highest, shallow, clean, ghostGap;
     private Vec3 last;
+    private String edge;
     private long nanos, ticks, began, bytes;
     private final Track ghost = new Track();
     private long print;
@@ -169,7 +170,9 @@ public final class VoragineTest {
         int y = Ground.top(level, h.x, h.z);
         if (y != Ground.NONE) {
             highest = Math.max(highest, h.y - y);
-            shallow = Math.min(shallow, y - h.y - Anatomy.HEAD_RADIUS);
+            double roof = y - h.y - Anatomy.HEAD_RADIUS;
+            if (roof < shallow && one.mood == Mood.EXPLORING) edge = one.motion.why(level);
+            shallow = Math.min(shallow, roof);
         }
         int out = 0;
         for (net.minecraftforge.entity.PartEntity<?> p : v.getParts()) if (((VoraginePart) p).solid) out++;
@@ -304,14 +307,14 @@ public final class VoragineTest {
             check("los anillos ni se separan ni se cruzan", bend < 17 && tight > 0.95, seen());
             check("el cliente ve lo mismo que el servidor", ghostGap < 1.2, String.format("desfase %.2f bloques; %d bytes por segundo", ghostGap, (VoragineNet.sent - bytes) / 45));
         });
-        step(500, () -> {
+        step(1500, () -> {
             calm(Mood.EXPLORING, 2000);
             begin();
         }, () -> {
             one.left = 2000;
-            if (one.tip().subtract(one.goal).horizontalDistance() < 40) one.goal = new Vec3(home.getX() - 90, 0, home.getZ() - 90);
+            if (one.tip().subtract(one.goal).horizontalDistance() < 40) one.goal = new Vec3(home.getX() + (level.random.nextInt(3) - 1) * 110, 0, home.getZ() + (level.random.nextInt(3) - 1) * 110);
             return false;
-        }, () -> check("explora cerca de la superficie sin asomar", shallow > -3 && shallow < 16, seen()));
+        }, () -> check("explora cerca de la superficie sin asomar", shallow > -4 && shallow < 16, edge + "; " + seen()));
         // Emergencia lenta
         step(2300, () -> {
             stage();

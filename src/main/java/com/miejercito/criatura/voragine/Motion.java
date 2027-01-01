@@ -44,13 +44,13 @@ final class Motion {
         lowAt = at;
         Vec3 p = me.tip(), f = new Vec3(me.dir.x, 0, me.dir.z).normalize();
         double sum = 0, min = 1e9;
-        int[] ahead = cover > 12 ? new int[] {0, 14, 28, 42} : lowest ? new int[] {2, 10, 19, 29, 40, 52} : new int[] {4, 12, 20};
+        int[] ahead = cover > 12 ? new int[] {0, 14, 28, 42} : lowest ? new int[] {2, 10, 19, 29, 40, 52, 66} : new int[] {4, 12, 20};
         for (int d : ahead) {
             double y = Ground.guess(level, p.x + f.x * d, p.z + f.z * d);
             if (lowest && cover <= 12) {
                 // A ras de suelo tambien cuentan los lados, y un barranco se ve venir: cuanto mas lejos, mas margen queda para bajar
                 if (d == 10 || d == 29) for (int q = -9; q <= 9; q += 18) y = Math.min(y, Ground.guess(level, p.x + f.x * d - f.z * q, p.z + f.z * d + f.x * q));
-                y += Math.max(0, d - 14) * 0.6;
+                y += Math.max(0, d - 16) * 0.5;
             }
             sum += y;
             min = Math.min(min, y);
@@ -111,6 +111,15 @@ final class Motion {
         step(course, WIDE);
     }
 
+    /** Para las pruebas: a que hondura quiere ir y que tiene debajo. */
+    String why(ServerLevel l) {
+        Vec3 p = me.tip();
+        int[] n = new int[6];
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < 60; i++) n[Ground.kind(l, at, p.x + me.dir.x * (i % 6) * 8, p.y - i / 6 * 4, p.z + me.dir.z * (i % 6) * 8)]++;
+        return String.format("en %.0f %.0f %.0f, suelo %d, queria %.0f, rumbo %.2f y va a %.2f, debajo %s", p.x, p.y, p.z, Ground.top(l, p.x, p.z), level, me.dir.y, course.y, java.util.Arrays.toString(n));
+    }
+
     private Vec3 avoid(ServerLevel level, Vec3 wish, double cover) {
         Vec3 side = new Vec3(-wish.z, 0, wish.x).normalize(), up = side.cross(wish).normalize();
         if (up.y < 0) up = up.scale(-1);
@@ -149,10 +158,12 @@ final class Motion {
             if (p.y < floor) cost += (floor - p.y) * 0.3 * w;
             double over = Ground.cover(level, p, Anatomy.GIRTH), need = open ? cover - 5 : Math.min(cover, 14) - 1.5;
             if (over < need) cost += (need - over) * 0.16 * w;
+            // Salir al aire sin querer es lo peor que puede hacer: antes pasa por debajo de lo que sea
+            if (!open && over < 0) cost += (5 + Math.min(20, -over) * 0.3) * w;
             for (int q = 0; q < 5; q++) {
                 int kind = q == 0 ? Ground.kind(level, at, p.x, p.y, p.z) : q == 1 ? Ground.kind(level, at, p.x + side.x, p.y, p.z + side.z) : q == 2 ? Ground.kind(level, at, p.x - side.x, p.y, p.z - side.z)
                         : q == 3 ? Ground.kind(level, at, p.x, p.y + 7, p.z) : Ground.kind(level, at, p.x, p.y - 7, p.z);
-                cost += w * (kind == Ground.VOID ? open ? 0 : 0.35 : kind == Ground.FLUID ? 0.8 : kind == Ground.BUILT ? 2.5 : kind == Ground.HARD ? 2 : kind == Ground.UNKNOWN ? 0.04 : 0);
+                cost += w * (kind == Ground.VOID ? open ? 0 : 0.35 : kind == Ground.FLUID ? 0.8 : kind == Ground.BUILT ? open ? 2.5 : 1.2 : kind == Ground.HARD ? 2 : kind == Ground.UNKNOWN ? 0.04 : 0);
             }
             // Su propio cuerpo: no puede cruzarse consigo misma
             for (double b = 52 - k * 8; b < me.length(); b += 7) {
