@@ -94,7 +94,8 @@ public class Census extends SavedData {
 
     private Person create(Genome genome, String surname, @Nullable UUID realm, long birthDay) {
         Person p = new Person();
-        p.genome = genome;
+        // Con la misma precision con la que se guarda: asi nada cambia al recargar
+        p.genome = Genome.unpack(genome.pack(), genome.packTraits());
         p.name = Stories.firstName(genome.race(), genome.female(), firstNames(), random);
         p.surname = surname;
         p.realm = realm;

@@ -1,4 +1,4 @@
-# Mi Ejercito y Reinos (Forge 1.20.1) - version 7.1
+# Mi Ejercito y Reinos (Forge 1.20.1) - version 7.2
 
 ## Conseguir el .jar
 **Con GitHub:** pestaña *Actions*, abre la ultima ejecucion y descarga `miejercito-jar`.
@@ -195,14 +195,62 @@ Las mejoras de edificios, murallas y torres solo se ven en ciudades nuevas (sin 
 **Curios** añade ranuras al soldado; **Artifacts** usa esas ranuras (los efectos solo para jugadores no haran nada).
 
 ## Personas
-Cada soldado y vecino tiene nombre, pasado, familia y genetica (altura, anchura, piel, pelo, ojos).
-Razas: humanos, elfos, enanos (+3 de daño como soldados) y gente bestia (perro, gato, lobo).
+Cada soldado y vecino tiene nombre, pasado, familia, caracter, estado de animo, voz y genetica.
 Clic derecho con la mano vacia sobre un vecino (o agachado sobre cualquier NPC) para hablar.
 
-Para hablar **de cualquier cosa**, edita `config/miejercito-ia.properties` (se crea al hablar por primera vez):
-- **Gratis, en tu PC:** instala [Ollama](https://ollama.com), `ollama pull llama3.1` y pon `proveedor=ollama`.
-- **Con API de pago:** `proveedor=anthropic`, `modelo=claude-haiku-5-5`, `clave=TU_CLAVE`.
-  Lo que escribas y la ficha del personaje se envian a ese proveedor.
+### Conversaciones
+Todo lo que dicen lo compone el propio mod: no usa ninguna IA externa, ni internet, ni claves. (El archivo `config/miejercito-ia.properties`
+de versiones anteriores ya no sirve; se puede borrar.)
+
+- En la ventana eliges una de las frases que se te ofrecen o escribes lo que quieras; en *Acciones* estan los botones de siempre.
+- Lo que dicen depende de quien habla y con quien: caracter, raza, edad, oficio, titulo, confianza, animo, hora, tiempo, lugar y lo que ha pasado.
+  Al rey se le trata de majestad; a un amigo, de tu.
+- **Se acuerdan.** Si cuentas que vas a hacer algo ("mañana voy a cruzar el mar"), otro dia te preguntan como fue. Recuerdan tu nombre, lo que te gusta
+  y si les has ofendido.
+- **Entre ellos** charlan de sus cosas, discuten, hacen las paces y se pasan las noticias: bodas, nacimientos, muertes, guerras y tus hazañas.
+- Se enamoran, se casan y tienen hijos, tambien entre razas distintas.
+
+**Añadir frases:** son archivos de texto en `data/miejercito/charla/*.json`. Un paquete de datos con `data/<tu_espacio>/charla/algo.json` suma las suyas, y
+`/reload` las carga. Cada linea puede llevar condiciones y piezas que se combinan:
+
+| Se escribe | Significa |
+|---|---|
+| `[alegre noche] Hola` | solo si es alegre y es de noche (`\|` es "o", `!` es "no", `x3` triplica la probabilidad) |
+| `{pan\|vino}` | una de las dos |
+| `<saludo>` / `<saludo?>` | otra regla / la mitad de las veces |
+| `(tienes/tiene)` | de tu / de usted |
+| `cansad@`, `cansad#`, `cansad%` | segun quien habla, quien escucha o de quien se habla |
+| `$voc`, `$ciudad`, `$hijo`... | un dato |
+
+### Voces
+Hablan de verdad: dicen en voz alta lo mismo que pone el bocadillo. Hay cuatro grabaciones base en castellano (`assets/miejercito/sounds/voces`) y de ellas
+sale una voz propia para cada persona segun su sexo, edad, raza, cuerpo y caracter. No cambia al recargar, los hijos se parecen a sus padres y se hace
+mas grave al crecer. El animo se oye: alegria, tristeza, enfado, miedo, timidez, firmeza al dar una orden, susurro al contar un secreto.
+
+Se ajustan en `config/miejercito-vista.toml`, apartado `voces` (volumen general, de tu conversacion y de las ajenas, distancia, frecuencia y que pasa si
+hablan varios a la vez), y se quitan con el boton *Voces* de la ventana. Sin voces, los textos siguen igual.
+
+**Añadir una voz:** `herramientas/voces/banco.py` graba otra a partir de un modelo de Piper; despues hay que sumarla a `Voice.BANKS` y a `sounds.json`.
+
+### Razas
+| Raza | Rasgos | Don |
+|---|---|---|
+| Humanos | pecas, barbas, cicatrices, lunares | - |
+| Elfos | orejas largas de varias formas | a veces oyen venir la flecha |
+| Enanos | barbas y trenzas | +3 de daño como soldados y mas produccion |
+| Gente perro, gato y lobo | orejas y colas de muchos tipos, pelaje con dibujo | corren al pelear / caen de pie / pegan mas en manada |
+| **Angeles** | alas de tres siluetas, plumas de muchos colores, plumas en las sienes | la luz los cura, curan a quien tienen cerca, no se hacen daño al caer; el fuego les daña mas |
+| **Demonios** | cuernos de cinco formas, cola, orejas puntiagudas, piel y marcas propias | el fuego apenas les quema, de noche aguantan mas; el frio y ahogarse les daña mas |
+| **Kitsune** | orejas de zorro y de una a ocho colas (ocho, cuatro de cada mil) | de noche son rapidos y los rodean fuegos fatuos |
+
+- Orejas, colas y alas se mueven solas: giran hacia quien habla o hacia un ruido, siguen los giros del cuerpo y muestran el animo.
+- Los hijos mezclan los rasgos de sus padres. Si son de razas distintas, salen a uno de los dos y conservan algo del otro (cuernos pequeños, orejas en
+  punta, plumas en las sienes), que puede reaparecer en los nietos.
+- El numero de colas solo es herencia: no hace a nadie mas fuerte ni mas sabio.
+- **La Gran Guerra** entre angeles y demonios acabo hace tres mil años. Cada uno tiene su opinion del otro pueblo, desde el rencor heredado hasta la amistad,
+  y cambia con el trato. Preguntales: no todos cuentan lo mismo, y unos pocos estuvieron alli.
+- Proporcion de cada raza, colas, dones, nacimientos y charlas: `serverconfig/miejercito-sociedad.toml`, dentro de la carpeta del mundo.
+- Las razas nuevas aparecen en ciudades que aun no se hayan generado, y sus reinos en territorios sin descubrir.
 
 ## Limitaciones
 - El equipo de los soldados no se gasta. Las ballestas disparan como arcos.

@@ -14,7 +14,8 @@ public enum Tone {
     TENDER(  0.6F, 1.10F, 0.89F, 0.76F, 0.09F, 0.03F, 0.0F),
     AMUSED(  1.4F, 1.75F, 1.05F, 1.05F, 0.03F, 0.00F, 0.0F),
     SECRET( -0.5F, 0.60F, 0.96F, 0.60F, 0.85F, 0.00F, 0.0F),
-    SURPRISED(3.0F, 1.80F, 1.10F, 1.12F, 0.03F, 0.05F, 0.2F);
+    SURPRISED(3.0F, 1.80F, 1.10F, 1.12F, 0.03F, 0.05F, 0.2F),
+    KEEN(    0.9F, 1.30F, 1.04F, 1.03F, 0.02F, 0.00F, 0.0F);
 
     /** Semitonos de subida, amplitud de la melodia, velocidad, volumen, aire en la voz, temblor y aspereza. */
     final float pitch, range, speed, loud, breath, tremor, tense;

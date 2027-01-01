@@ -142,7 +142,7 @@ final class Social {
         long now = level.getGameTime();
         for (Person p : census.all()) {
             if (!p.alive || p == dead) continue;
-            boolean close = census.closeKin(p, dead) || dead.id.equals(p.mind.lover);
+            boolean close = census.closeKin(p, dead) || p.id.equals(dead.spouse) || dead.id.equals(p.mind.lover);
             if (!close && p.bonds.getOrDefault(dead.id, 0) < 60) continue;
             p.mind.feel(Mood.SAD, now, close ? 48000 : 18000);
             p.mind.remember("duelo", dead.name, dead.id, today);

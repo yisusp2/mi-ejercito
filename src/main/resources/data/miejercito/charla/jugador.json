@@ -110,7 +110,7 @@
 "suenios.final": ["{Me falta tiempo.|Me falta valor.|Me falta dinero, como a todos.}", "Estoy ahorrando poco a poco.", "El año que viene, sin falta."],
 "r.miedo": ["<miedos.abre.solo> <miedos.sigue>"],
 "miedos.abre.solo": ["Lo que más temo es $miedo.", "Hay una cosa que no me deja dormir: $miedo."],
-"r.gustos": ["<gustos.abre>", "Me gusta $gusto. {Y el silencio.|Y que me inviten.|Y los días de mercado.|}"],
+"r.gustos": ["<gustos.abre>", "Lo mío es sencillo: $gusto. {Y el silencio.|Y que me inviten.|Y los días de mercado.|}"],
 "r.gustos.mas": ["¿Y a (ti/usted)?", "<gustos.cierre>"],
 "r.secreto": ["[desconocido] {¿Y a (ti/usted) qué (te/le) importa?|No (te/le) conozco tanto.}", "[conocido timido|desconfiado] {N-no tengo secretos...|[tu] ¿Quién te manda preguntar?}", "[conocido !timido !desconfiado|confianza] <secreto>", "[confianza x3] Solo a (ti/usted) se lo digo. <secreto>", "[repetido x5] Ya he hablado demasiado."],
 "secreto": ["[secreto0] Tengo un mapa que nunca he enseñado a nadie.", "[secreto1] No sé nadar. {Y llevo años diciendo que sí.|}", "[secreto2] Escribo poemas. {Malísimos.|Nadie los ha leído.}", "[secreto3] Una vez robé una gallina. {Le puse Marquesa.|Aún me siento mal.}", "[secreto4] Me mareo si veo sangre.", "[secreto5] Guardo monedas bajo una tabla suelta. {No diré cuál.|}", "[secreto6] No tengo ni idea de caballos. {Solo asiento con la cabeza.|}", "[secreto7] Hablo en sueños. {Y, por lo que dicen, canto.|}"],

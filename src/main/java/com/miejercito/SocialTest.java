@@ -89,6 +89,8 @@ public final class SocialTest {
         Traits t = g.traits();
         p.genome = new Genome(female, g.size(), g.width(), g.breast(), g.melanin(), g.hemoglobin(), g.eumelanin(), g.pheomelanin(), g.eyes(), g.face(), g.style(), race,
                 new Traits(t.ears(), t.tail(), t.horns(), t.wings(), t.plume(), t.pattern(), t.glow(), tails > 0 ? tails : t.tails(), t.marks(), race));
+        p.genome = Genome.unpack(p.genome.pack(), p.genome.packTraits());
+        p.surname = Stories.surname(race, new HashMap<>(), new Random(looks + 9));
         p.name = Stories.firstName(race, female, new HashMap<>(), new Random(looks + 5));
         p.birthDay = Census.today(server) - age;
         CitizenEntity c = MiEjercito.CITIZEN.get().create(l);
@@ -242,8 +244,9 @@ public final class SocialTest {
         step(0, () -> {
             Set<String> voices = new HashSet<>();
             Talks.LOG.forEach(s -> voices.add(s.split("\\|")[0]));
-            check("charlan solos", Talks.LOG.size() > 5, Talks.LOG.size() + " frases de " + voices.size() + " vecinos en 600 ticks; " + (System.nanoTime() - began[0]) / 600 / 10000 / 100.0
-                    + " ms por tick; charlas a la vez ahora " + Talks.count());
+            check("charlan solos", Talks.LOG.size() > 5, Talks.LOG.size() + " frases de " + voices.size() + " vecinos en 600 ticks; " + Math.round(l.getServer().getAverageTickTime() * 100) / 100.0
+                    + " ms de trabajo por tick; charlas a la vez ahora " + Talks.count());
+            l.getEntitiesOfClass(CitizenEntity.class, new net.minecraft.world.phys.AABB(FLOOR).inflate(60)).forEach(CitizenEntity::discard);
             Talks.LOG.stream().limit(14).forEach(s -> LOG.info("SOCIEDAD   {}", s));
             List<String> lines = new ArrayList<>();
             for (Person p : census.all()) if (NATION.equals(p.realm)) lines.add(notes(p));

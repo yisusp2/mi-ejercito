@@ -56,7 +56,7 @@
 "nobles.abre": ["¿(Asistirás/Asistirá) a la recepción, $voc?", "{Qué ambiente tan cargado hay en la corte.|La corte está revuelta.}", "(Tu/Su) casa luce magnífica este año, $voc."],
 "nobles.responde": ["{No me la perdería.|Mi sastre aún no ha terminado.|Dependerá de quién vaya.}", "Uno hace lo que puede con {tan pocas rentas|tantos criados}."],
 "nobles.intriga": ["{Dicen que|Ha llegado a mis oídos que} {cierto conde está arruinado|se prepara una boda de conveniencia|alguien falsificó un sello|el tesorero viaja demasiado}.", "No me ha oído decirlo, pero {hay quien no quiere al heredero|alguien busca aliados fuera}."],
-"nobles.presume": ["Mi linaje se remonta a {doce|veinte|treinta} generaciones.", "Acabo de adquirir {un tapiz|un caballo del sur|una torre}. {Una ganga.|}", "Anoche cené con $rey."],
+"nobles.presume": ["Mi linaje se remonta a {doce|veinte|treinta} generaciones.", "Acabo de adquirir {un tapiz|un caballo del sur|una torre}. {Una ganga.|}", "[con_rey] Anoche cené con $rey."],
 "nobles.presume.responde": ["{Qué encantador.|Qué pintoresco.} El mío se cansó de contar.", "{Fascinante.|No me diga.|Lo había oído. De su propia boca, ayer.}"],
 "nobles.cierre": ["{Siempre es un placer, $voc.|Debemos repetirlo.|Mis saludos a su casa.}"],
 "noble.ante": ["$voc, {el camino está embarrado, tenga cuidado|le deseo buen día|si me permite, tengo una petición}.", "{Mis respetos, $voc.|A su servicio, $voc.} ¿Necesita algo?", "[grunon] $voc. {Los de arriba por aquí abajo.|Cuidado con las botas.}", "[timido] $voc... p-perdón, no (te/le) había visto."],

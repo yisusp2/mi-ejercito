@@ -52,7 +52,8 @@ public class NpcRenderer<T extends PathfinderMob & Identified> extends HumanoidM
 
     /** Bocadillo sobre la cabeza con lo que esta diciendo. */
     private void bubble(T npc, PoseStack pose, MultiBufferSource buffer, int light) {
-        if (entityRenderDispatcher.distanceToSqr(npc) > 256.0D) return;
+        // En el retrato de la ventana no hace falta: ya se lee al lado
+        if (TalkScreen.portrait || entityRenderDispatcher.distanceToSqr(npc) > 256.0D) return;
         String text = ClientTalk.speaking(npc.getId(), npc.level().getGameTime());
         if (text == null) return;
         List<FormattedCharSequence> rows = getFont().split(Component.literal(text), 140);

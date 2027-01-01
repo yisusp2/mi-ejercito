@@ -126,7 +126,8 @@ public final class NpcVoices {
                     }
                 }
                 case CERCANA -> {
-                    if (others.stream().anyMatch(t -> t.far() <= far)) {
+                    // Solo cede el turno a alguien claramente mas cercano: si no, se cortarian sin parar
+                    if (others.stream().anyMatch(t -> t.far() * 0.6 <= far)) {
                         skipped++;
                         return;
                     }

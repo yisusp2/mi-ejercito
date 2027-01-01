@@ -5,7 +5,7 @@ import com.miejercito.voz.Tone;
 /** Como se siente alguien ahora mismo. Lo usan la conversacion, la voz, las orejas, las colas y las alas. El orden se envia por la red. */
 public enum Mood {
     CALM("tranquilo", Tone.CALM), HAPPY("feliz", Tone.HAPPY), SAD("triste", Tone.SAD), ANGRY("enfadado", Tone.ANGRY), AFRAID("asustado", Tone.AFRAID),
-    SHY("cohibido", Tone.SHY), CURIOUS("intrigado", Tone.SURPRISED), LOVING("carinioso", Tone.TENDER), PROUD("orgulloso", Tone.FIRM), SURPRISED("sorprendido", Tone.SURPRISED);
+    SHY("cohibido", Tone.SHY), CURIOUS("intrigado", Tone.KEEN), LOVING("carinioso", Tone.TENDER), PROUD("orgulloso", Tone.FIRM), SURPRISED("sorprendido", Tone.SURPRISED);
 
     /** La etiqueta con la que la piden los textos. */
     public final String tag;

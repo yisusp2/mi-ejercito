@@ -28,9 +28,10 @@ final class SocietyTour {
         ROW.clear();
     }
 
-    private static CitizenEntity put(ServerLevel l, int x, int z, Race race, boolean female, int age, int tails, long looks, float yaw) {
-        CitizenEntity c = SocialTest.citizen(l, AT.offset(x, 0, z), race, female, age, tails, JOBS[(int) Math.floorMod(looks, 6L)], "citizen", looks);
+    private static CitizenEntity put(ServerLevel l, double x, int z, Race race, boolean female, int age, int tails, long looks, float yaw) {
+        CitizenEntity c = SocialTest.citizen(l, AT.offset((int) Math.floor(x), 0, z), race, female, age, tails, JOBS[(int) Math.floorMod(looks, 6L)], "citizen", looks);
         c.setNoAi(true);
+        c.setPos(AT.getX() + x + 0.5, AT.getY(), AT.getZ() + z + 0.5);
         face(c, yaw);
         ROW.add(c);
         return c;
@@ -46,8 +47,8 @@ final class SocietyTour {
     private static void row(String name, Race[] races, int[] tails, int seed, Mood[] moods) {
         PhotoTour.step(70, l -> {
             clear();
-            for (int i = 0; i < 6; i++) put(l, i * 2 - 5, 0, races[i % races.length], i % 2 == 0, 25, tails == null ? 0 : tails[i], seed + i, 180);
-            PhotoTour.camera(l, AT.getX() + 0.5, AT.getY() + 2.1, AT.getZ() - 6.2, new Vec3(AT.getX() + 0.5, AT.getY() + 1.15, AT.getZ() + 0.5));
+            for (int i = 0; i < 6; i++) put(l, i * 1.7 - 3.75, 0, races[i % races.length], i % 2 == 0, 25, tails == null ? 0 : tails[i], seed + i, 180);
+            PhotoTour.camera(l, AT.getX() + 0.5, AT.getY() + 1.9, AT.getZ() - 4.3, new Vec3(AT.getX() + 0.5, AT.getY() + 1.05, AT.getZ() + 0.5));
         }, name + " a frente");
         PhotoTour.step(50, l -> ROW.forEach(c -> face(c, 20)), name + " b espalda");
         PhotoTour.step(60, l -> {

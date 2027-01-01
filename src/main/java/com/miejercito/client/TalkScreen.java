@@ -20,6 +20,9 @@ import java.util.List;
 public class TalkScreen extends Screen {
     private static final int WIDTH = 316, HEIGHT = 240, LOG_LINES = 10;
 
+    /** Mientras se dibuja el retrato. */
+    static boolean portrait;
+
     private record Row(FormattedCharSequence text, int color) {}
 
     private Net.Open info;
@@ -154,8 +157,10 @@ public class TalkScreen extends Screen {
         graphics.fill(x + 6, y + 29, x + 74, y + 130, 0xFF1D242C);
         Entity found = minecraft.level == null ? null : minecraft.level.getEntity(info.entity());
         if (found instanceof LivingEntity npc) {
+            portrait = true;
             InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, x + 40, y + 120, 40,
                     x + 40 - mouseX, y + 55 - mouseY, npc);
+            portrait = false;
         }
         int end = Math.max(0, log.size() - scroll), start = Math.max(0, end - LOG_LINES);
         for (int i = start; i < end; i++) {

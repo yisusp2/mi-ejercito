@@ -17,3 +17,12 @@ programas de `herramientas/quebrantacumbres`, sin material de terceros.
 El modelo, las texturas, las animaciones y los sonidos del Devorador Abisal son propios de este mod; se generan con los programas de
 `herramientas/devorador` y se editan con Blockbench. Sus animaciones las mueve GeckoLib 4 (licencia MIT, Gecko, Eliot, AzureDoom, DerToaster,
 Tslat y Witixin), que se incluye sin modificar dentro del jar.
+
+Las voces de los NPC (`assets/miejercito/sounds/voces`) son grabaciones sintéticas hechas con `herramientas/voces/banco.py` a partir de modelos libres de
+[Piper](https://github.com/rhasspy/piper), procesadas con WORLD. No imitan a ningún actor ni personaje. Los modelos se entrenaron con:
+- `bruno`: es_ES davefx, datos CC0 (David Vázquez, NabuCasa voice-datasets).
+- `martin` y `clara`: es_ES sharvard, Sharvard Corpus (Aubanel, García Lecumberri y Cooke, 2014), CC BY 3.0.
+- `daniela`: es_AR daniela, datos de OpenSLR 61 (Google), CC BY-SA 4.0.
+Se han cortado en difonos y pasado a tono constante. El sintetizador que las une es propio de este mod.
+
+Las piezas de las razas (alas, cuernos, colas, orejas, barbas) y su textura son propias; la lámina se genera con `herramientas/razas/lamina.py`.
