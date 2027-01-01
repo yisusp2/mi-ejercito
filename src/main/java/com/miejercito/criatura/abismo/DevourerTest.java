@@ -153,7 +153,7 @@ public final class DevourerTest {
         farthest = Math.max(farthest, now.distanceTo(from));
         turned = Math.max(turned, Math.abs(net.minecraft.util.Mth.wrapDegrees(beast.getYRot() - yaw)));
         yaw = beast.getYRot();
-        still = d < 0.02 ? still + 1 : 0;
+        still = d < 0.02 && beast.getMood() != DevoradorAbisal.Mood.RESTING ? still + 1 : 0;
         longestStill = Math.max(longestStill, still);
         last = now;
         if (time % 5 == 0) {
@@ -167,6 +167,8 @@ public final class DevourerTest {
     }
 
     private void report(String name) {
+        // Una pausa dura como mucho doscientos ticks
+        if (longestStill > 280) LOG.error("DEVORADOR FALLO: atascado {} ticks en {}", longestStill, name);
         LOG.info("DEVORADOR {}: vida {}/{}, recorrido {} bloques, lejos {}, desnivel {}, velocidad maxima {} b/s, giro maximo {} grados/tick, parado como mucho {} ticks, cuerpo en la roca {} de {} muestras, animos {}, gestos {}, objetivos {}",
                 name, (int) beast.getHealth(), (int) beast.getMaxHealth(), (int) path, (int) farthest, (int) climb, String.format("%.1f", fastest * 20), String.format("%.1f", turned), longestStill, inRock, samples, moods, acts, targets);
     }
@@ -292,12 +294,12 @@ public final class DevourerTest {
                 if (time == 1) load(canyon, 112, true);
                 if (time == 300) {
                     beast = put(water(canyon, 10), 130);
-                    beast.hunger = 99999;
+                    beast.hunger = 2390;
                     begin();
                     time = 300;
                 }
                 if (time > 300) watch();
-                if (time == 2700) {
+                if (time == 5100) {
                     report("patrulla en el canion");
                     load(canyon, 112, false);
                     next();
@@ -307,7 +309,7 @@ public final class DevourerTest {
                 if (time == 1) load(trench, 112, true);
                 if (time == 300) {
                     beast = put(water(trench, 30), 220);
-                    beast.hunger = 99999;
+                    beast.hunger = 2390;
                     begin();
                     time = 300;
                 }

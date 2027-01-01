@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# El jar tal como se instala, solo, en un servidor Forge limpio: GeckoLib tiene que ir dentro y el Devorador tiene que funcionar.
+set -u
+jar=$(realpath "$(ls jar/*.jar | head -1)")
+unzip -l "$jar" | grep -i "jarjar"
+mkdir -p servidor/mods && cd servidor
+forge=1.20.1-47.4.0
+curl -fsSL --retry 4 -o instalador.jar "https://maven.minecraftforge.net/net/minecraftforge/forge/$forge/forge-$forge-installer.jar" || exit 1
+java -jar instalador.jar --installServer > instalar.log 2>&1 || { tail -50 instalar.log; exit 1; }
+cp "$jar" mods/
+echo "eula=true" > eula.txt
+printf 'level-seed=12345\nonline-mode=false\nmax-tick-time=-1\ndifficulty=normal\n' > server.properties
+mkfifo entrada
+sh run.sh nogui < entrada > servidor.log 2>&1 &
+exec 3> entrada
+esperar() { for _ in $(seq "$2"); do grep -q "$1" servidor.log && return 0; grep -q "crash report has been saved\|Failed to start" servidor.log && return 1; sleep 1; done; return 1; }
+fallo() { echo "FALLO: $1"; tail -80 servidor.log | cut -c1-300; exit 1; }
+esperar 'Done (' 600 || fallo "el servidor no arranca"
+echo "reino prueba_devorador" >&3
+esperar 'DEVORADOR patrulla en la llanura' 400 || fallo "el Devorador no funciona en el jar instalado"
+echo "stop" >&3
+sleep 25
+grep -iE "geckolib|DEVORADOR (pat|FALLO|tiempo)" servidor.log | cut -c1-400 | head
+grep -nE "/ERROR|Exception" servidor.log | head
+exit 0

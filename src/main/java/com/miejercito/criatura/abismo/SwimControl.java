@@ -19,7 +19,8 @@ public class SwimControl extends MoveControl {
     private double wanted, pace;
     private float turn = 1.6F;
     private Vec3 course = new Vec3(0, 0, 1);
-    private int think, trapped, reverse;
+    private int think, trapped, reverse, blocked;
+    private Vec3 last = Vec3.ZERO, escape = Vec3.ZERO;
     private boolean straight;
 
     SwimControl(DevoradorAbisal beast) {
@@ -76,16 +77,22 @@ public class SwimControl extends MoveControl {
             target *= Mth.clamp(0.35 + 0.65 * line, 0.25, 1);
         }
         boolean nose = beast.noseInRock();
-        if (nose && !straight) {
-            if (++trapped > 30 && reverse == 0) reverse = 26;
-            target = 0;
+        // Empuja y no avanza: lo que roza no es el morro, sino el cuerpo
+        blocked = Math.abs(pace) > 0.04 && beast.position().distanceTo(last) < Math.abs(pace) * 0.4 ? blocked + 1 : Math.max(0, blocked - 2);
+        last = beast.position();
+        if ((nose || blocked > 12) && !straight) {
+            if (++trapped > 30 && reverse == 0) {
+                reverse = 50;
+                escape = wayOut(centre);
+            }
+            if (nose) target = 0;
         } else if (trapped > 0) trapped--;
         float push = 1;
         if (reverse > 0) {
             reverse--;
-            target = -0.14;
+            target = nose ? -0.10 : 0.03;
             push = 2.4F;
-            if (reverse == 0) trapped = 0;
+            if (reverse == 0) trapped = blocked = 0;
         }
         float rate = turn * (nose ? 1.8F : 1);
         float yaw = (float) (Mth.atan2(course.z, course.x) * Mth.RAD_TO_DEG) - 90, pitch = (float) -(Mth.atan2(course.y, course.horizontalDistance()) * Mth.RAD_TO_DEG);
@@ -101,7 +108,22 @@ public class SwimControl extends MoveControl {
         beast.yBodyRot = beast.getYRot();
         double step = target > pace ? (straight ? 0.045 : 0.0055 + 0.012 * wanted) : 0.010 * push;
         pace += Mth.clamp(target - pace, -step, step);
-        beast.setDeltaMovement(beast.forward().scale(pace).add(beast.shove()));
+        beast.setDeltaMovement(beast.forward().scale(pace).add(beast.shove()).add(reverse > 0 ? escape : Vec3.ZERO));
+    }
+
+    /** Hacia donde hay mas agua libre, mire a donde mire: se separa de la roca de costado. */
+    private Vec3 wayOut(Vec3 centre) {
+        Vec3 best = Vec3.ZERO;
+        double most = -1;
+        for (int i = 0; i < 10; i++) {
+            double a = i * Math.PI / 4;
+            Vec3 dir = i == 8 ? new Vec3(0, 0.99, 0.1) : i == 9 ? new Vec3(0, -0.99, 0.1) : new Vec3(Math.cos(a), 0.25, Math.sin(a));
+            double free = Waters.clear(beast.level(), centre, dir, 30, 3);
+            if (free <= most) continue;
+            most = free;
+            best = dir;
+        }
+        return best.scale(0.13);
     }
 
     /** La cabeza y el cuerpo los lleva la natacion; el juego no tiene que enderezarlos. */
