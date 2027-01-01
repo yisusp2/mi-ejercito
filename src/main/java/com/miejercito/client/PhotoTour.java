@@ -43,6 +43,8 @@ public final class PhotoTour {
     private static Step current;
     private static Quebrantacumbres model;
     static volatile Vec3 look;
+    /** Deja abierta la ventana de conversacion. */
+    static volatile boolean windows;
     private static BlockPos floor;
 
     @SubscribeEvent
@@ -69,10 +71,11 @@ public final class PhotoTour {
             planned = true;
             if ("abismo".equals(System.getProperty("miejercito.ruta"))) dive();
             else if ("devorador".equals(System.getProperty("miejercito.ruta"))) DevourerTour.plan();
+            else if ("sociedad".equals(System.getProperty("miejercito.ruta"))) SocietyTour.plan();
             else plan();
         }
         mc.options.hideGui = true;
-        if (mc.screen != null) mc.setScreen(null);
+        if (mc.screen != null && !(windows && mc.screen instanceof TalkScreen)) mc.setScreen(null);
         ServerLevel level = mc.getSingleplayerServer().overworld();
         if (look != null) aim(mc, look);
         if (current == null) {

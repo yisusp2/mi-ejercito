@@ -106,6 +106,8 @@ public class TalkScreen extends Screen {
         rebuildWidgets();
     }
 
+    void acting() { show(true); }
+
     void options(String[] labels) {
         options = labels;
         rebuildWidgets();

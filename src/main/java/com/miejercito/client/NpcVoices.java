@@ -53,6 +53,7 @@ public final class NpcVoices {
 
     private static final Map<Integer, CompletableFuture<VoiceBank>> BANKS = new ConcurrentHashMap<>();
     private static final List<Talking> PLAYING = new ArrayList<>();
+    private static final boolean TRACE = Boolean.getBoolean("miejercito.fotos");
     /** Para las pruebas. */
     static int spoken, cut, skipped;
     static double seconds;
@@ -143,6 +144,7 @@ public final class NpcVoices {
         PLAYING.add(sound);
         spoken++;
         seconds += pcm.length / (double) Talking.RATE;
+        if (TRACE) LogUtils.getLogger().info("VOZ {} {} {}s: {}", Voice.BANKS[m.voice().bank()], Tone.at(m.tone()), Math.round(pcm.length * 10.0 / Talking.RATE) / 10.0, m.text());
         mc.getSoundManager().play(sound);
     }
 

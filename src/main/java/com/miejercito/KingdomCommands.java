@@ -50,6 +50,9 @@ public final class KingdomCommands {
                 .then(Commands.literal("sitios").executes(c -> com.miejercito.criatura.BeastTest.places(c.getSource().getLevel(), net.minecraft.core.BlockPos.containing(c.getSource().getPosition())))));
         root.then(Commands.literal("prueba_devorador").requires(s -> s.hasPermission(2))
                 .executes(c -> com.miejercito.criatura.abismo.DevourerTest.run(c.getSource().getLevel())));
+        root.then(Commands.literal("prueba_sociedad").requires(s -> s.hasPermission(2))
+                .executes(c -> SocialTest.run(c.getSource().getServer().overworld()))
+                .then(Commands.literal("recargada").executes(c -> SocialTest.reload(c.getSource().getServer().overworld()))));
         root.then(Commands.literal("contar_muebles").requires(s -> s.hasPermission(2))
                 .executes(c -> SelfTest.countFurniture(c.getSource())));
         root.then(Commands.literal("diplomacia").executes(KingdomCommands::diplomacy));
