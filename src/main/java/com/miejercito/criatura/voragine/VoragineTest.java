@@ -245,8 +245,8 @@ public final class VoragineTest {
             double a = i * 2.4, r = 7 * Math.sqrt(i), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
             if (!Ground.opening(level, px, pz, 12, 8)) continue;
             Vec3 at = new Vec3(px, Ground.top(level, px, pz), pz);
-            // Sin cactus al lado: pincharian a quien se ponga aqui, y eso tambien se oye
-            if (level.getBlockStates(new AABB(at, at).inflate(1.2, 0, 1.2).expandTowards(0, 2, 0)).noneMatch(b -> b.is(Blocks.CACTUS))) return at;
+            // Ni dentro de un arbol ni junto a un cactus: quien se ponga ahi se haria danio, y eso tambien se oye
+            if (level.getBlockStates(new AABB(at, at).inflate(1.6, 0, 1.6).expandTowards(0, 3, 0).move(0, 0.1, 0)).noneMatch(b -> b.blocksMotion() && !b.is(net.minecraft.tags.BlockTags.SAND))) return at;
         }
         return null;
     }
