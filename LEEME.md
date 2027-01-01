@@ -155,7 +155,7 @@ oscuridad, V: rugido, B: manto, clic izquierdo con la mano vacia: mordisco. Todo
 sombria, que vuelve antes a oscuras.
 
 - **Ajustes:** `saves/tu_mundo/serverconfig/miejercito-dragon-sombrio.toml` (nidos, huevos, incubacion, crecimiento, vida, danio, habilidades...).
-  La separacion entre nidos esta en `worldgen/structure_set/nidos_sombrios.json` y se cambia con un paquete de datos.
+  Entre un nido y otro hay siempre 400 bloques por lo menos.
 - **Probarlo ya:** huevo generador y huevo de verdad en la pestania del mod.
 - **Modelo:** `herramientas/dragon_sombrio/*.bbmodel`, uno por edad, mas el huevo. Todo son cubos: se abren con Blockbench. `exportar.py` los genera
   enteros desde `forma.py` (medidas y piezas), `pintura.py` (textura) y `animaciones.py`, y `sonidos.py` crea las voces. Los huesos `_luz` brillan

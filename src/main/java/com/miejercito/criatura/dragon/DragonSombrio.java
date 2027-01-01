@@ -557,10 +557,6 @@ public class DragonSombrio extends PathfinderMob implements GeoEntity, OwnableEn
         if (!level().isClientSide) setFlying(false);
     }
 
-    /** A un cuerpo asi no lo ahoga una rama. */
-    @Override
-    public boolean isInvulnerableTo(DamageSource source) { return !isBaby() && source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) || super.isInvulnerableTo(source); }
-
     @Override
     protected void tickDeath() {
         if (++deathTime < DragonAct.DEATH.length || level().isClientSide || isRemoved()) return;
