@@ -46,6 +46,7 @@ final class Motion {
         double sum = 0, min = 1e9;
         int[] ahead = cover > 12 ? new int[] {0, 14, 28, 42} : lowest ? new int[] {2, 10, 19, 29, 40, 52, 66} : new int[] {4, 12, 20};
         for (int d : ahead) {
+            if (d > 2 && d > span) continue;
             double y = Ground.guess(level, p.x + f.x * d, p.z + f.z * d);
             if (lowest && cover <= 12) {
                 // A ras de suelo tambien cuentan los lados, y un barranco se ve venir: cuanto mas lejos, mas margen queda para bajar
@@ -89,16 +90,18 @@ final class Motion {
         return false;
     }
 
-    private double roof = 1e9, fuss = 1;
+    /** Techo al que se ajusta, lo que le importan los estorbos y hasta donde mira: al ir a salir, lo que hay pasado el sitio no cuenta. */
+    private double roof = 1e9, fuss = 1, span = 1e9;
 
     /** Se acerca por debajo al sitio por el que va a salir, a la hondura justa para empinarse. */
     void approach(ServerLevel level, Vec3 exit, double pace) {
         roof = exit.y - 27;
         // En el ultimo tramo va derecha: un rodeo por una cueva la sacaria de su sitio
-        fuss = exit.subtract(me.tip()).horizontalDistance() < 75 ? 0.3 : 1;
+        span = exit.subtract(me.tip()).horizontalDistance();
+        fuss = span < 75 ? 0.3 : 1;
         cruise(level, exit, 5, pace);
         fuss = 1;
-        roof = 1e9;
+        roof = span = 1e9;
     }
 
     /** Avanza bajo tierra (o por encima, si 'cover' es negativo) rodeando cuevas, agua, obras y su propio cuerpo. */
@@ -148,7 +151,7 @@ final class Motion {
         Vec3 p = me.tip(), d = me.dir;
         double cost = 0, floor = level.getMinBuildHeight() + 12;
         boolean open = cover < 0;
-        for (int k = 1; k <= 8 && cost < most; k++) {
+        for (int k = 1; k <= 8 && cost < most && (k == 1 || k * 8 <= span + 4); k++) {
             d = rotate(d, c, 8 / WIDE);
             p = p.add(d.scale(8));
             // Al llegar a su hondura se pone llana: no va a seguir subiendo hasta salir

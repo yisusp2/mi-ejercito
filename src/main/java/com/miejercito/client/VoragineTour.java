@@ -226,6 +226,7 @@ final class VoragineTour {
         });
         step(200, "94 emerge en tierras rojas", l -> {});
         step(170, "95 alzada en tierras rojas", l -> {});
+        step(5, null, l -> LOG.info("VORAGINE {} sale tambien en las tierras rojas: {}", v.getMood() == Mood.ATTACKING || v.getMood() == Mood.EMERGING && v.exposed() ? "bien" : "FALLO", v.getMood()));
         PhotoTour.step(5, l -> LOG.info("FOTOS sonidos {}", Minecraft.getInstance().getSoundManager().getDebugString()), null);
     }
 }
