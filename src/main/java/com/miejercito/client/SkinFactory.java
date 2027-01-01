@@ -1,6 +1,7 @@
 package com.miejercito.client;
 
 import com.miejercito.MiEjercito;
+import com.miejercito.cuerpo.Looks;
 import com.miejercito.reino.Genome;
 import com.miejercito.reino.SkinPainter;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -19,15 +20,29 @@ import java.util.Map;
 public final class SkinFactory {
     private SkinFactory() {}
 
-    private static final Map<String, ResourceLocation> CACHE = new HashMap<>();
+    private record Key(long genes, long traits, String outfit) {}
+
+    private static final int KEPT = 400;
+    /** Las pieles de quien hace mas que no se ve se liberan: antes se quedaban en memoria para siempre. */
+    private static final Map<Key, ResourceLocation> CACHE = new java.util.LinkedHashMap<>(64, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Key, ResourceLocation> old) {
+            if (size() <= KEPT) return false;
+            Minecraft.getInstance().getTextureManager().release(old.getValue());
+            return true;
+        }
+    };
     private static final Map<String, List<ResourceLocation>> FOLDERS = new HashMap<>();
 
-    public static ResourceLocation get(long genes, String outfit) {
-        return CACHE.computeIfAbsent(genes + ":" + outfit, key -> create(genes, outfit));
+    public static ResourceLocation get(long genes, long traits, String outfit) {
+        Key key = new Key(genes, traits, outfit);
+        ResourceLocation ready = CACHE.get(key);
+        if (ready == null) CACHE.put(key, ready = create(genes, traits, outfit));
+        return ready;
     }
 
-    private static ResourceLocation create(long genes, String outfit) {
-        Genome g = Genome.unpack(genes);
+    private static ResourceLocation create(long genes, long traits, String outfit) {
+        Genome g = Genome.unpack(genes, traits);
         String sex = g.female() ? "female" : "male";
         List<ResourceLocation> hairs = list("hair/" + sex);
         int[] hair = new int[64 * 64];
@@ -43,25 +58,23 @@ public final class SkinFactory {
                 read(file("skin/" + sex + "/" + SkinPainter.pick(genes, 1, 5) + ".png")),
                 pick("face", genes, 2),
                 pick("clothing/" + sex + "/" + outfit, genes, 3 + outfit.hashCode()),
-                hair, hairOverlay,
-                palette("color_skin.png", SkinPainter.skinTone(g), SkinPainter.skinRedness(g)),
-                palette("color_hair.png", g.eumelanin(), g.pheomelanin()),
-                SkinPainter.eyeColor(g));
+                hair, hairOverlay, g, looks(g), !outfit.equals("child"));
         NativeImage image = new NativeImage(64, 64, true);
         for (int i = 0; i < pixels.length; i++) image.setPixelRGBA(i % 64, i / 64, swapRedBlue(pixels[i]));
         return Minecraft.getInstance().getTextureManager().register("miejercito_npc", new DynamicTexture(image));
     }
 
-    private static final Map<String, Integer> COLORS = new java.util.HashMap<>();
+    private static final Map<Long, Looks> LOOKS = new java.util.LinkedHashMap<>(64, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Long, Looks> old) { return size() > 600; }
+    };
 
-    static int skinColor(Genome g) {
-        return COLORS.computeIfAbsent("s" + g.pack(),
-                key -> palette("color_skin.png", SkinPainter.skinTone(g), SkinPainter.skinRedness(g)));
-    }
-
-    static int hairColor(Genome g) {
-        return COLORS.computeIfAbsent("h" + g.pack(),
-                key -> palette("color_hair.png", g.eumelanin(), g.pheomelanin()));
+    /** Los colores de alguien; se calculan una vez y se guardan. */
+    static Looks looks(Genome g) {
+        long key = g.pack() * 31 + g.packTraits();
+        Looks ready = LOOKS.get(key);
+        if (ready == null) LOOKS.put(key, ready = Looks.of(g, palette("color_skin.png", SkinPainter.skinTone(g), SkinPainter.skinRedness(g)), palette("color_hair.png", g.eumelanin(), g.pheomelanin())));
+        return ready;
     }
 
     private static ResourceLocation file(String path) {

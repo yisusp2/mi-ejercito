@@ -296,5 +296,41 @@
         "name": "miejercito:devorador_abisal/muerte1"
       }
     ]
+  },
+  "voces.bruno": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "miejercito:voces/bruno",
+        "stream": true
+      }
+    ]
+  },
+  "voces.martin": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "miejercito:voces/martin",
+        "stream": true
+      }
+    ]
+  },
+  "voces.clara": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "miejercito:voces/clara",
+        "stream": true
+      }
+    ]
+  },
+  "voces.daniela": {
+    "category": "voice",
+    "sounds": [
+      {
+        "name": "miejercito:voces/daniela",
+        "stream": true
+      }
+    ]
   }
 }

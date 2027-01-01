@@ -72,7 +72,9 @@ final class Population {
         };
         Race race = nation.race >= 0 ? Race.values()[nation.race]
                 : random.nextBoolean() ? Race.HUMAN : Race.values()[random.nextInt(Race.values().length)];
-        int age = role.equals("prince") ? 8 + random.nextInt(14) : role.equals("king") || role.equals("queen")
+        // Uno de cada doce angeles y demonios ha visto pasar los siglos
+        boolean ancient = race.ancient() && !royal && random.nextInt(12) == 0;
+        int age = ancient ? 3020 + random.nextInt(900) : role.equals("prince") ? 8 + random.nextInt(14) : role.equals("king") || role.equals("queen")
                 ? 30 + random.nextInt(25) : 18 + random.nextInt(35);
         Person person = census.resident(nation.id, female, race, royal ? nation.house : null, age, today);
         person.title = switch (role) {

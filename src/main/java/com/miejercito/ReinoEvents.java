@@ -78,7 +78,32 @@ public final class ReinoEvents {
         Person heir = census.died(person, Census.today(server),
                 event.getSource().getLocalizedDeathMessage(event.getEntity()).getString());
         Population.succession(server, person, heir);
+        long today = Census.today(server);
+        ServerLevel level = (ServerLevel) entity.level();
+        Talks.stop((net.minecraft.world.entity.LivingEntity) entity);
+        Social.mourn(level, census, person, today);
+        if (heir != null && person.realm != null && heir.title == person.title) {
+            Chronicle.get(server).happened(census, "heredero", today, person.realm, heir.fullName(), heir.genome.female(), person.fullName(), heir.id, person.id);
+        }
     }
+
+    /** Las hazanias de los jugadores corren de boca en boca. */
+    @SubscribeEvent
+    public static void onFeat(LivingDeathEvent event) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player) || People.idOf(event.getEntity()) != null || event.getEntity() instanceof net.minecraft.world.entity.player.Player) return;
+        if (event.getEntity().getMaxHealth() < 90) return;
+        Census census = Census.get(player.server);
+        String what = event.getEntity().getType().getDescription().getString();
+        Chronicle.News news = Chronicle.get(player.server).happened(census, "hazania", Census.today(player.server), null, player.getGameProfile().getName(),
+                Chronicle.get(player.server).woman(player.getUUID()), "a " + what, player.getUUID(), null);
+        // Lo vieron los que andaban cerca
+        player.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, player.getBoundingBox().inflate(48)).forEach(e -> {
+            Person p = census.find(People.idOf(e));
+            if (p != null) p.mind.learn(news.id());
+        });
+    }
+
+    private static long spreadDay = -1;
 
     /** La diplomacia avanza una vez por dia de juego con cada jugador conectado. */
     @SubscribeEvent
@@ -87,6 +112,10 @@ public final class ReinoEvents {
                 || level.dimension() != Level.OVERWORLD || level.getGameTime() % 100 != 0) return;
         MinecraftServer server = level.getServer();
         long today = Census.today(server);
+        if (spreadDay != today) {
+            spreadDay = today;
+            Chronicle.get(server).spread(Census.get(server), today, new Random());
+        }
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             Embassy.Envoy envoy = Embassy.get(server).of(player.getUUID());
             if (envoy.lastDay == today) continue;

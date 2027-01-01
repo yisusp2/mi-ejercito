@@ -72,12 +72,12 @@ public class NpcRenderer<T extends PathfinderMob & Identified> extends HumanoidM
     /** Altura y anchura segun los genes. */
     @Override
     protected void scale(T npc, PoseStack pose, float partialTick) {
-        Genome genome = Genome.unpack(npc.genes());
+        Genome genome = npc.genome();
         pose.scale(genome.widthScale(), genome.heightScale(), genome.widthScale());
     }
 
     @Override
     public ResourceLocation getTextureLocation(T npc) {
-        return SkinFactory.get(npc.genes(), npc.isBaby() ? "child" : npc.outfit());
+        return SkinFactory.get(npc.genes(), npc.traits(), npc.isBaby() ? "child" : npc.outfit());
     }
 }

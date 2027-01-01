@@ -55,11 +55,12 @@ public class Census extends SavedData {
             if (mother != null && father != null) return born(mother, father, realm, today - adultAge());
         }
         // Sin parientes: se anotan tambien sus padres, ya fallecidos
-        Person mother = create(Genome.random(random).withSex(true), Stories.surname(surnames(), random), null, today - 200);
+        Genome first = Genome.random(random).withSex(true);
+        Person mother = create(first, Stories.surname(first.race(), surnames(), random), null, today - 200);
         Genome other = Genome.random(random).withSex(false);
         // Casi siempre los dos padres son de la misma raza
         if (random.nextInt(100) < 85) other = other.withRace(mother.genome.race());
-        Person father = create(other, Stories.surname(surnames(), random), null, today - 200);
+        Person father = create(other, Stories.surname(other.race(), surnames(), random), null, today - 200);
         mother.alive = father.alive = false;
         mother.spouse = father.id;
         father.spouse = mother.id;
@@ -71,7 +72,7 @@ public class Census extends SavedData {
     /** Un habitante de un reino del mundo; el apellido es opcional. */
     public Person resident(UUID realm, boolean female, Race race, @Nullable String surname, int age, long today) {
         Person person = create(Genome.random(random).withSex(female).withRace(race),
-                surname != null ? surname : Stories.surname(surnames(), random), realm, today - age);
+                surname != null ? surname : Stories.surname(race, surnames(), random), realm, today - age);
         setDirty();
         return person;
     }
@@ -94,7 +95,7 @@ public class Census extends SavedData {
     private Person create(Genome genome, String surname, @Nullable UUID realm, long birthDay) {
         Person p = new Person();
         p.genome = genome;
-        p.name = Stories.firstName(genome.female(), firstNames(), random);
+        p.name = Stories.firstName(genome.race(), genome.female(), firstNames(), random);
         p.surname = surname;
         p.realm = realm;
         p.birthDay = birthDay;

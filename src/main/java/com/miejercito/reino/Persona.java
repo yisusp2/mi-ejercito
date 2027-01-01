@@ -26,6 +26,20 @@ public record Persona(Trait trait, String village, String parentsTrade, String c
         }
     }
 
+    /** La otra cara del caracter: con la primera salen sesenta y cuatro maneras de ser. */
+    public enum Manner {
+        KIND("amable"), PROUD("orgulloso"), WARY("desconfiado"), STRICT("estricto"), JOKER("bromista"), ROMANTIC("romantico"), SERENE("sereno"), GLOOMY("melancolico");
+
+        public final String tag;
+
+        Manner(String tag) { this.tag = tag; }
+    }
+
+    public static Manner manner(java.util.UUID id) {
+        long mixed = (id.getMostSignificantBits() * 31 + id.getLeastSignificantBits()) * 0x9E3779B97F4A7C15L;
+        return Manner.values()[(int) Math.floorMod(mixed >>> 20, (long) Manner.values().length)];
+    }
+
     private static final String[] VILLAGES = {"Fuenclara", "Robleda", "Puerto Sal", "Valdehierro", "Las Brumas",
             "Peñalta", "Vado Viejo", "Torre Ceniza", "Aldea del Cuervo", "Mirasierra", "Juncal", "Cañada Honda"};
     private static final String[] TRADES = {"pastores", "pescadores", "herreros", "mercaderes ambulantes",
@@ -54,14 +68,29 @@ public record Persona(Trait trait, String village, String parentsTrade, String c
             "le asusta la sangre", "guarda monedas bajo una tabla suelta", "finge entender de caballos",
             "habla dormido"};
 
-    public static Persona of(Person person) {
-        Random r = new Random(person.id.getMostSignificantBits() ^ person.id.getLeastSignificantBits());
+    public static Persona of(Person person) { return of(person.id); }
+
+    public static Persona of(java.util.UUID id) {
+        Random r = new Random(id.getMostSignificantBits() ^ id.getLeastSignificantBits());
         return new Persona(Trait.values()[r.nextInt(Trait.values().length)], one(VILLAGES, r), one(TRADES, r),
                 one(CHILDHOODS, r), one(TURNS, r), one(REASONS, r), one(DREAMS, r), one(FEARS, r), one(LIKES, r),
                 one(SECRETS, r));
     }
 
     private static String one(String[] options, Random r) { return options[r.nextInt(options.length)]; }
+
+    /** En que punto de cada lista cae su vida: infancia, giro, razon y secreto. Los textos tienen una version propia de cada uno. */
+    public List<String> tags() {
+        return List.of("infancia" + at(CHILDHOODS, childhood), "giro" + at(TURNS, turningPoint), "razon" + at(REASONS, reason), "secreto" + at(SECRETS, secret),
+                "aficion" + at(LIKES, likes), "miedo" + at(FEARS, fear), "suenio" + at(DREAMS, dream));
+    }
+
+    private static int at(String[] options, String value) { return java.util.Arrays.asList(options).indexOf(value); }
+
+    /** Lo mismo dicho por el: "sus hazanias" pasa a "mis hazanias". */
+    public static String mine(String text) {
+        return text.replace("sus hazañas", "mis hazañas").replace("quedarse", "quedarme").replace("lo recuerde", "me recuerde");
+    }
 
     public List<String> story() {
         return List.of("Carácter: " + trait.label + ". Le gusta " + likes + ".",

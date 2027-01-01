@@ -30,7 +30,7 @@ final class NpcGoals {
 
         @Override
         public boolean canUse() {
-            if (!enabled.getAsBoolean() || npc.getTarget() != null || !npc.level().isNight()
+            if (!enabled.getAsBoolean() || npc.getTarget() != null || Talks.busy(npc) || !npc.level().isNight()
                     || !npc.hasRestriction()) return false;
             return npc.blockPosition().distSqr(npc.getRestrictCenter()) > 9.0D;
         }
@@ -53,7 +53,7 @@ final class NpcGoals {
         private final BooleanSupplier enabled;
         @Nullable private LivingEntity friend;
         private int time;
-        private boolean met;
+        private boolean met, talking;
 
         Chat(PathfinderMob npc, BooleanSupplier enabled) {
             this.npc = npc;
@@ -63,10 +63,11 @@ final class NpcGoals {
 
         @Override
         public boolean canUse() {
-            if (!enabled.getAsBoolean() || npc.getTarget() != null || npc.getRandom().nextInt(300) != 0) return false;
+            if (!enabled.getAsBoolean() || npc.getTarget() != null || SocialConfig.chatty() == 0
+                    || npc.getRandom().nextInt(Math.max(10, 30000 / SocialConfig.chatty())) != 0 || Talks.busy(npc)) return false;
             List<LivingEntity> others = npc.level().getEntitiesOfClass(LivingEntity.class,
                     npc.getBoundingBox().inflate(8.0D, 3.0D, 8.0D),
-                    e -> e != npc && e.isAlive() && (e instanceof Identified || e instanceof AbstractVillager));
+                    e -> e != npc && e.isAlive() && (e instanceof Identified || e instanceof AbstractVillager) && !Talks.busy(e) && !Conversations.occupied(e));
             if (others.isEmpty()) return false;
             friend = others.get(npc.getRandom().nextInt(others.size()));
             return true;
@@ -80,11 +81,14 @@ final class NpcGoals {
         @Override
         public void start() {
             time = 120;
-            met = false;
+            met = talking = false;
         }
 
         @Override
-        public void stop() { friend = null; }
+        public void stop() {
+            friend = null;
+            Talks.stop(npc);
+        }
 
         @Override
         public boolean requiresUpdateEveryTick() { return true; }
@@ -105,9 +109,13 @@ final class NpcGoals {
             }
             if (!met) {
                 met = true;
-                Social.meet(npc, friend);
+                // Si se les oye, se quedan hasta que acaben de hablar
+                int rest = Social.meet(npc, friend);
+                talking = rest > 100;
+                time = Math.max(time, rest);
             }
-            if (time % 40 == 0 && npc.level() instanceof ServerLevel level) {
+            if (talking && !Talks.busy(npc)) time = Math.min(time, 20);
+            if (time % 60 == 0 && npc.level() instanceof ServerLevel level) {
                 level.sendParticles(ParticleTypes.NOTE, npc.getX(), npc.getEyeY() + 0.6D, npc.getZ(), 1,
                         0.2D, 0.1D, 0.2D, 0.0D);
             }

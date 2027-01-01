@@ -42,11 +42,33 @@ public final class Stories {
         return best.get(random.nextInt(best.size()));
     }
 
-    public static String firstName(boolean female, Map<String, Integer> used, Random random) {
-        return fresh(female ? FEMALE : MALE, used, random);
+    private static final String[] ANGEL_MALE = {"Ariel", "Cael", "Uriel", "Azael", "Elian", "Haniel", "Jofiel", "Levian", "Micah", "Nathiel", "Oriel", "Rafiel", "Sariel", "Tadiel", "Zadiel", "Zuriel", "Amiel", "Baraquiel", "Dariel", "Evandiel"};
+    private static final String[] ANGEL_FEMALE = {"Ariadel", "Aurelia", "Celeste", "Eliane", "Evangelina", "Gabriela", "Isaura", "Lucela", "Mariel", "Noemí", "Orela", "Serafina", "Thaliel", "Umbriel", "Yaliel", "Zafira", "Alais", "Betsabé", "Dariela", "Liriel"};
+    private static final String[] ANGEL_SURNAMES = {"de Aurelis", "Alaclara", "del Alba", "Plumablanca", "Cantoclaro", "de las Cumbres", "Vientoalto", "Lumbreclara", "Alagrís", "del Concilio", "Manoabierta", "Altocielo"};
+    private static final String[] DEMON_MALE = {"Azkar", "Belem", "Draven", "Ezran", "Gorvan", "Ikaro", "Kazim", "Malkor", "Naharo", "Orias", "Razan", "Sorek", "Tarek", "Ulvar", "Velkar", "Xarel", "Zagan", "Amduk", "Brasko", "Kaím"};
+    private static final String[] DEMON_FEMALE = {"Ishtara", "Naama", "Azura", "Brasa", "Dalila", "Ember", "Ishara", "Kalia", "Lilit", "Morana", "Nyx", "Rahaba", "Sabra", "Tamar", "Vashti", "Xenia", "Zahra", "Zulema", "Ravenna", "Kira"};
+    private static final String[] DEMON_SURNAMES = {"de Brasamar", "Cuernonegro", "Ascuaviva", "del Noveno Hogar", "Cenizal", "Tejedor", "Colaparda", "de los Callados", "Humoalto", "Rescoldo", "Fraguahonda", "Cuernorroto"};
+    private static final String[] KITSUNE_MALE = {"Akio", "Daichi", "Haru", "Hayato", "Hiro", "Isamu", "Kaito", "Kenta", "Kohaku", "Makoto", "Nao", "Ren", "Riku", "Ryo", "Shiro", "Sora", "Takeo", "Toma", "Yuki", "Yuto"};
+    private static final String[] KITSUNE_FEMALE = {"Aiko", "Akari", "Aoi", "Chiyo", "Emi", "Hana", "Hikari", "Himari", "Kaede", "Kiku", "Kiyomi", "Mei", "Michiko", "Mio", "Natsuki", "Rin", "Sakura", "Suzu", "Tamami", "Yume"};
+    private static final String[] KITSUNE_SURNAMES = {"Inari", "Kazehaya", "Kitamura", "Kuzunoha", "Mizuhara", "Morikawa", "Shirayuki", "Tachibana", "Tsukino", "Yamabuki", "Hoshizora", "Akatsuki"};
+
+    public static String firstName(Race race, boolean female, Map<String, Integer> used, Random random) {
+        return fresh(switch (race) {
+            case ANGEL -> female ? ANGEL_FEMALE : ANGEL_MALE;
+            case DEMON -> female ? DEMON_FEMALE : DEMON_MALE;
+            case KITSUNE -> female ? KITSUNE_FEMALE : KITSUNE_MALE;
+            default -> female ? FEMALE : MALE;
+        }, used, random);
     }
 
-    public static String surname(Map<String, Integer> used, Random random) { return fresh(SURNAMES, used, random); }
+    public static String surname(Race race, Map<String, Integer> used, Random random) {
+        return fresh(switch (race) {
+            case ANGEL -> ANGEL_SURNAMES;
+            case DEMON -> DEMON_SURNAMES;
+            case KITSUNE -> KITSUNE_SURNAMES;
+            default -> SURNAMES;
+        }, used, random);
+    }
 
     public static String surname(Random random) { return pick(SURNAMES, random); }
 

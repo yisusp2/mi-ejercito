@@ -80,6 +80,10 @@ import java.util.function.Predicate;
 public class SoldierEntity extends PathfinderMob implements Identified {
     private static final EntityDataAccessor<Long> GENOME =
             SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Long> TRAITS =
+            SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Byte> MOOD =
+            SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<String> FULL_NAME =
             SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Boolean> RAIDER =
@@ -224,7 +228,7 @@ public class SoldierEntity extends PathfinderMob implements Identified {
     /** La caja de colision sigue a la genetica. */
     @Override
     public EntityDimensions getDimensions(Pose pose) {
-        Genome genome = Genome.unpack(genes());
+        Genome genome = genome();
         return genes() == 0L ? super.getDimensions(pose)
                 : super.getDimensions(pose).scale(Math.min(1.0F, genome.widthScale()),
                         Math.min(1.0F, genome.heightScale()));
@@ -233,11 +237,19 @@ public class SoldierEntity extends PathfinderMob implements Identified {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (GENOME.equals(key)) refreshDimensions();
+        if (GENOME.equals(key) || TRAITS.equals(key)) refreshDimensions();
     }
 
     @Override
     public long genes() { return entityData.get(GENOME); }
+
+    @Override
+    public long traits() { return entityData.get(TRAITS); }
+
+    @Override
+    public int mood() { return entityData.get(MOOD); }
+
+    void mood(com.miejercito.reino.Mood mood) { entityData.set(MOOD, (byte) mood.ordinal()); }
 
     @Override
     public String outfit() {
@@ -316,6 +328,7 @@ public class SoldierEntity extends PathfinderMob implements Identified {
             census.setDirty();
         }
         String title = person.title.label(person.genome.female());
+        entityData.set(TRAITS, person.genome.packTraits());
         entityData.set(GENOME, person.genome.pack());
         getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(2.0D + getRank().ordinal() + strength());
         getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(
@@ -404,6 +417,8 @@ public class SoldierEntity extends PathfinderMob implements Identified {
         entityData.define(KILLS, 0);
         entityData.define(LEADER, false);
         entityData.define(GENOME, 0L);
+        entityData.define(TRAITS, 0L);
+        entityData.define(MOOD, (byte) 0);
         entityData.define(FULL_NAME, "");
         entityData.define(RAIDER, false);
     }
@@ -485,7 +500,7 @@ public class SoldierEntity extends PathfinderMob implements Identified {
 
     /** Los enanos pegan mas fuerte. */
     private double strength() {
-        return Genome.unpack(genes()).race() == com.miejercito.reino.Race.DWARF ? 3.0D : 0.0D;
+        return genome().race() == com.miejercito.reino.Race.DWARF ? 3.0D : 0.0D;
     }
 
     public void addKill() {
@@ -713,6 +728,7 @@ public class SoldierEntity extends PathfinderMob implements Identified {
         if (nationGuard && !sentry && order == Order.GUARD) order = Order.FREE;
         if (forcedTarget != null && !forcedTarget.isAlive()) forcedTarget = null;
         if (personId == null || genes() == 0L || tickCount % 100 == 0) updateIdentity();
+        if (personId != null && tickCount % 20 == getId() % 20) Soul.pulse(this, personId);
         if (order == Order.FREE && guardPos.equals(BlockPos.ZERO)) guardPos = blockPosition();
         // En plena pelea no hay limite de zona: si no, dejan de perseguir a pocos pasos de su puesto
         if (order == Order.FREE && getTarget() == null && alert == null) {
@@ -1038,6 +1054,7 @@ public class SoldierEntity extends PathfinderMob implements Identified {
         if (personId != null) tag.putUUID("Person", personId);
         if (realmId != null) tag.putUUID("Realm", realmId);
         tag.putLong("Genes", entityData.get(GENOME));
+        tag.putLong("Traits", entityData.get(TRAITS));
         tag.putString("FullName", entityData.get(FULL_NAME));
         tag.putString("Mode", mode.name());
         tag.put("GuardPos", NbtUtils.writeBlockPos(guardPos));
@@ -1071,6 +1088,7 @@ public class SoldierEntity extends PathfinderMob implements Identified {
         entityData.set(RAIDER, tag.getBoolean("Raider"));
         if (tag.hasUUID("Person")) personId = tag.getUUID("Person");
         if (tag.hasUUID("Realm")) realmId = tag.getUUID("Realm");
+        entityData.set(TRAITS, tag.getLong("Traits"));
         entityData.set(GENOME, tag.getLong("Genes"));
         entityData.set(FULL_NAME, tag.getString("FullName"));
         setCustomNameVisible(true);

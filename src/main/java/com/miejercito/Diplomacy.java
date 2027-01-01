@@ -58,6 +58,7 @@ public final class Diplomacy {
                 } else {
                     r.stance = action.equals("comercio") ? Embassy.Stance.TRADE : Embassy.Stance.ALLIANCE;
                     say(player, ruler + " acepta: " + stance(r.stance) + " con " + other.name);
+                    if (r.stance == Embassy.Stance.ALLIANCE) news(player, other, "alianza");
                 }
             }
             case "guerra" -> {
@@ -71,10 +72,21 @@ public final class Diplomacy {
                     r.score = -20;
                     dismissRaiders(player, other.id);
                     say(player, "Paz firmada con " + other.name);
+                    news(player, other, "paz");
                 }
             }
             default -> { }
         }
+    }
+
+    /** Los subditos de ese reino hablaran de ello. */
+    private static void news(ServerPlayer player, NationData.Nation nation, String kind) {
+        var server = player.server;
+        com.miejercito.reino.Chronicle chronicle = com.miejercito.reino.Chronicle.get(server);
+        com.miejercito.reino.Census census = com.miejercito.reino.Census.get(server);
+        long today = com.miejercito.reino.Census.today(server);
+        chronicle.happened(census, kind, today, nation.id, player.getGameProfile().getName(), chronicle.woman(player.getUUID()), "", player.getUUID(), null);
+        chronicle.spread(census, today, new java.util.Random());
     }
 
     static void say(Player player, String text) { player.sendSystemMessage(net.minecraft.network.chat.Component.literal(text)); }
@@ -85,6 +97,7 @@ public final class Diplomacy {
         Embassy.Relation r = envoy.relation(enemy.id);
         r.stance = Embassy.Stance.WAR;
         r.score = -100;
+        news(player, enemy, "guerra");
         say(player, "¡Guerra con " + enemy.name + "! Sus soldados te atacarán y cada día enviarán tropas contra ti.");
         ServerLevel level = player.serverLevel();
         for (NationData.Nation ally : NationData.get(player.server).list()) {

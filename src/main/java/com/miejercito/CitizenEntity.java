@@ -93,6 +93,10 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
             SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<String> TITLE =
             SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Long> TRAITS =
+            SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Byte> MOOD =
+            SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<String> FULL_NAME =
             SynchedEntityData.defineId(CitizenEntity.class, EntityDataSerializers.STRING);
 
@@ -168,6 +172,8 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
     protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(GENOME, 0L);
+        entityData.define(TRAITS, 0L);
+        entityData.define(MOOD, (byte) 0);
         entityData.define(JOB, 0);
         entityData.define(CHILD, false);
         entityData.define(TITLE, "");
@@ -195,6 +201,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
     }
 
     private void refresh(Person person) {
+        entityData.set(TRAITS, person.genome.packTraits());
         entityData.set(GENOME, person.genome.pack());
         entityData.set(FULL_NAME, person.fullName());
         entityData.set(TITLE, person.title.label(person.genome.female()));
@@ -247,7 +254,10 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
             if (current != Job.NONE) setJob(Job.NONE);
         } else if (current == Job.NONE) {
             setJob(Job.of(level().getBlockState(jobSite).getBlock()));
-            announce("Ahora soy " + getJob().label.toLowerCase() + ".");
+            Person person = level() instanceof ServerLevel server ? Census.get(server.getServer()).find(personId) : null;
+            String text = "Ahora soy " + getJob().label.toLowerCase() + ".";
+            if (person != null) Conversations.shout(this, person, text, com.miejercito.reino.Mood.PROUD);
+            else announce(text);
         }
     }
 
@@ -268,7 +278,9 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
     void warn(String text) {
         if (!(level() instanceof ServerLevel server) || server.getGameTime() - warnedAt < 2400) return;
         warnedAt = server.getGameTime();
-        announce(text);
+        Person person = Census.get(server.getServer()).find(personId);
+        if (person != null) Conversations.shout(this, person, text, com.miejercito.reino.Mood.CALM);
+        else announce(text);
         for (ServerPlayer player : server.players()) {
             if (player.distanceToSqr(this) < 256.0D) {
                 player.sendSystemMessage(Component.literal(getName().getString() + ": " + text));
@@ -288,7 +300,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
     /** La caja de colision sigue a la genetica. */
     @Override
     public EntityDimensions getDimensions(Pose pose) {
-        Genome genome = Genome.unpack(genes());
+        Genome genome = genome();
         return genes() == 0L ? super.getDimensions(pose)
                 : super.getDimensions(pose).scale(Math.min(1.0F, genome.widthScale()),
                         Math.min(1.0F, genome.heightScale()));
@@ -297,11 +309,19 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (GENOME.equals(key)) refreshDimensions();
+        if (GENOME.equals(key) || TRAITS.equals(key)) refreshDimensions();
     }
 
     @Override
     public long genes() { return entityData.get(GENOME); }
+
+    @Override
+    public long traits() { return entityData.get(TRAITS); }
+
+    @Override
+    public int mood() { return entityData.get(MOOD); }
+
+    void mood(com.miejercito.reino.Mood mood) { entityData.set(MOOD, (byte) mood.ordinal()); }
 
     @Override
     public String outfit() { return entityData.get(TITLE).isEmpty() ? getJob().outfit : "noble"; }
@@ -333,6 +353,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
             Person person = Census.get(server).find(personId);
             if (person != null) refresh(person);
         }
+        if (tickCount % 20 == getId() % 20) Soul.pulse(this, personId);
         // Los nobles no tienen oficio
         if (!isBaby() && entityData.get(TITLE).isEmpty() && tickCount % (getJob() == Job.NONE ? 200 : 40) == 20) {
             updateJob();
@@ -344,7 +365,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
         Job job = getJob();
         if (isBaby() || job == Job.NONE) return;
         // Los enanos rinden mas por su fuerza
-        int extra = Genome.unpack(genes()).race() == Race.DWARF ? 1 : 0;
+        int extra = genome().race() == Race.DWARF ? 1 : 0;
         ItemStack made = produce(job);
         add(made.getItem(), made.getCount() + (made.getMaxStackSize() > 1 ? extra : 0));
         announce("+" + made.getCount() + " " + made.getHoverName().getString());
@@ -389,7 +410,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
     void announce(String text) {
         if (!(level() instanceof ServerLevel server)) return;
         for (ServerPlayer player : server.players()) {
-            if (player.distanceToSqr(this) < 256.0D) Net.send(player, new Net.Bubble(getId(), text, 0));
+            if (player.distanceToSqr(this) < 256.0D) Net.send(player, new Net.Bubble(getId(), text));
         }
     }
 
@@ -470,6 +491,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
         if (realmId != null) tag.putUUID("Realm", realmId);
         tag.putString("JobName", getJob().name());
         tag.putLong("Genes", entityData.get(GENOME));
+        tag.putLong("Traits", entityData.get(TRAITS));
         tag.putString("FullName", entityData.get(FULL_NAME));
         tag.putString("NobleTitle", entityData.get(TITLE));
         tag.putBoolean("Child", isBaby());
@@ -489,6 +511,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
         if (tag.hasUUID("Person")) personId = tag.getUUID("Person");
         if (tag.hasUUID("Realm")) realmId = tag.getUUID("Realm");
         entityData.set(JOB, Job.byName(tag.getString("JobName")).ordinal());
+        entityData.set(TRAITS, tag.getLong("Traits"));
         entityData.set(GENOME, tag.getLong("Genes"));
         entityData.set(FULL_NAME, tag.getString("FullName"));
         entityData.set(TITLE, tag.getString("NobleTitle"));

@@ -1,0 +1,22 @@
+{
+"reglas": {
+"accion.halago.repetido": ["{Ya basta, que me lo voy a creer.|Dos veces en un rato... algo (quieres/quiere).|Para, para.}", "[timido] Y-ya, por favor...", "[orgulloso] Sí, sí. Ya lo sé."],
+"accion.chiste.rie": ["¡{Ja, ja, ja|Ja, ja}! {Muy bueno.|Ese me lo guardo.|Ay, qué malo. Me encanta.}", "[timido] Je, je... {es bueno.|perdón, me río raro.}", "[grunon] ...Ja. {No se lo (digas/diga) a nadie.|Está bien, tiene gracia.}", "[nino] ¡Otra vez, otra vez!"],
+"accion.chiste.no": ["...{No le veo la gracia.|¿Y ya está?|No lo pillo.}", "[sabio] La risa llegará. Algún día.", "[amable] Je... bueno, ha estado bien intentarlo."],
+"accion.chiste.repetido": ["{Ese ya me lo (has/ha) contado.|Otra vez no, por favor.|La segunda vez ya no sorprende.}"],
+"accion.regalo.favorito": ["¡{No puede ser|Mi favorito|Oh}! {¿Cómo (sabías/sabía) que me encanta?|Me (has/ha) alegrado la semana.}", "[grunon] ¿Esto... para mí? {Hum. Gracias. De verdad.|No llores, $yo. No llores.}"],
+"accion.regalo.valioso": ["¡Esto vale una fortuna! {Gracias, $voc.|No sé si puedo aceptarlo. Bueno, sí.}", "[ambicioso] Ahora hablamos el mismo idioma. Gracias, $voc.", "[desconfiado] ¿Y qué (quieres/quiere) a cambio? ...Gracias."],
+"accion.regalo.comida": ["{Gracias, $voc. Tenía hambre.|Qué buena pinta tiene.|Me lo como ahora mismo.}", "[perro|gato|lobo] Ya lo estaba oliendo. ¡Gracias!"],
+"accion.regalo.normal": ["{Gracias por el detalle|Qué amable|No tenías por qué}, $voc.", "[usted] Qué amable, $voc.", "[grunon] Hum. Ya le encontraré un uso."],
+"accion.regalo.repetido": ["{Hoy ya me (has/ha) regalado algo. (Guárdalo/Guárdelo).|Que me (vas/va) a malacostumbrar.}"],
+"accion.comercio.enemigo": ["{No comercio con el enemigo.|Con (tu/su) gente, ni una miga.|Estamos en guerra. Largo de aquí.}"],
+"orden.sigue": ["{Voy (contigo/con usted)|Detrás de (ti/usted)|En marcha}, $voc.", "[valiente] ¡{Adelante|Vamos allá}, $voc!", "[grunon] Otra caminata. Voy.", "[timido] V-voy."],
+"orden.quieto": ["{Aquí me quedo.|De aquí no me muevo.|Espero órdenes, $voc.}", "[grunon] Por fin. Me dolían los pies."],
+"orden.vigila": ["{Nadie pasará por aquí.|Ojos abiertos, $voc.|Yo me encargo.}", "[valiente] ¡Que lo intenten!", "[timido] S-si viene alguien, grito."],
+"orden.descansa": ["{A sus órdenes... y a descansar.|Gracias, $voc. Falta me hacía.|Descanso. Qué palabra tan bonita.}"],
+"orden.arenga": ["¡{Por el reino|A por ellos|Hasta el final}!", "[timido] ¡P-por el reino!", "[leal] ¡Mi espada es suya, $voc!"],
+"orden.arenga.frio": ["Con respeto, $voc: aún casi no nos conocemos.", "{Las palabras bonitas hay que ganárselas.|Primero la paga, luego los discursos.}"],
+"orden.arenga.ya": ["{Ya tengo la sangre caliente.|¡Estoy list@! ¿Dónde están?}"],
+"orden.informe": ["Salud, $vida. Bajas enemigas, $bajas. Escuadrón: $escuadron.", "{Informo|A la orden}: salud $vida, bajas $bajas. Sirvo en $escuadron."]
+}
+}

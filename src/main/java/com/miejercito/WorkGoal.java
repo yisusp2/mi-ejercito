@@ -39,7 +39,7 @@ class WorkGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (citizen.isBaby() || citizen.getTradingPlayer() != null || citizen.getRandom().nextInt(5) != 0
+        if (citizen.isBaby() || citizen.getTradingPlayer() != null || Talks.busy(citizen) || Conversations.occupied(citizen) || citizen.getRandom().nextInt(5) != 0
                 || !(citizen.level() instanceof ServerLevel level)) return false;
         long hour = level.getDayTime() % 24000L;
         BlockPos station = citizen.getJobSite();

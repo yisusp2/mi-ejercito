@@ -3,3 +3,4 @@ build/
 run/
 __pycache__/
 javac.*.args
+__pycache__/

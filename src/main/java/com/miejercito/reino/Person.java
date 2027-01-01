@@ -26,6 +26,7 @@ public class Person {
     public final List<String> history = new ArrayList<>();
     /** Afinidad con otras personas: de -100 (enemigos) a 100 (inseparables). */
     public final Map<UUID, Integer> bonds = new HashMap<>();
+    public Mind mind = new Mind();
 
     public String fullName() { return name + " " + surname; }
 
@@ -39,6 +40,7 @@ public class Person {
         tag.putString("Name", name);
         tag.putString("Surname", surname);
         tag.putLong("Genes", genome.pack());
+        tag.putLong("Traits", genome.packTraits());
         tag.putBoolean("BornHere", bornHere);
         tag.putLong("Birth", birthDay);
         tag.putBoolean("Alive", alive);
@@ -53,6 +55,7 @@ public class Person {
         CompoundTag bondTag = new CompoundTag();
         bonds.forEach((other, value) -> bondTag.putInt(other.toString(), value));
         tag.put("Bonds", bondTag);
+        tag.put("Mind", mind.save());
         return tag;
     }
 
@@ -62,7 +65,7 @@ public class Person {
         p.name = tag.getString("Name");
         p.surname = tag.getString("Surname");
         if (tag.contains("Genes")) {
-            p.genome = Genome.unpack(tag.getLong("Genes"));
+            p.genome = Genome.unpack(tag.getLong("Genes"), tag.getLong("Traits"));
         } else {
             // Partidas anteriores: genes nuevos, conservando el sexo
             p.genome = Genome.random(new java.util.Random(p.id.getLeastSignificantBits()))
@@ -80,6 +83,7 @@ public class Person {
         for (int i = 0; i < list.size(); i++) p.history.add(list.getString(i));
         CompoundTag bondTag = tag.getCompound("Bonds");
         for (String key : bondTag.getAllKeys()) p.bonds.put(UUID.fromString(key), bondTag.getInt(key));
+        p.mind = Mind.load(tag.getCompound("Mind"));
         return p;
     }
 }

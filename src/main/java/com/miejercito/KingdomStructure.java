@@ -184,6 +184,9 @@ public class KingdomStructure extends Structure {
         kingdom.nextInt();
         int race = kingdom.nextBoolean() ? kingdom.nextInt(6) : -1;
         int culture = race >= 0 ? race : kingdom.nextInt(6);
+        // Los reinos de angeles, demonios y kitsune salen de un sorteo aparte: asi no cambian los nombres de los que ya existian
+        Random newer = new Random(context.seed() ^ regionX * 73856093L ^ regionZ * 19349663L ^ 0xA11CE);
+        if (race >= 0 && newer.nextInt(100) < 33) race = 6 + newer.nextInt(3);
         CompoundTag info = new CompoundTag();
         info.putUUID("Nation", UUID.nameUUIDFromBytes(("miejercito:npc:" + regionX + ":" + regionZ)
                 .getBytes(StandardCharsets.UTF_8)));

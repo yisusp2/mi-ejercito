@@ -2,6 +2,7 @@ package com.miejercito.client;
 
 import com.miejercito.Net;
 import com.miejercito.TalkAction;
+import com.miejercito.ViewConfig;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -17,7 +18,7 @@ import java.util.List;
 
 /** Ventana de conversacion: retrato, lo que se dice, acciones y una caja para escribir. */
 public class TalkScreen extends Screen {
-    private static final int WIDTH = 316, HEIGHT = 228, LOG_LINES = 10;
+    private static final int WIDTH = 316, HEIGHT = 240, LOG_LINES = 10;
 
     private record Row(FormattedCharSequence text, int color) {}
 
@@ -27,6 +28,9 @@ public class TalkScreen extends Screen {
     private int scroll;
     private EditBox input;
     private String draft = "";
+    /** Lo que se ofrece decir, y si se ve eso o los botones de acciones. */
+    private String[] options = {};
+    private boolean acting;
 
     TalkScreen(Net.Open info) {
         super(Component.literal(info.name()));
@@ -57,13 +61,29 @@ public class TalkScreen extends Screen {
 
     @Override
     protected void init() {
-        int[] actions = info.actions();
-        TalkAction[] all = TalkAction.values();
-        for (int i = 0; i < actions.length; i++) {
-            int action = actions[i];
-            addRenderableWidget(Button.builder(Component.literal(all[action].label),
-                            b -> Net.toServer(new Net.Act(info.entity(), action)))
-                    .bounds(left() + 6 + (i % 4) * 77, top() + 134 + (i / 4) * 18, 74, 16).build());
+        addRenderableWidget(tab("Conversar", !acting, left() + 6, 74, b -> show(false)));
+        addRenderableWidget(tab("Acciones", acting, left() + 82, 74, b -> show(true)));
+        addRenderableWidget(Button.builder(Component.literal(ViewConfig.voices() ? "Voces: sí" : "Voces: no"), b -> {
+            ViewConfig.voices(!ViewConfig.voices());
+            if (!ViewConfig.voices()) NpcVoices.hushAll();
+            rebuildWidgets();
+        }).bounds(left() + WIDTH - 70, top() + 131, 64, 13).build());
+        if (acting) {
+            int[] actions = info.actions();
+            TalkAction[] all = TalkAction.values();
+            for (int i = 0; i < actions.length; i++) {
+                int action = actions[i];
+                addRenderableWidget(Button.builder(Component.literal(all[action].label),
+                                b -> Net.toServer(new Net.Act(info.entity(), action)))
+                        .bounds(left() + 6 + (i % 4) * 77, top() + 146 + (i / 4) * 18, 74, 16).build());
+            }
+        } else {
+            for (int i = 0; i < options.length && i < 5; i++) {
+                int index = i;
+                addRenderableWidget(Button.builder(Component.literal(font.plainSubstrByWidth(options[i], WIDTH - 24)),
+                                b -> Net.toServer(new Net.Choose(info.entity(), index)))
+                        .bounds(left() + 6, top() + 146 + i * 14, WIDTH - 12, 13).build());
+            }
         }
         input = new EditBox(font, left() + 8, top() + HEIGHT - 20, WIDTH - 66, 16, Component.literal("Escribe"));
         input.setMaxLength(250);
@@ -73,6 +93,22 @@ public class TalkScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Decir"), b -> send())
                 .bounds(left() + WIDTH - 54, top() + HEIGHT - 20, 48, 16).build());
         setInitialFocus(input);
+    }
+
+    private Button tab(String label, boolean on, int x, int width, Button.OnPress press) {
+        Button b = Button.builder(Component.literal(label), press).bounds(x, top() + 131, width, 13).build();
+        b.active = !on;
+        return b;
+    }
+
+    private void show(boolean actions) {
+        acting = actions;
+        rebuildWidgets();
+    }
+
+    void options(String[] labels) {
+        options = labels;
+        rebuildWidgets();
     }
 
     private void send() {

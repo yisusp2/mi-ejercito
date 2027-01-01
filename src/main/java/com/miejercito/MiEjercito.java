@@ -73,6 +73,7 @@ public class MiEjercito {
         ModBlocks.register(bus);
         com.miejercito.criatura.Creatures.register(bus, ITEMS);
         com.miejercito.criatura.abismo.AbyssCreatures.register(bus, ITEMS);
+        VoiceSounds.register(bus);
         ITEMS.register(bus);
         ENTITIES.register(bus);
         MENUS.register(bus);
@@ -80,6 +81,7 @@ public class MiEjercito {
         ModWorld.register(bus);
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, TerrainConfig.SPEC, TerrainConfig.FILE);
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, com.miejercito.criatura.abismo.DevourerConfig.SPEC, com.miejercito.criatura.abismo.DevourerConfig.FILE);
+        ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, SocialConfig.SPEC, SocialConfig.FILE);
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ViewConfig.SPEC, "miejercito-vista.toml");
         Net.register();
         bus.addListener(this::attributes);

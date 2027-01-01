@@ -34,7 +34,7 @@ public class BreastLayer<T extends PathfinderMob & Identified> extends RenderLay
     @Override
     public void render(PoseStack pose, MultiBufferSource buffer, int light, T npc, float limbSwing,
                        float limbSwingAmount, float partialTick, float age, float headYaw, float headPitch) {
-        Genome genome = Genome.unpack(npc.genes());
+        Genome genome = npc.genome();
         if (!genome.female() || npc.isBaby() || npc.isInvisible()
                 || !npc.getItemBySlot(EquipmentSlot.CHEST).isEmpty()) return;
         float size = 0.6F + genome.breast() * 0.6F;
