@@ -128,7 +128,7 @@ final class DragonGoals {
         private boolean warned;
         private double side = 1;
         private Vec3 spot = Vec3.ZERO;
-        private int unseen;
+        private int unseen, dry;
 
         Fight(DragonSombrio d) { super(d); }
 
@@ -141,7 +141,7 @@ final class DragonGoals {
             pause = 0;
             pass = 60;
             aground = 0;
-            unseen = 0;
+            unseen = dry = 0;
             side = random().nextBoolean() ? 1 : -1;
             LivingEntity t = d.getTarget();
             warned = d.provoked > 0 || d.isBaby() || t == null || !(t instanceof Player) && t.getMaxHealth() < 60;
@@ -171,6 +171,12 @@ final class DragonGoals {
             }
             d.setMood(gap < d.getStage().snout * d.size() * 1.6 ? Mood.FIGHTING : Mood.CHASING);
             unseen = d.hasLineOfSight(t) ? 0 : unseen + 1;
+            // Si lleva mucho sin alcanzarlo con nada, lo deja estar
+            dry = t.getLastHurtByMob() == d && t.tickCount - t.getLastHurtByMobTimestamp() < 10 ? 0 : dry + (gap < 12 ? 2 : 1);
+            if (dry > 1400) {
+                d.spurn(t);
+                return;
+            }
             DragonAct act = d.getAct();
             if (act == DragonAct.BREATH) {
                 if (d.isFlying()) strafe(t, gap);
@@ -215,7 +221,8 @@ final class DragonGoals {
                 if (act == DragonAct.BITE || act == DragonAct.BREATH_IN || act == DragonAct.WAVE && d.getActTime() < 16) d.motion.face(t.position(), 8);
                 return;
             }
-            boolean low = high < d.getStage().head * d.size() + 2.5;
+            // Hasta donde llega la boca, por arriba y por abajo
+            boolean deep = high < -2.5 * d.size() - 1, low = !deep && high < d.getStage().head * d.size() + 1.5;
             if (pause == 0 && low && gap < reach + 0.6) {
                 if (Math.abs(off) > 105 && !d.isBaby()) {
                     d.getNavigation().stop();
@@ -243,7 +250,7 @@ final class DragonGoals {
                 }
             }
             // Arriba si no alcanza, si el otro vuela, o para cambiar de ataque
-            boolean wings = d.getStage().ordinal() >= Stage.SUBADULT.ordinal() && (high > d.getStage().head * d.size() + 2.5 && aground > 20 || d.trip.lost() || gap > 30 || aground > 420 && gap > 9 && random().nextInt(60) == 0);
+            boolean wings = d.getStage().ordinal() >= Stage.SUBADULT.ordinal() && (high > d.getStage().head * d.size() + 1.5 && aground > 20 || deep && gap < 12 && aground > 40 || d.trip.lost() || gap > 30 || aground > 420 && gap > 9 && random().nextInt(60) == 0);
             if (wings && d.takeOff()) {
                 aground = 0;
                 pass = 50;

@@ -53,6 +53,8 @@ final class DragonSenses {
         }
         if (d.isBaby()) return d.distanceTo(e) < 16 && d.provoked > 0;
         double far = e.position().distanceTo(Vec3.atCenterOf(d.home())), most = territory(d) * 1.7;
+        // Con un huevo no se aleja por un animal cualquiera
+        if (d.egg != null && !(e instanceof Player) && e != d.getLastHurtByMob()) return far < 32;
         // Con una herida reciente lo persigue un poco mas alla; si no, con echarlo basta
         return far < most || d.provoked > 0 && far < most * 1.5;
     }
@@ -67,7 +69,7 @@ final class DragonSenses {
         double score = 0;
         for (LivingEntity e : d.level().getEntitiesOfClass(LivingEntity.class, box, e -> e != d && d.canAttack(e))) {
             double toNest = e.position().distanceTo(nest), far = d.distanceTo(e);
-            if (home && toNest > reach || !worth(d, e) || !notices(d, e, far, toNest)) continue;
+            if (home && toNest > (d.egg != null && !(e instanceof Player) ? 26 : reach) || d.spurns(e) || !worth(d, e) || !notices(d, e, far, toNest)) continue;
             double s = 100 - far - toNest * 0.6 + (e instanceof Player ? 30 : 0) + (e == d.getLastHurtByMob() ? 60 : 0) + (d.egg != null && toNest < 10 ? 50 : 0);
             if (best == null || s > score) {
                 best = e;
@@ -119,6 +121,7 @@ final class DragonSenses {
         Vec3 post = guard || owner == null ? Vec3.atCenterOf(d.home()) : d.position();
         double reach = guard ? 26 : 12;
         for (Mob m : d.level().getEntitiesOfClass(Mob.class, new AABB(post, post).inflate(reach, 24, reach), d::canAttack)) {
+            if (d.spurns(m)) continue;
             boolean hostile = TargetRules.kindOf(m) == TargetRules.Kind.HOSTILE && worth(d, m);
             if (hostile && (guard || m.getTarget() == d || owner != null && m.getTarget() == owner) && (d.distanceTo(m) < 20 || d.hasLineOfSight(m))) return m;
             if (d.starving() && m instanceof Animal && TargetRules.kindOf(m) != TargetRules.Kind.TAMED && !m.hasCustomName() && !m.isLeashed() && worth(d, m) && d.hasLineOfSight(m)) return m;

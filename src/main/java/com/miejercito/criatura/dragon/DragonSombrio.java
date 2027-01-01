@@ -1078,6 +1078,19 @@ public class DragonSombrio extends PathfinderMob implements GeoEntity, OwnableEn
                 || nested && (s.is(com.miejercito.ModBlocks.FOSSIL_BONE.get()) || s.is(com.miejercito.ModBlocks.ANCESTRAL_BONE.get())) && home().closerThan(blockPosition(), 24);
     }
 
+    /** A quien ha dejado por imposible (donde no llega con nada), y hasta cuando. */
+    @Nullable
+    private UUID spurned;
+    private int spurnedUntil;
+
+    void spurn(LivingEntity e) {
+        spurned = e.getUUID();
+        spurnedUntil = tickCount + 1200;
+        setTarget(null);
+    }
+
+    boolean spurns(LivingEntity e) { return e.getUUID().equals(spurned) && tickCount < spurnedUntil && e != getLastHurtByMob(); }
+
     /** Ticks durante los que se abre paso volando entre los arboles que lo tienen enganchado. Nunca a traves de otra cosa. */
     int squeeze;
 

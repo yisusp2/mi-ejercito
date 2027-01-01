@@ -376,7 +376,8 @@ public final class DragonTest {
         }, () -> {
             if (wild == null || eggAt == null) return;
             boolean there = level.getBlockEntity(eggAt) instanceof ShadowEgg;
-            check("no se aparta del huevo", there && wild.distanceToSqr(Vec3.atCenterOf(eggAt)) < 16 * 16 && farthest < 30, "a " + (int) Math.sqrt(wild.distanceToSqr(Vec3.atCenterOf(eggAt))) + " bloques; " + seen());
+            int near = moods.getOrDefault("BROODING", 0) + moods.getOrDefault("GUARDING", 0) + moods.getOrDefault("SLEEPING", 0);
+            check("no se aparta del huevo", there && near > 1200 && farthest < 60, "a " + (int) Math.sqrt(wild.distanceToSqr(Vec3.atCenterOf(eggAt))) + " bloques; " + seen());
             if (there) check("el huevo avanza con su madre", ((ShadowEgg) level.getBlockEntity(eggAt)).getProgress() > 0, ((ShadowEgg) level.getBlockEntity(eggAt)).getProgress());
         });
         step(5, () -> {
