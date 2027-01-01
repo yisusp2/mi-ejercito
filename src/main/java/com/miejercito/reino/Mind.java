@@ -15,8 +15,9 @@ public class Mind {
     /** Un recuerdo: de que clase, con quien y que dia. El texto depende de la clase. */
     public record Memory(String kind, String text, @Nullable UUID who, long day) {}
 
-    private Mood mood = Mood.CALM;
-    private long moodUntil;
+    /** El animo de ahora y el que habia debajo: un susto o un enfado breve no borran una pena larga. */
+    private Mood mood = Mood.CALM, under = Mood.CALM;
+    private long moodUntil, underUntil;
     /** Dia en que se levanto con el animo de hoy. */
     public long moodDay = -1;
     private final Deque<Memory> memories = new ArrayDeque<>();
@@ -27,13 +28,25 @@ public class Mind {
     @Nullable public UUID lover;
     public long loverSince, lastChild = -100;
 
-    public Mood mood(long now) { return now < moodUntil ? mood : Mood.CALM; }
+    public Mood mood(long now) { return now < moodUntil ? mood : now < underUntil ? under : Mood.CALM; }
 
     /** Un sentimiento fuerte no lo tapa uno cualquiera: la pena por una muerte dura mas que una broma. */
     public void feel(Mood next, long now, int ticks) {
-        if (mood == Mood.SAD && moodUntil - now > 6000 && next != Mood.AFRAID && ticks < moodUntil - now) return;
+        long left = mood == Mood.SAD ? moodUntil - now : under == Mood.SAD ? underUntil - now : 0;
+        if (left > 6000 && ticks < left && next != Mood.AFRAID && next != Mood.ANGRY) return;
+        if (now < moodUntil && moodUntil > now + ticks && mood != next) {
+            if (moodUntil > underUntil) {
+                under = mood;
+                underUntil = moodUntil;
+            }
+        } else if (underUntil <= now + ticks || under == next) underUntil = 0;
         mood = next;
         moodUntil = now + ticks;
+    }
+
+    public void calm() {
+        mood = under = Mood.CALM;
+        moodUntil = underUntil = 0;
     }
 
     public Recent words() { return words; }
@@ -82,6 +95,10 @@ public class Mind {
             tag.putInt("Mood", mood.ordinal());
             tag.putLong("MoodUntil", moodUntil);
         }
+        if (under != Mood.CALM && underUntil > 0) {
+            tag.putInt("Under", under.ordinal());
+            tag.putLong("UnderUntil", underUntil);
+        }
         tag.putLong("MoodDay", moodDay);
         ListTag list = new ListTag();
         for (Memory m : memories) {
@@ -111,6 +128,8 @@ public class Mind {
         Mind m = new Mind();
         m.mood = Mood.at(tag.getInt("Mood"));
         m.moodUntil = tag.getLong("MoodUntil");
+        m.under = Mood.at(tag.getInt("Under"));
+        m.underUntil = tag.getLong("UnderUntil");
         m.moodDay = tag.contains("MoodDay") ? tag.getLong("MoodDay") : -1;
         for (var e : tag.getList("Memories", 10)) {
             CompoundTag t = (CompoundTag) e;

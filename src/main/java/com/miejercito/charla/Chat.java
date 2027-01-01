@@ -205,7 +205,7 @@ public final class Chat {
         String said = Script.dress(library, c, library.grammar.fill(text, c), random);
         if (said.isEmpty()) said = library.grammar.say("r.escucha", c);
         // De vez en cuando es el quien pregunta
-        if (pending == null && !bye && !c.is("mal_trato") && turns > 1 && said.length() < 190 && !said.endsWith("?") && random.nextInt(100) < 38) {
+        if (pending == null && !bye && affinity >= 0 && !tone.equals("enfadado") && !c.is("mal_trato") && turns > 1 && said.length() < 190 && !said.endsWith("?") && random.nextInt(100) < 38) {
             List<Library.Question> fit = library.questions.values().stream()
                     .filter(q -> !asked.contains(q.id()) && q.weight() > 0 && Grammar.holds(q.when(), c.tags)).toList();
             int total = fit.stream().mapToInt(Library.Question::weight).sum(), roll = total == 0 ? 0 : random.nextInt(total);

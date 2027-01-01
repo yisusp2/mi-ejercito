@@ -106,7 +106,7 @@ public final class SocialTest {
     public static void mood(LivingEntity e, Mood mood, int ticks) {
         Person p = person(e);
         p.mind.moodDay = Census.today(e.getServer());
-        p.mind.feel(Mood.CALM, 0, 0);
+        p.mind.calm();
         p.mind.feel(mood, e.level().getGameTime(), ticks);
     }
 
@@ -496,6 +496,12 @@ public final class SocialTest {
         b.kill();
         Person widow = person(a);
         check("duelo", widow.spouse == null && widow.mind.mood(level.getGameTime()) == Mood.SAD && widow.mind.recall("duelo", null) != null, "pierde a su marido: " + widow.mind.mood(level.getGameTime()) + ", recuerda a " + widow.mind.recall("duelo", null).text());
+        Mind grief = new Mind();
+        grief.feel(Mood.SAD, 0, 48000);
+        grief.feel(Mood.HAPPY, 50, 600);
+        boolean deep = grief.mood(60) == Mood.SAD;
+        grief.feel(Mood.ANGRY, 100, 2400);
+        check("la pena queda debajo", deep && grief.mood(200) == Mood.ANGRY && grief.mood(3000) == Mood.SAD && grief.mood(50000) == Mood.CALM, "un enfado la tapa un rato y luego vuelve");
         Talks.LOG.clear();
         Conversations.open(player, a);
         LOG.info("SOCIEDAD   {}", String.join(" / ", Talks.LOG));
