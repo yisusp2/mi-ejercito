@@ -1,0 +1,24 @@
+{
+  "values": [
+    "minecraft:mud",
+    "minecraft:packed_mud",
+    "minecraft:muddy_mangrove_roots",
+    "minecraft:mangrove_roots",
+    "minecraft:moss_block",
+    "minecraft:moss_carpet",
+    "minecraft:soul_soil",
+    "minecraft:soul_sand",
+    "minecraft:sculk",
+    "minecraft:rooted_dirt",
+    "minecraft:podzol",
+    "minecraft:mycelium",
+    "minecraft:deepslate",
+    "minecraft:cobbled_deepslate",
+    "minecraft:blackstone",
+    "minecraft:tuff",
+    "minecraft:smooth_basalt",
+    "minecraft:basalt",
+    "minecraft:obsidian",
+    "minecraft:crying_obsidian"
+  ]
+}

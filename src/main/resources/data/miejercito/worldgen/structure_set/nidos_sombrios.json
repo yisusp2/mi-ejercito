@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "miejercito:nido_sombrio",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 36,
+    "separation": 22,
+    "salt": 586204177,
+    "exclusion_zone": {
+      "other_set": "miejercito:reinos",
+      "chunk_count": 14
+    }
+  }
+}

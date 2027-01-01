@@ -332,5 +332,200 @@
         "stream": true
       }
     ]
+  },
+  "dragon_sombrio.respiracion": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.respiracion",
+    "sounds": [
+      "miejercito:dragon_sombrio/respiracion1",
+      "miejercito:dragon_sombrio/respiracion2",
+      "miejercito:dragon_sombrio/respiracion3"
+    ]
+  },
+  "dragon_sombrio.grunido": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.grunido",
+    "sounds": [
+      "miejercito:dragon_sombrio/grunido1",
+      "miejercito:dragon_sombrio/grunido2",
+      "miejercito:dragon_sombrio/grunido3"
+    ]
+  },
+  "dragon_sombrio.rugido": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.rugido",
+    "sounds": [
+      "miejercito:dragon_sombrio/rugido1",
+      "miejercito:dragon_sombrio/rugido2"
+    ]
+  },
+  "dragon_sombrio.amenaza": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.amenaza",
+    "sounds": [
+      "miejercito:dragon_sombrio/amenaza1",
+      "miejercito:dragon_sombrio/amenaza2"
+    ]
+  },
+  "dragon_sombrio.paso": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.paso",
+    "sounds": [
+      "miejercito:dragon_sombrio/paso1",
+      "miejercito:dragon_sombrio/paso2",
+      "miejercito:dragon_sombrio/paso3",
+      "miejercito:dragon_sombrio/paso4"
+    ]
+  },
+  "dragon_sombrio.aleteo": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.aleteo",
+    "sounds": [
+      "miejercito:dragon_sombrio/aleteo1",
+      "miejercito:dragon_sombrio/aleteo2",
+      "miejercito:dragon_sombrio/aleteo3",
+      "miejercito:dragon_sombrio/aleteo4"
+    ]
+  },
+  "dragon_sombrio.despegue": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.despegue",
+    "sounds": [
+      "miejercito:dragon_sombrio/despegue1",
+      "miejercito:dragon_sombrio/despegue2"
+    ]
+  },
+  "dragon_sombrio.aterrizaje": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.aterrizaje",
+    "sounds": [
+      "miejercito:dragon_sombrio/aterrizaje1",
+      "miejercito:dragon_sombrio/aterrizaje2"
+    ]
+  },
+  "dragon_sombrio.carga": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.carga",
+    "sounds": [
+      "miejercito:dragon_sombrio/carga1"
+    ]
+  },
+  "dragon_sombrio.aliento": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.aliento",
+    "sounds": [
+      "miejercito:dragon_sombrio/aliento1",
+      "miejercito:dragon_sombrio/aliento2"
+    ]
+  },
+  "dragon_sombrio.mordisco": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.mordisco",
+    "sounds": [
+      "miejercito:dragon_sombrio/mordisco1",
+      "miejercito:dragon_sombrio/mordisco2"
+    ]
+  },
+  "dragon_sombrio.zarpazo": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.zarpazo",
+    "sounds": [
+      "miejercito:dragon_sombrio/zarpazo1",
+      "miejercito:dragon_sombrio/zarpazo2"
+    ]
+  },
+  "dragon_sombrio.coletazo": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.coletazo",
+    "sounds": [
+      "miejercito:dragon_sombrio/coletazo1",
+      "miejercito:dragon_sombrio/coletazo2"
+    ]
+  },
+  "dragon_sombrio.oscuridad": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.oscuridad",
+    "sounds": [
+      "miejercito:dragon_sombrio/oscuridad1",
+      "miejercito:dragon_sombrio/oscuridad2"
+    ]
+  },
+  "dragon_sombrio.manto": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.manto",
+    "sounds": [
+      "miejercito:dragon_sombrio/manto1"
+    ]
+  },
+  "dragon_sombrio.herido": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.herido",
+    "sounds": [
+      "miejercito:dragon_sombrio/herido1",
+      "miejercito:dragon_sombrio/herido2",
+      "miejercito:dragon_sombrio/herido3"
+    ]
+  },
+  "dragon_sombrio.muerte": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.muerte",
+    "sounds": [
+      "miejercito:dragon_sombrio/muerte1"
+    ]
+  },
+  "dragon_sombrio.ronroneo": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.ronroneo",
+    "sounds": [
+      "miejercito:dragon_sombrio/ronroneo1",
+      "miejercito:dragon_sombrio/ronroneo2"
+    ]
+  },
+  "dragon_sombrio.olfateo": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.olfateo",
+    "sounds": [
+      "miejercito:dragon_sombrio/olfateo1",
+      "miejercito:dragon_sombrio/olfateo2"
+    ]
+  },
+  "dragon_sombrio.cria_piar": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.cria_piar",
+    "sounds": [
+      "miejercito:dragon_sombrio/cria_piar1",
+      "miejercito:dragon_sombrio/cria_piar2",
+      "miejercito:dragon_sombrio/cria_piar3",
+      "miejercito:dragon_sombrio/cria_piar4"
+    ]
+  },
+  "dragon_sombrio.cria_contenta": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.cria_contenta",
+    "sounds": [
+      "miejercito:dragon_sombrio/cria_contenta1",
+      "miejercito:dragon_sombrio/cria_contenta2",
+      "miejercito:dragon_sombrio/cria_contenta3"
+    ]
+  },
+  "dragon_sombrio.cria_queja": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.cria_queja",
+    "sounds": [
+      "miejercito:dragon_sombrio/cria_queja1",
+      "miejercito:dragon_sombrio/cria_queja2"
+    ]
+  },
+  "dragon_sombrio.cria_rugido": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.cria_rugido",
+    "sounds": [
+      "miejercito:dragon_sombrio/cria_rugido1",
+      "miejercito:dragon_sombrio/cria_rugido2"
+    ]
+  },
+  "dragon_sombrio.cria_herida": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.cria_herida",
+    "sounds": [
+      "miejercito:dragon_sombrio/cria_herida1",
+      "miejercito:dragon_sombrio/cria_herida2"
+    ]
+  },
+  "dragon_sombrio.latido": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.latido",
+    "sounds": [
+      "miejercito:dragon_sombrio/latido1"
+    ]
+  },
+  "dragon_sombrio.grieta": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.grieta",
+    "sounds": [
+      "miejercito:dragon_sombrio/grieta1",
+      "miejercito:dragon_sombrio/grieta2",
+      "miejercito:dragon_sombrio/grieta3"
+    ]
+  },
+  "dragon_sombrio.eclosion": {
+    "subtitle": "subtitles.miejercito.dragon_sombrio.eclosion",
+    "sounds": [
+      "miejercito:dragon_sombrio/eclosion1"
+    ]
   }
 }

@@ -1,0 +1,15 @@
+{
+  "type": "miejercito:nido_sombrio",
+  "biomes": "#miejercito:has_structure/nido_sombrio",
+  "step": "top_layer_modification",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": []
+    },
+    "creature": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  }
+}

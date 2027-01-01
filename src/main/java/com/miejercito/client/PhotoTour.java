@@ -71,6 +71,7 @@ public final class PhotoTour {
             planned = true;
             if ("abismo".equals(System.getProperty("miejercito.ruta"))) dive();
             else if ("devorador".equals(System.getProperty("miejercito.ruta"))) DevourerTour.plan();
+            else if ("dragon".equals(System.getProperty("miejercito.ruta"))) DragonTour.plan();
             else if ("sociedad".equals(System.getProperty("miejercito.ruta"))) SocietyTour.plan();
             else plan();
         }
