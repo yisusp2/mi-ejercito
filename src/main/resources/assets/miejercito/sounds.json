@@ -174,5 +174,127 @@
         "name": "miejercito:quebrantacumbres/rascar3"
       }
     ]
+  },
+  "devorador_abisal.vocalizacion": {
+    "subtitle": "subtitles.miejercito.devorador_abisal.vocalizacion",
+    "sounds": [
+      {
+        "name": "miejercito:devorador_abisal/vocalizacion1"
+      },
+      {
+        "name": "miejercito:devorador_abisal/vocalizacion2"
+      },
+      {
+        "name": "miejercito:devorador_abisal/vocalizacion3"
+      }
+    ]
+  },
+  "devorador_abisal.comunicacion": {
+    "subtitle": "subtitles.miejercito.devorador_abisal.comunicacion",
+    "sounds": [
+      {
+        "name": "miejercito:devorador_abisal/comunicacion1"
+      },
+      {
+        "name": "miejercito:devorador_abisal/comunicacion2"
+      },
+      {
+        "name": "miejercito:devorador_abisal/comunicacion3"
+      }
+    ]
+  },
+  "devorador_abisal.alerta": {
+    "subtitle": "subtitles.miejercito.devorador_abisal.alerta",
+    "sounds": [
+      {
+        "name": "miejercito:devorador_abisal/alerta1"
+      },
+      {
+        "name": "miejercito:devorador_abisal/alerta2"
+      }
+    ]
+  },
+  "devorador_abisal.deteccion": {
+    "subtitle": "subtitles.miejercito.devorador_abisal.deteccion",
+    "sounds": [
+      {
+        "name": "miejercito:devorador_abisal/deteccion1"
+      },
+      {
+        "name": "miejercito:devorador_abisal/deteccion2"
+      }
+    ]
+  },
+  "devorador_abisal.ataque": {
+    "subtitle": "subtitles.miejercito.devorador_abisal.ataque",
+    "sounds": [
+      {
+        "name": "miejercito:devorador_abisal/ataque1"
+      },
+      {
+        "name": "miejercito:devorador_abisal/ataque2"
+      }
+    ]
+  },
+  "devorador_abisal.mordisco": {
+    "subtitle": "subtitles.miejercito.devorador_abisal.mordisco",
+    "sounds": [
+      {
+        "name": "miejercito:devorador_abisal/mordisco1"
+      },
+      {
+        "name": "miejercito:devorador_abisal/mordisco2"
+      }
+    ]
+  },
+  "devorador_abisal.embestida": {
+    "subtitle": "subtitles.miejercito.devorador_abisal.embestida",
+    "sounds": [
+      {
+        "name": "miejercito:devorador_abisal/embestida1"
+      },
+      {
+        "name": "miejercito:devorador_abisal/embestida2"
+      }
+    ]
+  },
+  "devorador_abisal.nado": {
+    "subtitle": "subtitles.miejercito.devorador_abisal.nado",
+    "sounds": [
+      {
+        "name": "miejercito:devorador_abisal/nado1"
+      },
+      {
+        "name": "miejercito:devorador_abisal/nado2"
+      },
+      {
+        "name": "miejercito:devorador_abisal/nado3"
+      },
+      {
+        "name": "miejercito:devorador_abisal/nado4"
+      }
+    ]
+  },
+  "devorador_abisal.herido": {
+    "subtitle": "subtitles.miejercito.devorador_abisal.herido",
+    "sounds": [
+      {
+        "name": "miejercito:devorador_abisal/herido1"
+      },
+      {
+        "name": "miejercito:devorador_abisal/herido2"
+      },
+      {
+        "name": "miejercito:devorador_abisal/herido3"
+      }
+    ]
+  },
+  "devorador_abisal.muerte": {
+    "subtitle": "subtitles.miejercito.devorador_abisal.muerte",
+    "sounds": [
+      {
+        "name": "miejercito:devorador_abisal/muerte1"
+      }
+    ]
   }
 }

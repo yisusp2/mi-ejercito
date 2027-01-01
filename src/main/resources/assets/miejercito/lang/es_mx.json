@@ -71,5 +71,17 @@
   "subtitles.miejercito.quebrantacumbres.rascar": "Quebrantacumbres escarba la roca",
   "biome.miejercito.abismo_eterno": "Abismo Eterno",
   "block.miejercito.roca_abisal": "Roca abisal",
-  "block.miejercito.sedimento_abisal": "Sedimento abisal"
+  "block.miejercito.sedimento_abisal": "Sedimento abisal",
+  "entity.miejercito.devorador_abisal": "Devorador Abisal",
+  "item.miejercito.huevo_devorador_abisal": "Huevo generador de Devorador Abisal",
+  "subtitles.miejercito.devorador_abisal.vocalizacion": "Devorador Abisal llama a lo lejos",
+  "subtitles.miejercito.devorador_abisal.comunicacion": "Devorador Abisal canta",
+  "subtitles.miejercito.devorador_abisal.alerta": "Devorador Abisal se pone en guardia",
+  "subtitles.miejercito.devorador_abisal.deteccion": "Devorador Abisal chasquea",
+  "subtitles.miejercito.devorador_abisal.ataque": "Devorador Abisal brama",
+  "subtitles.miejercito.devorador_abisal.mordisco": "Devorador Abisal muerde",
+  "subtitles.miejercito.devorador_abisal.embestida": "Devorador Abisal embiste",
+  "subtitles.miejercito.devorador_abisal.nado": "Algo enorme mueve el agua",
+  "subtitles.miejercito.devorador_abisal.herido": "Devorador Abisal se queja",
+  "subtitles.miejercito.devorador_abisal.muerte": "Devorador Abisal muere"
 }

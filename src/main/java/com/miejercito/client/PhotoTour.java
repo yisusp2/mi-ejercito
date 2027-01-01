@@ -42,7 +42,7 @@ public final class PhotoTour {
     private static boolean planned;
     private static Step current;
     private static Quebrantacumbres model;
-    private static volatile Vec3 look;
+    static volatile Vec3 look;
     private static BlockPos floor;
 
     @SubscribeEvent
@@ -68,6 +68,7 @@ public final class PhotoTour {
         if (!planned) {
             planned = true;
             if ("abismo".equals(System.getProperty("miejercito.ruta"))) dive();
+            else if ("devorador".equals(System.getProperty("miejercito.ruta"))) DevourerTour.plan();
             else plan();
         }
         mc.options.hideGui = true;
@@ -108,11 +109,11 @@ public final class PhotoTour {
         mc.player.xRotO = mc.player.getXRot();
     }
 
-    private static void step(int wait, Consumer<ServerLevel> before, String photo) { STEPS.add(new Step(wait, before, photo)); }
+    static void step(int wait, Consumer<ServerLevel> before, String photo) { STEPS.add(new Step(wait, before, photo)); }
 
-    private static ServerPlayer player(ServerLevel level) { return level.getServer().getPlayerList().getPlayers().get(0); }
+    static ServerPlayer player(ServerLevel level) { return level.getServer().getPlayerList().getPlayers().get(0); }
 
-    private static void camera(ServerLevel level, double x, double y, double z, Vec3 at) {
+    static void camera(ServerLevel level, double x, double y, double z, Vec3 at) {
         ServerPlayer p = player(level);
         p.setGameMode(GameType.SPECTATOR);
         p.teleportTo(level, x, y - 1.62, z, 0, 0);

@@ -71,5 +71,17 @@
   "subtitles.miejercito.quebrantacumbres.rascar": "Peakbreaker scrapes the rock",
   "biome.miejercito.abismo_eterno": "Eternal Abyss",
   "block.miejercito.roca_abisal": "Abyssal Rock",
-  "block.miejercito.sedimento_abisal": "Abyssal Silt"
+  "block.miejercito.sedimento_abisal": "Abyssal Silt",
+  "entity.miejercito.devorador_abisal": "Abyssal Devourer",
+  "item.miejercito.huevo_devorador_abisal": "Abyssal Devourer Spawn Egg",
+  "subtitles.miejercito.devorador_abisal.vocalizacion": "Abyssal Devourer calls in the distance",
+  "subtitles.miejercito.devorador_abisal.comunicacion": "Abyssal Devourer sings",
+  "subtitles.miejercito.devorador_abisal.alerta": "Abyssal Devourer bristles",
+  "subtitles.miejercito.devorador_abisal.deteccion": "Abyssal Devourer clicks",
+  "subtitles.miejercito.devorador_abisal.ataque": "Abyssal Devourer bellows",
+  "subtitles.miejercito.devorador_abisal.mordisco": "Abyssal Devourer bites",
+  "subtitles.miejercito.devorador_abisal.embestida": "Abyssal Devourer rams",
+  "subtitles.miejercito.devorador_abisal.nado": "Something huge moves the water",
+  "subtitles.miejercito.devorador_abisal.herido": "Abyssal Devourer is hurt",
+  "subtitles.miejercito.devorador_abisal.muerte": "Abyssal Devourer dies"
 }

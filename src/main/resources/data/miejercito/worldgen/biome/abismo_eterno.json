@@ -63,6 +63,14 @@
         "minCount": 1,
         "maxCount": 2
       }
+    ],
+    "miejercito:abismo": [
+      {
+        "type": "miejercito:devorador_abisal",
+        "weight": 1,
+        "minCount": 1,
+        "maxCount": 1
+      }
     ]
   },
   "spawn_costs": {},

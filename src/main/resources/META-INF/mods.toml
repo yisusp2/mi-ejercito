@@ -4,7 +4,7 @@ license="GPL-3.0-only"
 
 [[mods]]
 modId="miejercito"
-version="7.0.0"
+version="7.1.0"
 displayName="Mi Ejercito"
 credits="Texturas de Minecraft Comes Alive (Luke100000 y colaboradores), GPL-3.0"
 description='''Recluta, equipa y dirige tu propio ejercito.'''
@@ -21,4 +21,12 @@ modId="minecraft"
 mandatory=true
 versionRange="[1.20.1,1.21)"
 ordering="NONE"
+side="BOTH"
+
+# Va incluido en el propio jar
+[[dependencies.miejercito]]
+modId="geckolib"
+mandatory=true
+versionRange="[4.8,5)"
+ordering="AFTER"
 side="BOTH"

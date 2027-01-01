@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'com.miejercito'
-version = '7.0.0'
+version = '7.1.0'
 base { archivesName = 'miejercito-1.20.1' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
@@ -14,23 +14,47 @@ minecraft {
     runs {
         client {
             workingDirectory project.file('run')
+            // Los mixins de GeckoLib vienen con los nombres del juego publicado
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${buildDir}/createSrgToMcp/output.srg"
             if (System.getenv('MIEJERCITO_FOTOS')) property 'miejercito.fotos', 'true'
             if (System.getenv('MIEJERCITO_RUTA')) property 'miejercito.ruta', System.getenv('MIEJERCITO_RUTA')
             mods { miejercito { source sourceSets.main } }
         }
         server {
             workingDirectory project.file('run')
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', "${buildDir}/createSrgToMcp/output.srg"
             mods { miejercito { source sourceSets.main } }
         }
     }
 }
 
+repositories {
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content { includeGroupByRegex 'software\\.bernie.*'; includeGroup 'com.eliotlash.mclib' }
+    }
+}
+
+// GeckoLib (MIT) viaja dentro del jar: no hay que instalarlo aparte, y si otro mod trae uno mas nuevo el juego usa ese
+jarJar.enable()
+
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.3.0'
+    implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.20.1:4.8.3')
+    minecraftLibrary 'com.eliotlash.mclib:mclib:20'
+    jarJar(group: 'software.bernie.geckolib', name: 'geckolib-forge-1.20.1', version: '[4.8.3,5)') { jarJar.pin(it, '4.8.3') }
 }
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
-jar.finalizedBy 'reobfJar'
+tasks.named('jar') { archiveClassifier = 'sin-geckolib'; finalizedBy 'reobfJar' }
+tasks.named('jarJar') { archiveClassifier = ''; from('LICENSE'); from('CREDITOS.md') }
+reobf { jarJar { } }
+tasks.named('jarJar') { finalizedBy 'reobfJarJar' }
+
+tasks.matching { it.name in ['runServer', 'runClient'] }.configureEach { dependsOn 'createSrgToMcp' }
 
 // La prueba del servidor escribe comandos por la entrada estandar
 tasks.matching { it.name == 'runServer' }.configureEach { standardInput = System.in }
