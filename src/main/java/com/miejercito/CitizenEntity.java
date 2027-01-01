@@ -62,6 +62,15 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
         public final String label, outfit;
         private final List<Block> stations;
 
+        /** El oficio en femenino cuando cambia: cartografa, herrera de armas, albañila... */
+        public String label(boolean female) {
+            if (!female || this == NONE) return label;
+            if (this == MASON) return "Albañila";
+            int cut = label.indexOf(' ');
+            String first = cut < 0 ? label : label.substring(0, cut), rest = cut < 0 ? "" : label.substring(cut);
+            return (first.endsWith("o") ? first.substring(0, first.length() - 1) + "a" : first.endsWith("or") ? first + "a" : first) + rest;
+        }
+
         Job(String label, String outfit, Block... stations) {
             this.label = label;
             this.outfit = outfit;
@@ -255,7 +264,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
         } else if (current == Job.NONE) {
             setJob(Job.of(level().getBlockState(jobSite).getBlock()));
             Person person = level() instanceof ServerLevel server ? Census.get(server.getServer()).find(personId) : null;
-            String text = "Ahora soy " + getJob().label.toLowerCase() + ".";
+            String text = "Ahora soy " + getJob().label(genome().female()).toLowerCase() + ".";
             if (person != null) Conversations.shout(this, person, text, com.miejercito.reino.Mood.PROUD);
             else announce(text);
         }
@@ -330,7 +339,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
     public Component getName() {
         if (hasCustomName()) return getCustomName();
         String title = entityData.get(TITLE);
-        String job = isBaby() || getJob() == Job.NONE ? "" : " · " + getJob().label;
+        String job = isBaby() || getJob() == Job.NONE ? "" : " · " + getJob().label(genome().female());
         return Component.literal((title.isEmpty() ? "" : title + " ") + entityData.get(FULL_NAME) + job);
     }
 

@@ -404,7 +404,7 @@ public final class Conversations {
     private static String job(Mob npc) {
         if (npc instanceof SoldierEntity s) return "soldado de " + (s.getSquad() == Squad.NONE ? "reserva" : s.getSquad().key);
         if (npc instanceof CitizenEntity c) {
-            return c.isBaby() ? "niñez" : c.getJob().label.toLowerCase();
+            return c.isBaby() ? "niñez" : c.getJob().label(c.genome().female()).toLowerCase();
         }
         return "aldeano";
     }

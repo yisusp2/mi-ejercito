@@ -95,7 +95,7 @@ public final class Grammar {
             Option o = options.get(i);
             if (!holds(o.when, c.tags)) continue;
             // Lo que encaja con mas condiciones es mas propio del momento
-            weights[i] = o.weight * (habit ? 1 : (1 + o.when.length * 1.6) * c.freshness(o.id));
+            weights[i] = o.weight * (habit ? 1 : (1 + o.when.length * 2.2) * c.freshness(o.id));
             total += weights[i];
         }
         if (total <= 0) return;

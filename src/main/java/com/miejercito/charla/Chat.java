@@ -86,6 +86,7 @@ public final class Chat {
     public Reply about(Moment m, String intent) { return reply(m, intent, ""); }
 
     private static final Pattern PLAN = Pattern.compile("(?iu)\\b(?:voy a|tengo que|quiero|pienso|necesito|me voy a|intentaré|debo)\\s+((?:\\p{L}*(?:ar|er|ir|ír|arme|erme|irme|arlo|erlo|irlo|arla|erla|irla|arlos|erlos|arles))\\b[^.,;!?]*)");
+    private static final Pattern GOING = Pattern.compile("(?iu)\\b(?:voy a|tengo que|mañana|pienso|intentaré)\\s");
     private static final Pattern NAME = Pattern.compile("(?iu)\\b(?:me llamo|mi nombre es|puedes llamarme|llámame)\\s+(\\p{L}{2,20})");
     private static final Pattern HURT = Pattern.compile("(me quiero morir|quiero morirme|quiero morir|suicid|quitarme la vida|matarme|hacerme danio|hacerme dano|autolesi|cortarme las venas|no quiero vivir|no quiero seguir viv)");
 
@@ -110,8 +111,10 @@ public final class Chat {
             }
             Library.Intent intent = understand(m, plain);
             // Una contestacion clara gana; si ha cambiado de tema del todo, se le sigue a el
-            if (best != null && (intent == null || score >= score(intent.words(), plain))) return answered(m, best, text);
-            if (intent == null && !pending.free().isEmpty()) {
+            // Contar lo que va a hacer pesa mas que una palabra suelta que suene a respuesta
+            boolean plans = GOING.matcher(text).find() && PLAN.matcher(text).find() && !text.contains("?") && !pending.id().equals("plan");
+            if (best != null && !(plans && score < 2) && (intent == null || score >= score(intent.words(), plain))) return answered(m, best, text);
+            if (!plans && intent == null && !pending.free().isEmpty()) {
                 Library.Question q = pending;
                 pending = null;
                 Context c = context(m);

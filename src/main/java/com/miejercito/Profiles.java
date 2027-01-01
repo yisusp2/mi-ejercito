@@ -50,7 +50,7 @@ final class Profiles {
         String job = "", label = "";
         if (body instanceof CitizenEntity c && !c.isBaby()) {
             job = trade(c.getJob());
-            label = c.getJob() == CitizenEntity.Job.NONE ? "" : c.getJob().label.toLowerCase(Locale.ROOT);
+            label = c.getJob() == CitizenEntity.Job.NONE ? "" : c.getJob().label(p.genome.female()).toLowerCase(Locale.ROOT);
             if (job.equals("clerigo")) extra.add("clero");
             if (!job.isEmpty()) extra.addAll(List.of("con_oficio", "vende"));
             else if (p.title == Title.NONE && !heir(server, p)) extra.add("sin_oficio");

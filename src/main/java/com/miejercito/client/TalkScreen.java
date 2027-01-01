@@ -149,7 +149,9 @@ public class TalkScreen extends Screen {
         graphics.fill(x, y, x + WIDTH, y + HEIGHT, 0xE0101418);
         graphics.fill(x, y, x + WIDTH, y + 1, 0xFFC9A44C);
         graphics.drawString(font, info.name(), x + 8, y + 6, 0xFFD770);
-        graphics.drawString(font, info.subtitle(), x + 8, y + 17, 0xAAAAAA);
+        String about = info.subtitle();
+        if (font.width(about) > WIDTH - 16) about = font.plainSubstrByWidth(about, WIDTH - 22) + "...";
+        graphics.drawString(font, about, x + 8, y + 17, 0xAAAAAA);
         String bond = affinity <= -20 ? "Le caes mal" : affinity < 10 ? "Desconocido"
                 : affinity < 40 ? "Conocido" : affinity < 75 ? "Amigo" : "Gran amigo";
         String right = bond + " (" + affinity + ")";

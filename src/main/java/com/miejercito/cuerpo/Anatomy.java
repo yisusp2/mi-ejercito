@@ -405,8 +405,8 @@ public final class Anatomy {
         float reach = shape == 0 ? 1.18F : shape == 1 ? 1 : 0.86F, wide = (shape == 0 ? 2.0F : shape == 1 ? 2.4F : 2.7F) * (far ? 1.5F : 1);
         float arm = 5.2F * size, fore = 6.4F * size, hand = 4.2F * size;
         // Angulos dentro del plano del ala: cero es hacia fuera y positivo, hacia arriba
-        float a1 = mix(1.20F, 0.62F, o) + m.wingRaise * 0.45F + flap * 0.9F, a2 = mix(-1.52F, -0.02F, o) + m.wingRaise * 0.2F + flap * 0.5F, a3 = mix(-1.50F, -0.34F, o) + flap * 0.25F - m.wingRaise * 0.05F;
-        float sweep = mix(0.42F, 0.34F, o) - flap * 0.35F;
+        float a1 = mix(0.98F, 0.62F, o) + m.wingRaise * 0.45F + flap * 0.9F, a2 = mix(-1.08F, -0.02F, o) + m.wingRaise * 0.2F + flap * 0.5F, a3 = mix(-1.42F, -0.34F, o) + flap * 0.25F - m.wingRaise * 0.05F;
+        float sweep = mix(0.24F, 0.34F, o) - flap * 0.35F;
         for (int k = 1; k >= -1; k -= 2) {
             s.push();
             s.move(k * 1.5F, 2.4F, 1.9F);
@@ -420,16 +420,16 @@ public final class Anatomy {
             // Antebrazo, con las plumas secundarias
             side(s, k, -0.5F, -0.9F * size, -0.7F, fore + 0.8F, 1.8F * size, 1.4F, Skin.DOWN, l.feather());
             for (int i = 0; i < shorts; i++) {
-                float v = i / (float) shorts, angle = mix(-1.58F - v * 0.02F, -1.50F + v * 0.42F, o) + (float) Math.sin(m.time() * 0.09 + i * 0.7 + k) * 0.015F;
+                float v = i / (float) shorts, angle = mix(-1.92F + v * 0.26F, -1.50F + v * 0.42F, o) + (float) Math.sin(m.time() * 0.09 + i * 0.7 + k) * 0.015F;
                 feather(s, k, (v * 0.96F) * fore, 0.15F + i * 0.10F, angle - a2, mix(7.4F, 9.0F, v) * size * mix(0.94F, 1, o) * (shape == 1 ? 1.08F : 1), wide * size, l, false);
             }
-            if (!far) for (int i = 0; i < 4; i++) cover(s, k, (i / 4.0F) * fore, mix(-1.57F, -1.45F + i * 0.10F, o) - a2, (3.6F + i * 0.2F) * size, wide * 1.15F * size, l);
+            if (!far) for (int i = 0; i < 4; i++) cover(s, k, (i / 4.0F) * fore, mix(-1.86F + i * 0.06F, -1.45F + i * 0.10F, o) - a2, (3.6F + i * 0.2F) * size, wide * 1.15F * size, l);
             s.move(k * fore, 0, 0);
             s.turn(0, 0, -k * (a3 - a2));
             // Mano, con las primarias abiertas como dedos
             side(s, k, -0.4F, -0.7F * size, -0.6F, hand, 1.4F * size, 1.2F, Skin.DOWN, l.feather());
             for (int i = 0; i < longs; i++) {
-                float v = i / (longs - 1.0F), angle = mix(-1.60F + v * 0.05F, mix(-1.02F, -0.10F, v), o) + flap * v * 0.3F + (float) Math.sin(m.time() * 0.09 + i * 0.7 + 2 + k) * 0.015F;
+                float v = i / (longs - 1.0F), angle = mix(-1.66F + v * 0.14F, mix(-1.02F, -0.10F, v), o) + flap * v * 0.3F + (float) Math.sin(m.time() * 0.09 + i * 0.7 + 2 + k) * 0.015F;
                 feather(s, k, v * hand * 0.92F, 0.65F + i * 0.10F, angle - a3, mix(9.6F, 12.4F, (float) Math.sin(mix(0.35F, 1, v) * 1.7F)) * size * reach, wide * 0.92F * size, l, true);
             }
             if (!far) for (int i = 0; i < 3; i++) cover(s, k, (i / 3.0F) * hand, mix(-1.57F, -1.0F + i * 0.26F, o) - a3, (4 + i * 0.3F) * size, wide * 1.1F * size, l);
