@@ -14,10 +14,11 @@ public final class Voices {
 
     public static Voice of(UUID id, Genome g, Persona.Trait trait, long age) {
         Random r = new Random((id.getMostSignificantBits() ^ id.getLeastSignificantBits()) * 31 + 17);
-        boolean second = r.nextInt(100) < 45;
+        int pick = r.nextInt(100);
         float a = r.nextFloat(), b = r.nextFloat(), c = r.nextFloat();
         boolean child = age < 13, female = g.female();
-        int bank = female || child ? (second ? 3 : 2) : second ? 1 : 0;
+        // La segunda voz de mujer se entiende algo peor: se oye menos
+        int bank = female || child ? (pick < 20 ? 3 : 2) : pick < 45 ? 1 : 0;
         // Los cuerpos grandes suenan graves; lo demas es de cada uno
         float pitch = 0.86F + a * 0.30F - (g.width() - 0.5F) * 0.14F, throat = 1.05F - (g.size() - 0.5F) * 0.12F - (g.width() - 0.5F) * 0.06F + (b - 0.5F) * 0.07F;
         float speed = 0.94F + c * 0.14F, range = 0.85F + r.nextFloat() * 0.35F, breath = r.nextFloat() * 0.05F, old = 0, loud = 1;

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# El jar tal como se instala, solo, en un servidor Forge limpio: GeckoLib tiene que ir dentro y el Devorador tiene que funcionar.
+# El jar tal como se instala, solo, en un servidor Forge limpio: GeckoLib tiene que ir dentro y las conversaciones, voces y razas tienen que funcionar.
 set -u
 jar=$(realpath "$(ls jar/*.jar | head -1)")
 unzip -l "$jar" | grep -i "jarjar"
@@ -16,10 +16,11 @@ exec 3> entrada
 esperar() { for _ in $(seq "$2"); do grep -q "$1" servidor.log && return 0; grep -q "crash report has been saved\|Failed to start" servidor.log && return 1; sleep 1; done; return 1; }
 fallo() { echo "FALLO: $1"; tail -80 servidor.log | cut -c1-300; exit 1; }
 esperar 'Done (' 600 || fallo "el servidor no arranca"
-echo "reino prueba_devorador" >&3
-esperar 'DEVORADOR patrulla en la llanura' 400 || fallo "el Devorador no funciona en el jar instalado"
+echo "reino prueba_sociedad" >&3
+esperar 'SOCIEDAD FIN' 600 || fallo "las conversaciones no funcionan en el jar instalado"
 echo "stop" >&3
 sleep 25
-grep -iE "geckolib|DEVORADOR (pat|FALLO|tiempo)" servidor.log | cut -c1-400 | head
+grep -iE "geckolib|Conversaciones:|SOCIEDAD (bien|FALLO)" servidor.log | sed -E 's/^.*(SOCIEDAD|Conversaciones:)/\1/' | cut -c1-260
 grep -nE "/ERROR|Exception" servidor.log | head
+grep -q "SOCIEDAD FALLO" servidor.log && { echo "FALLO: alguna prueba no pasa"; exit 1; }
 exit 0

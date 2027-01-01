@@ -10,7 +10,7 @@ import numpy as np, onnx, onnxruntime as ort, pyworld as pw
 from scipy.io import wavfile
 
 FS, HOP = 22050, 256
-LENTO = float(os.environ.get("LENTO", 1.35))  # quien habla deprisa se graba mas despacio
+LENTO = float(os.environ.get("LENTO", 1.35))  # quien habla deprisa se graba mas despacio (daniela, con 1.9)
 # Simbolo propio -> simbolos del modelo
 IPA = {**{c: c for c in "aeioupbtdkfsxmnlj w".replace(" ", "")}, "I": "ɪ", "U": "ʊ", "B": "β", "D": "ð", "g": "ɡ", "G": "ɣ", "T": "θ",
        "C": "tʃ", "Y": "ʝ", "N": "ɲ", "J": "ŋ", "r": "ɾ", "R": "r"}

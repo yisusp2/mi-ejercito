@@ -35,6 +35,11 @@ public class TalkScreen extends Screen {
     private String[] options = {};
     private boolean acting;
 
+    /** Si la ventana abierta es la de ese NPC: lo que dice ya se lee en ella. */
+    static boolean with(int entity) {
+        return net.minecraft.client.Minecraft.getInstance().screen instanceof TalkScreen t && t.info.entity() == entity;
+    }
+
     TalkScreen(Net.Open info) {
         super(Component.literal(info.name()));
         this.info = info;
