@@ -39,7 +39,7 @@ esperar() { # texto segundos archivo
   done
   return 1
 }
-fallo() { echo "FALLO: $1"; fotos; for f in run/crash-reports/*.txt; do [ -f "$f" ] && head -60 "$f"; done; grep -v "narrator\|flite" "$2" | tail -60 | cut -c1-400; exit 1; }
+fallo() { echo "FALLO: $1"; cat volcados.txt 2>/dev/null; fotos; for f in run/crash-reports/*.txt; do [ -f "$f" ] && head -60 "$f"; done; grep -v "narrator\|flite" "$2" | tail -60 | cut -c1-400; exit 1; }
 
 servidor() { # carpeta registro
   rm -f entrada; mkfifo entrada
@@ -51,7 +51,8 @@ parar() { echo "stop" >&3; esperar 'BUILD SUCCESSFUL' 300 "$1" || fallo "el serv
 
 servidor . devorador.log
 echo "reino prueba_devorador" >&3
-esperar 'DEVORADOR FIN' 1100 devorador.log || fallo "la prueba del Devorador no termina" devorador.log
+(for n in 1 2 3; do sleep 70; echo "===== VOLCADO $n"; jps -l | grep -i bootstrap | cut -d' ' -f1 | while read p; do jstack $p | grep -A45 '"Server thread"'; done; done) > volcados.txt 2>&1 &
+esperar 'DEVORADOR FIN' ${ESPERA:-330} devorador.log || fallo "la prueba del Devorador no termina" devorador.log
 parar devorador.log
 echo "===== DEVORADOR ====="
 grep "DEVORADOR" devorador.log | sed -E 's/^.*DEVORADOR/DEVORADOR/' | cut -c1-1600

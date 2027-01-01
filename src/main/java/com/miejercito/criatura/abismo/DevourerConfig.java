@@ -19,8 +19,9 @@ public final class DevourerConfig {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
         b.comment("Criaturas de Mi Ejercito y Reinos").push("devorador_abisal");
         APPEARS = b.comment("Si aparece por si solo en el Abismo Eterno").define("aparece", true);
-        RARITY = b.comment("Rareza: uno de cada tantos intentos de aparicion del juego en un sitio valido sale adelante. Mas alto = mas raro")
-                .defineInRange("rareza", 6000, 1, 10_000_000);
+        RARITY = b.comment("Rareza: sale adelante uno de cada tantos intentos del juego en un sitio valido. Mas alto = mas raro.",
+                        "900000 es, de media, uno cada doce horas de juego dentro del Abismo y a menos de 128 bloques; 75000, uno cada hora")
+                .defineInRange("rareza", 900_000, 1, 100_000_000);
         DEPTH = b.comment("Profundidad minima bajo la superficie a la que aparece, en bloques").defineInRange("profundidadMinima", 250, 60, 900);
         FROM_PLAYERS = b.comment("Distancia minima a cualquier jugador al aparecer: nunca se le ve surgir").defineInRange("distanciaJugadores", 88, 32, 128);
         APART = b.comment("Distancia minima entre dos ejemplares; es solitario").defineInRange("separacion", 400, 64, 2000);

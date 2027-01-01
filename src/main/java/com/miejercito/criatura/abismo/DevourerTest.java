@@ -32,7 +32,8 @@ public final class DevourerTest {
     private DevoradorAbisal beast;
     private LivingEntity other;
     private int stage = -1, time;
-    private long nanos, started;
+    private long nanos, started, window;
+    private int ticks;
 
     // Lo que se va viendo en cada prueba
     private final Map<String, Integer> moods = new LinkedHashMap<>(), acts = new LinkedHashMap<>();
@@ -178,6 +179,11 @@ public final class DevourerTest {
             return;
         }
         nanos += System.nanoTime() - started;
+        window += System.nanoTime() - started;
+        if (++ticks % 200 == 0) {
+            LOG.info("DEVORADOR ritmo: prueba {}, tick {}, {} ms por tick", stage, ticks, window / 200000000.0);
+            window = 0;
+        }
         try {
             step();
         } catch (RuntimeException e) {
@@ -206,7 +212,7 @@ public final class DevourerTest {
         switch (stage) {
             case -1 -> {
                 if (time == 1) load(plain, 112, true);
-                if (time == 200) {
+                if (time == 600) {
                     chances("la llanura abisal, con el jugador a media agua", plain.above(70));
                     chances("la superficie del Abismo", new BlockPos(plain.getX(), 63, plain.getZ()));
                     next();
