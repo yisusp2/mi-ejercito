@@ -129,6 +129,7 @@ public class NestPiece extends StructurePiece {
                 litter(level, at, x, top + 1, z, r, angle);
             }
         }
+        prune(level, at, box, y0);
         ribs(level, box, y0);
         if (!settled && box.isInside(centre) && box.isInside(centre.atY(box.minY()))) {
             settled = true;
@@ -146,6 +147,21 @@ public class NestPiece extends StructurePiece {
             boolean tree = s.is(net.minecraft.tags.BlockTags.LOGS) || s.is(net.minecraft.tags.BlockTags.LEAVES) || s.getBlock() instanceof VineBlock || s.canBeReplaced() && s.getFluidState().isEmpty() || s.is(Blocks.MANGROVE_ROOTS) || s.is(Blocks.MANGROVE_PROPAGULE)
                     || s.is(Blocks.MOSS_CARPET) || s.is(Blocks.LILY_PAD) || s.is(Blocks.BEE_NEST) || s.is(Blocks.RED_MUSHROOM_BLOCK) || s.is(Blocks.BROWN_MUSHROOM_BLOCK) || s.is(Blocks.MUSHROOM_STEM) || s.is(net.minecraft.tags.BlockTags.FLOWERS);
             if (tree && (r < 14.5 || y > y0 + 3)) level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+        }
+    }
+
+    /** La copa de un arbol del chunk de al lado, que ya estaba y se ha quedado sin tronco, puede asomar sobre el nido: se recorta. */
+    private void prune(WorldGenLevel level, BlockPos.MutableBlockPos at, BoundingBox box, int y0) {
+        for (int x = Math.max(box.minX() - 5, centre.getX() - REACH); x <= Math.min(box.maxX() + 5, centre.getX() + REACH); x++) {
+            for (int z = Math.max(box.minZ() - 5, centre.getZ() - REACH); z <= Math.min(box.maxZ() + 5, centre.getZ() + REACH); z++) {
+                if (x >= box.minX() && x <= box.maxX() && z >= box.minZ() && z <= box.maxZ() || !level.hasChunk(x >> 4, z >> 4)) continue;
+                int dx = x - centre.getX(), dz = z - centre.getZ();
+                if (dx * dx + dz * dz > 14.5 * 14.5) continue;
+                for (int y = Math.min(level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z), y0 + 26); y >= y0; y--) {
+                    BlockState s = level.getBlockState(at.set(x, y, z));
+                    if (s.is(net.minecraft.tags.BlockTags.LEAVES) || s.getBlock() instanceof VineBlock && !s.canSurvive(level, at)) level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+                }
+            }
         }
     }
 

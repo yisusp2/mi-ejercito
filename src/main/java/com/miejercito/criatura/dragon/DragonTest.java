@@ -261,6 +261,9 @@ public final class DragonTest {
             }
             check("el cuenco es firme y despejado", solid > 100 && air > 17 * 17 * 19 * 0.93 && water == 0, solid + " bloques de suelo, " + dark + " de lecho, " + air + " de " + 17 * 17 * 19 + " libres encima; " + blocks);
             if (wild != null) check("puede despegar desde el nido", wild.canTakeOff(), "despejado");
+            int leaves = 0;
+            for (BlockPos p : BlockPos.betweenClosed(nest.offset(-9, 1, -9), nest.offset(9, 20, 9))) if (level.getBlockState(p).is(net.minecraft.tags.BlockTags.LEAVES)) leaves++;
+            check("no hay arboles dentro del nido", leaves < 6, leaves + " hojas");
         });
     }
 
@@ -612,13 +615,13 @@ public final class DragonTest {
             level.setDayTime(14000);
             mine.setTarget(null);
             mine.calm = 0;
-            prey = mob(EntityType.ZOMBIE, ground(nest.getX() + 15, nest.getZ() + 3).add(0, 0.1, 0), 200, true);
-            cow = mob(EntityType.COW, ground(nest.getX() + 13, nest.getZ() - 5).add(0, 0.1, 0), 20, true);
+            prey = mob(EntityType.ZOMBIE, ground(nest.getX() - 15, nest.getZ() + 3).add(0, 0.1, 0), 200, true);
+            cow = mob(EntityType.COW, ground(nest.getX() - 13, nest.getZ() - 5).add(0, 0.1, 0), 20, true);
             begin(mine);
         }, () -> {
             if (mine == null) return true;
             watch(mine);
-            return prey.getHealth() < 120;
+            return prey.getHealth() < 120 && time > 100;
         }, () -> {
             if (mine == null) return;
             check("de guardia ataca a los monstruos y no al ganado", prey.getHealth() < 200 && !targets.contains("cow"), "zombi " + (int) prey.getHealth() + " en " + prey.blockPosition() + ", vaca " + cow.getHealth() + ", nido " + nest + "; " + seen());

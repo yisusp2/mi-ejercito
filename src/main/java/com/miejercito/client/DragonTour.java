@@ -25,7 +25,7 @@ final class DragonTour {
     private DragonTour() {}
 
     private static final Logger LOG = LogUtils.getLogger();
-    private static final BlockPos AT = new BlockPos(8, 222, 8);
+    private static final BlockPos AT = new BlockPos(8, 224, 8);
     private static DragonSombrio d;
     private static BlockPos nest;
     private static Vec3 from = Vec3.ZERO;
@@ -139,6 +139,7 @@ final class DragonTour {
             if (start != null) nest = start.getBoundingBox().getCenter();
             PhotoTour.camera(l, nest.getX() + 24, 100, nest.getZ() + 24, new Vec3(nest.getX(), 70, nest.getZ()));
         }, null);
+        PhotoTour.step(500, null, null);
         PhotoTour.step(420, l -> {
             if (nest == null) return;
             var all = l.getEntitiesOfClass(DragonSombrio.class, new AABB(nest).inflate(90, 300, 90));

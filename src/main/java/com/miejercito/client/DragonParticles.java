@@ -70,6 +70,17 @@ public final class DragonParticles {
             setAlpha(most * (t < 0.15F ? t / 0.15F : 1 - (t - 0.15F) / 0.85F));
         }
 
+        /** Pegada a la camara se desvanece: volando, no tapa la vista al jinete. */
+        @Override
+        public void render(com.mojang.blaze3d.vertex.VertexConsumer buffer, net.minecraft.client.Camera camera, float partial) {
+            double near = camera.getPosition().distanceTo(new net.minecraft.world.phys.Vec3(x, y, z));
+            if (near < 2.5) return;
+            float whole = alpha;
+            alpha *= (float) Mth.clamp((near - 2.5) / 4, 0, 1);
+            super.render(buffer, camera, partial);
+            alpha = whole;
+        }
+
         @Override
         public ParticleRenderType getRenderType() { return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT; }
     }
