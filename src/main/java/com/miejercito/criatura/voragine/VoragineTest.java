@@ -520,6 +520,7 @@ public final class VoragineTest {
             case "viaja", "explora" -> {
                 v.mind.mood(what.equals("viaja") ? Mood.TRAVELLING : Mood.EXPLORING, 99999);
                 one.goal = at;
+                one.calm = 99999;
             }
             case "superficie" -> {
                 v.mind.mood(Mood.SURFACING, 420);

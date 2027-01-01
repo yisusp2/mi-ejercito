@@ -12,7 +12,7 @@ final class Motion {
     private final Individual me;
     private Vec3 course = Vec3.ZERO;
     private int think;
-    private double low = Double.NaN, lowAt;
+    private double low = Double.NaN, lowAt, level;
     double speed;
 
     Motion(Individual me) { this.me = me; }
@@ -56,6 +56,7 @@ final class Motion {
     private Vec3 wish(ServerLevel level, Vec3 to, double cover) {
         Vec3 p = me.tip();
         double y = Math.max(level.getMinBuildHeight() + 15, Math.min(roof, surface(level, cover) - cover - Anatomy.GIRTH));
+        this.level = y;
         Vec3 flat = new Vec3(to.x - p.x, 0, to.z - p.z);
         flat = flat.lengthSqr() < 1 ? new Vec3(me.dir.x, 0, me.dir.z) : flat;
         flat = flat.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : flat.normalize();
@@ -71,18 +72,27 @@ final class Motion {
     }
 
     /** Si puede llegar hasta ahi girando sin mas. Lo que cae dentro de su circulo de giro no lo alcanza nunca: solo daria vueltas alrededor. */
-    boolean reach(Vec3 to) {
+    boolean reach(Vec3 to, double slack) {
         Vec3 p = me.tip(), f = new Vec3(me.dir.x, 0, me.dir.z).normalize();
-        double x = to.x - p.x, z = to.z - p.z, along = x * f.x + z * f.z, across = Math.abs(x * f.z - z * f.x), r = WIDE * 1.3;
+        double x = to.x - p.x, z = to.z - p.z, along = x * f.x + z * f.z, across = Math.abs(x * f.z - z * f.x), r = WIDE * slack;
         return along * along + (across - r) * (across - r) > r * r;
     }
 
-    private double roof = 1e9;
+    /** Si su propio cuerpo pasa por debajo de ese sitio: por ahi no puede salir. */
+    boolean tangled(Vec3 at) {
+        for (double b = 30; b < me.length(); b += 8) if (me.track.point(me.track.head - b).subtract(at).horizontalDistance() < Anatomy.girth(b, me.rings) + 13) return true;
+        return false;
+    }
+
+    private double roof = 1e9, fuss = 1;
 
     /** Se acerca por debajo al sitio por el que va a salir, a la hondura justa para empinarse. */
     void approach(ServerLevel level, Vec3 exit, double pace) {
         roof = exit.y - 27;
+        // En el ultimo tramo va derecha: un rodeo por una cueva la sacaria de su sitio
+        fuss = exit.subtract(me.tip()).horizontalDistance() < 75 ? 0.3 : 1;
         cruise(level, exit, 5, pace);
+        fuss = 1;
         roof = 1e9;
     }
 
@@ -108,7 +118,7 @@ final class Motion {
                 if (yaw == 0 && pitch == 0) continue;
                 c = wish.scale(Math.cos(yaw) * Math.cos(pitch)).add(side.scale(Math.sin(yaw) * Math.cos(pitch))).add(up.scale(Math.sin(pitch)));
             }
-            double cost = cost(level, c, cover, least) + Math.acos(Mth.clamp(c.dot(wish), -1, 1)) * 1.1 + Math.acos(Mth.clamp(c.dot(before), -1, 1)) * 0.3;
+            double cost = cost(level, c, cover, least / fuss) * fuss + Math.acos(Mth.clamp(c.dot(wish), -1, 1)) * 1.1 + Math.acos(Mth.clamp(c.dot(before), -1, 1)) * 0.3;
             if (cost < least) {
                 least = cost;
                 best = c;
@@ -127,6 +137,8 @@ final class Motion {
         for (int k = 1; k <= 8 && cost < most; k++) {
             d = rotate(d, c, 8 / WIDE);
             p = p.add(d.scale(8));
+            // Al llegar a su hondura se pone llana: no va a seguir subiendo hasta salir
+            if (!open) p = new Vec3(p.x, Math.min(p.y, Math.max(me.tip().y, this.level)), p.z);
             double w = 1.7 - k * 0.13;
             Vec3 side = new Vec3(-d.z, 0, d.x).scale(7);
             if (p.y < floor) cost += (floor - p.y) * 0.3 * w;

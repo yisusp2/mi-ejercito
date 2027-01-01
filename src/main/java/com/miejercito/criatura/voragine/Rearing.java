@@ -15,7 +15,7 @@ final class Rearing {
 
     private final Individual me;
     final long base;
-    final Vec3 foot;
+    final Vec3 foot, root;
     final double most;
     double yaw, goal, ext;
     private float[] from, to;
@@ -27,6 +27,7 @@ final class Rearing {
         this.most = most;
         base = me.track.last() - 1;
         foot = me.track.point(base * Track.STEP);
+        root = me.track.way(base * Track.STEP - 3);
         yaw = goal = me.track.turn(base * Track.STEP);
         ext = me.track.head - base * Track.STEP;
         from = to = shape;
@@ -68,10 +69,17 @@ final class Rearing {
         return new Vec3(-Math.sin(y) * Math.cos(pitch), Math.sin(pitch), Math.cos(y) * Math.cos(pitch));
     }
 
+    /** Al salir de la tierra sigue como viene por debajo, y de ahi pasa poco a poco a la postura: asi no se quiebra a ras de suelo. */
+    private Vec3 lean(float[] shape, double bend, double s) {
+        Vec3 d = way(shape, yaw, bend, s / most);
+        double k = Mth.clamp(s / 18, 0, 1);
+        return k >= 1 ? d : root.lerp(d, k * k * (3 - 2 * k)).normalize();
+    }
+
     /** Donde quedaria el morro con esa postura, y hacia donde miraria. */
     Vec3[] snout(float[] shape, double bend) {
         Vec3 p = foot, d = Vec3.ZERO;
-        for (double s = 1; s < most; s += 2) p = p.add((d = way(shape, yaw, bend, s / most)).scale(2));
+        for (double s = 1; s < most; s += 2) p = p.add((d = lean(shape, bend, s)).scale(2));
         return new Vec3[] {p.add(d.scale(Anatomy.SKULL * 0.75)), d};
     }
 
@@ -120,7 +128,7 @@ final class Rearing {
         Vec3 p = foot, d = me.dir;
         int n = (int) Math.floor(ext / Track.STEP) + 1;
         for (int i = 1; i <= n; i++) {
-            d = way(shape, yaw, bend, (i - 0.5) * Track.STEP / most);
+            d = lean(shape, bend, (i - 0.5) * Track.STEP);
             p = p.add(d.scale(Track.STEP));
             me.track.set(base + i, p.x, p.y, p.z, yaw + bend * Math.pow(i * Track.STEP / most, 2));
         }

@@ -97,7 +97,8 @@ public class VoragineRenderer extends GeoEntityRenderer<GranVoragine> {
         int best = 0, sky = 0, y = Ground.top(level, p.x, p.z);
         for (int i = 0; i < 4; i++) {
             BlockPos at = i == 0 ? BlockPos.containing(p.x, p.y + r + 1, p.z) : i == 1 ? BlockPos.containing(p.x + r + 1, p.y, p.z) : i == 2 ? BlockPos.containing(p.x - r - 1, p.y, p.z) : BlockPos.containing(p.x, Math.max(p.y, y + 1), p.z);
-            if (i == 3 && p.y + r < y - 1) continue;
+            // Lo que esta a medio enterrar tiene la luz de encima; lo que anda por una cueva, la suya
+            if (i == 3 && p.y + r < y - 16) continue;
             int l = LevelRenderer.getLightColor(level, at);
             best = Math.max(best, LightTexture.block(l));
             sky = Math.max(sky, LightTexture.sky(l));

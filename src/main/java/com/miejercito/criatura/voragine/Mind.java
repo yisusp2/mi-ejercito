@@ -23,7 +23,7 @@ final class Mind {
     private LivingEntity quarry;
     private Rearing rearing;
     private Vec3 exit, aim = Vec3.ZERO;
-    private boolean quick, hit, away;
+    private boolean quick, hit;
     private double side;
     private float hurtHere;
 
@@ -76,7 +76,8 @@ final class Mind {
     void hear(Vec3 at, double loud, @Nullable LivingEntity by) {
         if (by != null && by == v || me.mood == Mood.DYING) return;
         double far = Math.min(me.tip().subtract(at).horizontalDistance(), me.near(at.x, at.z) + 25);
-        double felt = loud / (1 + far / 34) * VoragineConfig.get(VoragineConfig.AGGRESSION);
+        // A la que ya ha echado el ojo la sigue mucho mejor
+        double felt = loud / (1 + far / (by != null && by == quarry ? 75 : 34)) * VoragineConfig.get(VoragineConfig.AGGRESSION);
         if (far > 150 || felt < 0.01) return;
         alert = Math.min(30, alert + felt);
         if (noise == null || noiseAge > 30 || felt > 0.12 || by != null && by == quarry) {
@@ -190,7 +191,7 @@ final class Mind {
             v.voice(VoragineContent.RUMBLE.get(), 4);
         } else {
             Vec3 x = opening(p.add(f.scale(60)), 22);
-            if (x == null || close(x, 34) || !me.motion.reach(x) || !clear(x, x.subtract(p), 20, 40)) return false;
+            if (x == null || close(x, 34) || !me.motion.reach(x, 1.3) || me.motion.tangled(x) || !clear(x, x.subtract(p), 20, 40)) return false;
             emerge(x, false);
         }
         me.show = 7000 + random().nextInt(9000);
@@ -225,8 +226,8 @@ final class Mind {
         double far = me.tip().subtract(to).horizontalDistance();
         cruise(to, far < 70 ? 7 : me.mood.cover, me.mood.pace);
         if (time % 90 == 30) v.voice(VoragineContent.RUMBLE.get(), 3);
-        if (quarry == null && time % 20 == 0 && noise != null && far < 60) quarry = nearest(noise, 26);
-        if (quarry != null && far < 48) {
+        if (quarry == null && time % 20 == 0 && noise != null && far < 90) quarry = nearest(noise, 26);
+        if (quarry != null && far < 80) {
             mood(Mood.STALKING, 620);
             anger = Math.max(anger, 0.15);
             v.voice(VoragineContent.SENSORS.get(), 2.6F);
@@ -255,13 +256,13 @@ final class Mind {
             if (time > 260 && quarry == null || me.left <= 0) mood(Mood.EXPLORING, 1500);
             return;
         }
-        if (time % 70 == 1) side = random().nextDouble() * Math.PI * 2;
-        Vec3 q = quarry.position(), to = q.add(Math.cos(side) * 26, 0, Math.sin(side) * 26);
-        double far = me.tip().subtract(q).horizontalDistance();
-        cruise(far > 46 ? q : to, me.mood.cover, far > 60 ? 0.6 : me.mood.pace);
+        // Da vueltas a su alrededor, tan anchas que no se muerde la cola y que en cualquier momento puede cerrarlas y salir por dentro
+        Vec3 q = quarry.position(), from = me.tip().subtract(q).multiply(1, 0, 1);
+        double far = from.length(), turn = Math.atan2(from.z, from.x) + (from.x * me.dir.z - from.z * me.dir.x >= 0 ? 0.55 : -0.55);
+        cruise(far > 100 ? q : q.add(Math.cos(turn) * 70, 0, Math.sin(turn) * 70), me.mood.cover, far > 100 ? 0.65 : me.mood.pace);
         if (time % 60 == 20) v.voice(VoragineContent.RUMBLE.get(), 3.4F);
         if (time % 110 == 70) v.voice(VoragineContent.SENSORS.get(), 2.4F);
-        if (lost < 40 && far > 75 && time > 60) {
+        if (lost < 40 && far > 120 && time > 60) {
             mood(Mood.CHASING, 420);
             return;
         }
@@ -285,7 +286,7 @@ final class Mind {
         cruise(lead, me.mood.cover, me.mood.pace);
         if (time % 40 == 5) v.voice(VoragineContent.RUMBLE.get(), 4);
         anger = Math.max(anger, 0.4);
-        if (far < 64 && time % 10 == 0) strikeFrom(true);
+        if (far < 84 && time % 10 == 0) strikeFrom(true);
     }
 
     /** Si el suelo es natural a esas distancias en esa direccion: ni sus golpes ni su salto deben caer sobre una casa. */
@@ -304,10 +305,10 @@ final class Mind {
         if (fast && breachRest > 0) fast = false;
         double least = 1e9;
         for (int i = 0; i < 48; i++) {
-            double a = i * Math.PI / 8 + i / 16 * 0.13, r = fast ? 5 + i / 16 * 4 : 36 + i / 16 * 6, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r;
+            double a = i * Math.PI / 8 + i / 16 * 0.13, r = fast ? 5 + i / 16 * 4 : 30 + i / 16 * 9, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r;
             Vec3 gap = new Vec3(x - here.x, 0, z - here.z);
             double far = gap.length(), score = far * 0.02 + Math.acos(Mth.clamp(f.dot(gap.normalize()), -1, 1));
-            if (far < 36 || far > 130 || score >= least || !me.motion.reach(new Vec3(x, 0, z)) || !Ground.opening(level(), x, z, 11, 8)) continue;
+            if (far < 36 || far > 130 || score >= least || !me.motion.reach(new Vec3(x, 0, z), 1.3) || me.motion.tangled(new Vec3(x, 0, z)) || !Ground.opening(level(), x, z, 11, 8)) continue;
             Vec3 at = new Vec3(x, Ground.top(level(), x, z), z);
             if (!(fast ? clear(at, gap, 22, 38, 52) : clear(at, q.subtract(at), 12, 24, 36, 48))) continue;
             least = score;
@@ -325,7 +326,6 @@ final class Mind {
         exit = at;
         quick = fast;
         tries = 0;
-        away = false;
         blows = 0;
         hurtHere = 0;
     }
@@ -335,24 +335,19 @@ final class Mind {
         double far = gap.horizontalDistance();
         if (phase == 0) {
             // Se coloca por debajo, con sitio para empinarse
-            if (away) {
-                // Le quedaba dentro del giro: se aleja derecha hasta que pueda volver a encararlo
-                me.motion.approach(level(), p.add(flat.scale(80)).multiply(1, 0, 1).add(0, exit.y, 0), 0.75);
-                if (far > 44 && me.motion.reach(exit)) away = false;
-                if (me.left <= 0) abandon();
-                return;
-            }
             me.motion.approach(level(), exit, quick ? 0.95 : 0.6);
-            if (far < 23 && exit.y - p.y > 17 && flat.dot(gap.normalize()) > 0.93) {
+            if (far < 24 && exit.y - p.y > 17 && flat.dot(gap.normalize()) > 0.92) {
                 phase = 1;
                 aim = gap.normalize();
                 v.voice(VoragineContent.RUMBLE.get(), 5);
-            } else if (far < 15 || far > 23 && !me.motion.reach(exit)) {
-                if (++tries > 3) {
+            } else if (far < 15 || far > 23 && !me.motion.reach(exit, 0.95)) {
+                // Se le ha quedado dentro del giro. Volver seria cruzarse con su propio cuerpo: busca otra salida mas adelante
+                int before = tries + 1;
+                if (before > 3 || !elsewhere(p, flat)) {
                     abandon();
                     return;
                 }
-                away = true;
+                tries = before;
             }
             if (me.left <= 0) abandon();
         } else if (phase == 1) {
@@ -389,6 +384,14 @@ final class Mind {
                 held = blows = strike = sweep = 0;
             }
         }
+    }
+
+    private boolean elsewhere(Vec3 p, Vec3 flat) {
+        if (quarry != null) return strikeFrom(quick);
+        Vec3 x = opening(p.add(flat.scale(70)), 20);
+        if (x == null || !me.motion.reach(x, 1.2) || me.motion.tangled(x)) return false;
+        emerge(x, quick);
+        return true;
     }
 
     private void abandon() {

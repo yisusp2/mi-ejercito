@@ -13,7 +13,7 @@ public enum Mood {
     /** Va a ver que ha sido. */
     INVESTIGATING(11, 0.5),
     /** Acecho, justo debajo de la presa. */
-    STALKING(4.5, 0.36),
+    STALKING(4.5, 0.5),
     /** Sube y sale a la superficie. */
     EMERGING(0, 0.5),
     /** Repta por encima. */
