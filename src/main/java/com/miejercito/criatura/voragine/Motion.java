@@ -44,14 +44,14 @@ final class Motion {
         lowAt = at;
         Vec3 p = me.tip(), f = new Vec3(me.dir.x, 0, me.dir.z).normalize();
         double sum = 0, min = 1e9;
-        int[] ahead = cover > 12 ? new int[] {0, 14, 28, 42} : lowest ? new int[] {2, 10, 19, 29, 40, 52, 66} : new int[] {4, 12, 20};
+        int[] ahead = cover > 12 ? new int[] {0, 14, 28, 42} : lowest ? new int[] {2, 8, 14, 20, 26, 32, 38, 44, 50, 57, 64, 72} : new int[] {4, 12, 20};
         for (int d : ahead) {
             if (d > 2 && d > span) continue;
             double y = Ground.guess(level, p.x + f.x * d, p.z + f.z * d);
             if (lowest && cover <= 12) {
                 // A ras de suelo tambien cuentan los lados, y un barranco se ve venir: cuanto mas lejos, mas margen queda para bajar
-                if (d == 10 || d == 29) for (int q = -9; q <= 9; q += 18) y = Math.min(y, Ground.guess(level, p.x + f.x * d - f.z * q, p.z + f.z * d + f.x * q));
-                y += Math.max(0, d - 16) * 0.5;
+                if (d == 8 || d == 26) for (int q = -9; q <= 9; q += 18) y = Math.min(y, Ground.guess(level, p.x + f.x * d - f.z * q, p.z + f.z * d + f.x * q));
+                y += Math.max(0, d - 22 - 30 * Math.max(0, me.dir.y)) * 0.4;
             }
             sum += y;
             min = Math.min(min, y);

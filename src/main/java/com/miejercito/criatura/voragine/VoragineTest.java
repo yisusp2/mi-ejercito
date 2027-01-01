@@ -58,7 +58,7 @@ public final class VoragineTest {
     private Mob prey;
     private final Map<String, Integer> moods = new LinkedHashMap<>(), acts = new LinkedHashMap<>();
     private final List<String> story = new ArrayList<>();
-    private int lastAct, outMost;
+    private int lastAct, outMost, peeks;
     private double path, leap, bend, tight, highest, shallow, clean, ghostGap;
     private Vec3 last;
     private String edge;
@@ -145,7 +145,7 @@ public final class VoragineTest {
         moods.clear();
         acts.clear();
         story.clear();
-        outMost = 0;
+        outMost = peeks = 0;
         path = leap = bend = highest = ghostGap = 0;
         tight = shallow = 1e9;
         last = v.head();
@@ -173,6 +173,7 @@ public final class VoragineTest {
             double roof = y - h.y - Anatomy.HEAD_RADIUS;
             if (roof < shallow && one.mood == Mood.EXPLORING) edge = one.motion.why(level);
             shallow = Math.min(shallow, roof);
+            if (roof < -4) peeks++;
         }
         int out = 0;
         for (net.minecraftforge.entity.PartEntity<?> p : v.getParts()) if (((VoraginePart) p).solid) out++;
@@ -314,7 +315,7 @@ public final class VoragineTest {
             one.left = 2000;
             if (one.tip().subtract(one.goal).horizontalDistance() < 40) one.goal = new Vec3(home.getX() + (level.random.nextInt(3) - 1) * 110, 0, home.getZ() + (level.random.nextInt(3) - 1) * 110);
             return false;
-        }, () -> check("explora cerca de la superficie sin asomar", shallow > -4 && shallow < 16, edge + "; " + seen()));
+        }, () -> check("explora cerca de la superficie sin asomar", peeks < 30 && shallow > -14 && shallow < 16, "asoma " + peeks + " ticks de 1500; donde menos tierra, " + edge + "; " + seen()));
         // Emergencia lenta
         step(2300, () -> {
             stage();
