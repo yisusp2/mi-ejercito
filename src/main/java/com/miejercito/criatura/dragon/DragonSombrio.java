@@ -392,7 +392,22 @@ public class DragonSombrio extends PathfinderMob implements GeoEntity, OwnableEn
 
     private boolean sees(Vec3 from, LivingEntity e) {
         return level().clip(new net.minecraft.world.level.ClipContext(from, e.getEyePosition(), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this)).getType() == net.minecraft.world.phys.HitResult.Type.MISS
-                || hasLineOfSight(e);
+                || hasLineOfSight(e) || through(from, e);
+    }
+
+    /** El veneno se cuela entre las hojas y las raices: bajo los mangles no hay refugio. */
+    boolean through(Vec3 from, LivingEntity e) {
+        Vec3 to = e.getBoundingBox().getCenter().subtract(from);
+        int n = (int) (to.length() * 2);
+        if (n > 90) return false;
+        net.minecraft.core.BlockPos.MutableBlockPos at = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int i = 1; i < n; i++) {
+            Vec3 p = from.add(to.scale(i / (double) n));
+            net.minecraft.world.level.block.state.BlockState s = level().getBlockState(at.set(net.minecraft.util.Mth.floor(p.x), net.minecraft.util.Mth.floor(p.y), net.minecraft.util.Mth.floor(p.z)));
+            if (s.is(net.minecraft.tags.BlockTags.LEAVES) || s.is(net.minecraft.world.level.block.Blocks.MANGROVE_ROOTS)) continue;
+            if (!s.getCollisionShape(level(), at).isEmpty()) return false;
+        }
+        return true;
     }
 
     /** La onda sale del pecho y avanza dos bloques largos por tick; golpea una vez a cada uno. */

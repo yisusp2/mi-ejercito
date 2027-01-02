@@ -170,7 +170,7 @@ final class DragonGoals {
                 return;
             }
             d.setMood(gap < d.getStage().snout * d.size() * 1.6 ? Mood.FIGHTING : Mood.CHASING);
-            unseen = d.hasLineOfSight(t) ? 0 : unseen + 1;
+            unseen = d.hasLineOfSight(t) || d.through(d.getEyePosition(), t) ? 0 : unseen + 1;
             // Si lleva mucho sin alcanzarlo con nada, lo deja estar
             dry = t.getLastHurtByMob() == d && t.tickCount - t.getLastHurtByMobTimestamp() < 10 ? 0 : dry + (gap < 12 ? 2 : 1);
             if (dry > 1400) {

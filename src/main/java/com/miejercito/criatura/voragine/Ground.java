@@ -50,7 +50,7 @@ public final class Ground {
 
     static boolean habitat(ServerLevel level, double x, double y, double z) {
         // Las poblaciones las rodea de lejos
-        return level.getUncachedNoiseBiome(Mth.floor(x) >> 2, Mth.floor(y) >> 2, Mth.floor(z) >> 2).is(HABITAT) && !near(level, x, z, 70);
+        return level.getUncachedNoiseBiome(Mth.floor(x) >> 2, Mth.floor(y) >> 2, Mth.floor(z) >> 2).is(HABITAT) && !near(level, x, z, 30);
     }
 
     static boolean near(ServerLevel level, double x, double z, int margin) {

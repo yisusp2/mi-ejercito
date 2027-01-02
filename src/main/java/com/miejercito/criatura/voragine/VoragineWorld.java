@@ -188,9 +188,9 @@ public final class VoragineWorld extends SavedData {
         if (r.nextDouble() >= VoragineConfig.get(VoragineConfig.CHANCE)) return null;
         Vec3 best = null;
         int least = Integer.MAX_VALUE, found = 0;
-        for (int i = 0; i < 40 && found < 4; i++) {
+        for (int i = 0; i < 90 && found < 4; i++) {
             double x = (cx + 0.12 + 0.76 * r.nextDouble()) * size, z = (cz + 0.12 + 0.76 * r.nextDouble()) * size;
-            if (!Ground.habitat(level, x, 64, z) || Ground.near(level, x, z, 260) || !roomy(level, x, z)) continue;
+            if (!Ground.habitat(level, x, 64, z) || Ground.near(level, x, z, 150) || !roomy(level, x, z)) continue;
             found++;
             // De los sitios buenos, el mas llano: es donde mejor se mueve
             int rough = rough(level, x, z);

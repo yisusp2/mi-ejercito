@@ -616,8 +616,7 @@ public final class DragonTest {
             level.setDayTime(14000);
             mine.setTarget(null);
             mine.calm = 0;
-            // Quieto en el claro: si echa a andar se mete bajo los mangles y lo que se mide es otra cosa
-            prey = mob(EntityType.ZOMBIE, ground(nest.getX() - 15, nest.getZ() + 3).add(0, 0.1, 0), 200, false);
+            prey = mob(EntityType.ZOMBIE, ground(nest.getX() - 15, nest.getZ() + 3).add(0, 0.1, 0), 200, true);
             cow = mob(EntityType.COW, ground(nest.getX() - 13, nest.getZ() - 5).add(0, 0.1, 0), 20, true);
             begin(mine);
         }, () -> {
