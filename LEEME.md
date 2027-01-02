@@ -1,4 +1,4 @@
-# Mi Ejercito y Reinos (Forge 1.20.1) - version 7.4
+# Mi Ejercito y Reinos (Forge 1.20.1) - version 7.4.1
 
 ## Conseguir el .jar
 **Con GitHub:** pestaña *Actions*, abre la ultima ejecucion y descarga `miejercito-jar`.
@@ -211,9 +211,12 @@ reloj, mercado, casas de entramado y talleres. Fuera hay huertas y sembrados.
 **Carreteras** que van pegadas al terreno (excavan en las cuestas en vez de levantar terraplenes) unen las
 ciudades de un reino y las capitales vecinas. Todas las puertas tienen camino: a las que no llega una
 carretera les sale un camino de ronda. Rodean aldeas, templos y demas construcciones, talan el arbol
-entero si estorba, solo cruzan rios (con puentes variados) y a veces atraviesan una montana por un tunel
+entero si estorba, cruzan rios con puentes variados y a veces atraviesan una montana por un tunel
 de piedra con arcos de madera, faroles y jardineras; los tuneles son rectos, llanos y solo en montanas
 grandes. Los cambios se ven en zonas nuevas del mundo.
+Dos puentes tienen forma propia: el **florido**, de piedra y jorobado entre dos arcos de madera cubiertos de hojas y
+farolillos, en rios de hasta unos cuarenta bloques; y el **de madera cubierto**, sin pilares, solo en barrancos de mas de
+veinticuatro bloques de hondo, que las carreteras cruzan de borde a borde en vez de rodearlos.
 
 - **Guardias:** llevan armadura de hierro y patrullan libremente. **Arqueros** vigilan desde las murallas.
 - Con trucos: `/locate structure miejercito:reino` y `/reino capital`.

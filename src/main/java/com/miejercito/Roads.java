@@ -4,6 +4,7 @@ import com.miejercito.mundo.RoadPlan;
 import com.miejercito.mundo.RoadPlan.City;
 import com.miejercito.mundo.RoadPlan.Node;
 import com.miejercito.mundo.RoadPlan.Way;
+import com.miejercito.mundo.Spans;
 import com.miejercito.mundo.terreno.GeoConfig;
 import com.miejercito.mundo.terreno.Geography;
 import com.mojang.serialization.Codec;
@@ -58,6 +59,7 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         private Node[] route;
         private Set<Long> cells;
         private List<RoadPlan.Tunnel> tunnels;
+        private List<Spans.Span> spans;
 
         private Road(City from, City to, List<City> avoid, List<Road> before, List<Way> fixed) {
             this.from = from;
@@ -75,6 +77,11 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         synchronized List<RoadPlan.Tunnel> tunnels(Structure.GenerationContext context) {
             if (tunnels == null) tunnels = RoadPlan.tunnels(route(context));
             return tunnels;
+        }
+
+        synchronized List<Spans.Span> spans(Structure.GenerationContext context) {
+            if (spans == null) spans = Spans.of(route(context));
+            return spans;
         }
 
         synchronized Node[] route(Structure.GenerationContext context) {
@@ -446,6 +453,7 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         int x0 = chunk.getMinBlockX(), z0 = chunk.getMinBlockZ();
         List<RoadPlan.Segment> segments = new ArrayList<>();
         List<RoadPlan.Tunnel> tunnels = new ArrayList<>();
+        List<Spans.Span> spans = new ArrayList<>();
         int id = 0;
         for (Road road : near) {
             id++;
@@ -458,6 +466,7 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
                     tunnels.add(t);
                 }
             }
+            for (Spans.Span s : road.spans(context)) if (!spans.contains(s) && s.near(x0 - 16, z0 - 16, x0 + 31, z0 + 31)) spans.add(s);
             for (int i = 0; i + 1 < route.length; i++) {
                 Node a = route[i], b = route[i + 1];
                 if (Math.min(a.x(), b.x()) - 7 <= x0 + 31 && Math.max(a.x(), b.x()) + 7 >= x0 - 16
@@ -467,7 +476,7 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
             }
         }
         if (segments.isEmpty() && tunnels.isEmpty()) return false;
-        return RoadPlan.build(world(level, chunk, cities, built(level, chunk)), segments, tunnels, x0, z0);
+        return RoadPlan.build(world(level, chunk, cities, built(level, chunk)), segments, tunnels, spans, x0, z0);
     }
 
     private static RoadPlan.World world(WorldGenLevel level, ChunkPos chunk, List<City> cities,
@@ -522,6 +531,9 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
                 BlockState state = state(x, y, z);
                 return state.isCollisionShapeFullBlock(level, pos);
             }
+
+            @Override
+            public boolean soil(int x, int y, int z) { return state(x, y, z).is(BlockTags.DIRT); }
 
             @Override
             public boolean log(int x, int y, int z) {
@@ -626,6 +638,27 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         if (water != null) text += "; calzada en el puente x=" + (int) water.x() + " z=" + (int) water.z() + ": " + paving(level, water);
         if (bore != null) text += "; suelo del tunel x=" + (int) bore.x() + " z=" + (int) bore.z() + ": " + paving(level, bore);
         return text;
+    }
+
+    /** El puente especial mas cercano de cada clase en los territorios de alrededor, para ir a verlos: florido y de madera. */
+    public static Spans.Span[] showy(net.minecraft.server.level.ServerLevel level, ChunkPos here) {
+        var context = KingdomStructure.context(level, here);
+        int rx = KingdomStructure.region(here.x), rz = KingdomStructure.region(here.z);
+        Spans.Span[] best = new Spans.Span[2];
+        for (int ring = 0; ring <= 3 && (best[0] == null || best[1] == null); ring++) {
+            for (int i = -ring; i <= ring; i++) {
+                for (int j = -ring; j <= ring; j++) {
+                    if (Math.max(Math.abs(i), Math.abs(j)) != ring) continue;
+                    for (Road road : roads(context, rx + i, rz + j)) {
+                        for (Spans.Span s : road.spans(context)) {
+                            int kind = s.timber() ? 1 : 0;
+                            if (best[kind] == null) best[kind] = s;
+                        }
+                    }
+                }
+            }
+        }
+        return best;
     }
 
     /** Cuanta agua hay en linea recta entre dos ciudades que no se han podido unir. */

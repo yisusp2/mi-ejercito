@@ -37,8 +37,15 @@ public final class RoadPlan {
      */
     public record Tunnel(int x, int z, int dx, int dz, int length, int y) {}
 
-    /** Un punto de paso; "tunnel" si desde el hasta el siguiente se va en linea recta bajo la montana. */
-    public record Way(int x, int z, boolean tunnel) {}
+    /**
+     * Un punto de paso; "tunnel" si desde el hasta el siguiente se va en linea recta bajo la montana, y
+     * "gorge" si se va en linea recta por encima de un barranco.
+     */
+    public record Way(int x, int z, boolean tunnel, boolean gorge) {
+        public Way(int x, int z, boolean tunnel) { this(x, z, tunnel, false); }
+
+        boolean straight() { return tunnel || gorge; }
+    }
 
     public interface Terrain {
         /** Altura aproximada y barata, para elegir por donde pasar. */
@@ -146,7 +153,7 @@ public final class RoadPlan {
             Way point = found.get(i);
             boolean crowded = Math.hypot(point.x - out[0], point.z - out[1]) < 34
                     || Math.hypot(point.x - in[0], point.z - in[1]) < 34;
-            if (!crowded || point.tunnel || found.get(i - 1).tunnel) way.add(point);
+            if (!crowded || point.straight() || found.get(i - 1).straight()) way.add(point);
         }
         way.add(new Way(in[0], in[1], false));
         way.add(new Way(last[0], last[1], false));
@@ -188,7 +195,7 @@ public final class RoadPlan {
 
     private record Step(long cell, double cost, double estimate) {}
 
-    private record Link(long parent, boolean tunnel) {}
+    private record Link(long parent, boolean tunnel, boolean gorge) {}
 
     /**
      * El camino mas comodo entre dos puntos en una rejilla de 32 bloques, o null si no hay forma.
@@ -218,20 +225,21 @@ public final class RoadPlan {
             int cx = (int) (step.cell >> 32), cz = (int) step.cell;
             if (step.cell == last) {
                 LinkedList<Way> path = new LinkedList<>();
-                boolean tunnel = false;
+                boolean tunnel = false, gorge = false;
                 long at = step.cell;
                 while (true) {
-                    path.addFirst(new Way(centre((int) (at >> 32)), centre((int) at), tunnel));
+                    path.addFirst(new Way(centre((int) (at >> 32)), centre((int) at), tunnel, gorge));
                     used.add(at);
                     Link link = links.get(at);
                     if (link == null) break;
-                    if (link.tunnel) {
+                    if (link.tunnel || link.gorge) {
                         // Tambien las de dentro del tunel: otra carretera lo aprovechara en vez de abrir otro
                         int ax = (int) (at >> 32), az = (int) at, bx = (int) (link.parent >> 32), bz = (int) link.parent;
                         int steps = Math.max(Math.abs(ax - bx), Math.abs(az - bz));
                         for (int k = 1; k < steps; k++) used.add(cell(ax + (bx - ax) * k / steps, az + (bz - az) * k / steps));
                     }
                     tunnel = link.tunnel;
+                    gorge = link.gorge;
                     at = link.parent;
                 }
                 return path;
@@ -258,7 +266,12 @@ public final class RoadPlan {
                                 || strict && terrain.blocked((hx + px) / 2, (hz + pz) / 2))) continue;
                         int there = terrain.rough(px, pz);
                         double length = Math.hypot(i, j) * CELL * k, weight;
-                        if (k == 1) {
+                        // Un barranco hondo se salva de borde a borde con un puente de madera
+                        boolean gorge = k <= 4 && (i == 0 || j == 0) && !end && step.cell != first
+                                && gorge(terrain, avoid, hx, hz, px, pz);
+                        if (gorge) {
+                            weight = 1.3D + 24.0D / length;
+                        } else if (k == 1) {
                             boolean river = terrain.river(px, pz), deep = deep(terrain, px, pz);
                             // Lagos y brazos de mar no se cruzan: solo lo que salva un puente
                             if (strict && deep && deepHere && !end) continue;
@@ -273,7 +286,7 @@ public final class RoadPlan {
                         double cost = step.cost + length * weight;
                         if (cost >= costs.getOrDefault(next, Double.MAX_VALUE)) continue;
                         costs.put(next, cost);
-                        links.put(next, new Link(step.cell, k > 1));
+                        links.put(next, new Link(step.cell, k > 1 && !gorge, gorge));
                         open.add(new Step(next, cost, cost + Math.hypot(gx - nx, gz - nz) * CELL * 1.1D));
                     }
                 }
@@ -315,6 +328,26 @@ public final class RoadPlan {
         return top >= base + 20;
     }
 
+    /** Si entre esos dos puntos, casi a la misma altura, el suelo se hunde de golpe. */
+    private static boolean gorge(Terrain terrain, List<City> avoid, int ax, int az, int bx, int bz) {
+        int a = terrain.rough(ax, az), b = terrain.rough(bx, bz), base = Math.min(a, b);
+        if (Math.abs(a - b) > 9) return false;
+        int steps = Math.max(Math.abs(bx - ax), Math.abs(bz - az)) / 4, low = base, hollow = 0;
+        for (int i = 1; i < steps; i++) {
+            int x = ax + (bx - ax) * i / steps, z = az + (bz - az) * i / steps, height = terrain.rough(x, z);
+            if (height > base + 3 || terrain.ocean(x, z)) return false;
+            low = Math.min(low, height);
+            if (height < base - 3) hollow++;
+        }
+        // Hondo de verdad para lo ancho que es: un valle abierto se baja y se sube
+        if (hollow < 3 || base - low < Math.max(Spans.DEEP, hollow * 4 * 0.4D)) return false;
+        for (int i = 0; i <= steps; i += 4) {
+            int x = ax + (bx - ax) * i / steps, z = az + (bz - az) * i / steps;
+            if (terrain.blocked(x, z) || inCity(avoid, x, z, 8)) return false;
+        }
+        return true;
+    }
+
     // ---------- Alturas ----------
 
     /** Medio bloque por bloque avanzado: se sube andando, sin saltar. */
@@ -354,16 +387,16 @@ public final class RoadPlan {
     public static Node[] plot(Terrain terrain, List<Way> way, List<City> ends, int styles,
                               List<Node[]> before) {
         List<double[]> points = new ArrayList<>();
-        List<int[]> bores = new ArrayList<>();
+        List<int[]> bores = new ArrayList<>(), gaps = new ArrayList<>();
         for (int i = 0; i + 1 < way.size(); i++) {
             Way p0 = way.get(Math.max(0, i - 1)), p1 = way.get(i), p2 = way.get(i + 1),
                     p3 = way.get(Math.min(way.size() - 1, i + 2));
             double span = Math.hypot(p2.x - p1.x, p2.z - p1.z);
             int steps = Math.max(1, (int) Math.ceil(span / 2.0D));
-            if (p1.tunnel) bores.add(new int[] {points.size(), points.size() + steps});
+            if (p1.straight()) (p1.tunnel ? bores : gaps).add(new int[] {points.size(), points.size() + steps});
             for (int s = 0; s < steps; s++) {
                 double t = s / (double) steps;
-                points.add(p1.tunnel ? new double[] {p1.x + (p2.x - p1.x) * t, p1.z + (p2.z - p1.z) * t}
+                points.add(p1.straight() ? new double[] {p1.x + (p2.x - p1.x) * t, p1.z + (p2.z - p1.z) * t}
                         : new double[] {spline(p0.x, p1.x, p2.x, p3.x, t), spline(p0.z, p1.z, p2.z, p3.z, t)});
             }
         }
@@ -372,6 +405,7 @@ public final class RoadPlan {
         int n = points.size(), sea = terrain.sea();
         boolean[] straight = new boolean[n];
         for (int[] bore : bores) Arrays.fill(straight, bore[0], Math.min(n, bore[1] + 1), true);
+        for (int[] gap : gaps) Arrays.fill(straight, gap[0], Math.min(n, gap[1] + 1), true);
         for (int i = 2; i < n - 2; i++) if (!straight[i]) merge(points.get(i), before);
 
         double[] ground = new double[n], along = new double[n];
@@ -403,6 +437,7 @@ public final class RoadPlan {
             last = i;
         }
         // Los puentes van rectos de orilla a orilla
+        List<int[]> spans = new ArrayList<>();
         for (int i = 0; i < n; i++) {
             if (!water[i]) continue;
             int end = i;
@@ -415,6 +450,7 @@ public final class RoadPlan {
             double[] from = points.get(a).clone(), to = points.get(b).clone();
             // Un puente larguisimo no se construye
             if (Math.hypot(to[0] - from[0], to[1] - from[1]) > BRIDGE + 48) return new Node[0];
+            if (florid(terrain, points, ground, straight, top, a, b, from, to, ends, before)) spans.add(new int[] {a, b});
             for (int k = a; k <= b; k++) {
                 double t = (k - a) / (double) Math.max(1, b - a);
                 points.set(k, new double[] {from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t});
@@ -467,6 +503,52 @@ public final class RoadPlan {
                 y[i] = pool[i] + 2.0D;
                 fixed[i] = true;
             }
+        }
+        // Los floridos arrancan de la orilla, no de la misma agua: asi el ojo queda alto
+        int[] special = new int[n];
+        for (int[] span : spans) {
+            int a = span[0], b = span[1];
+            double level = Math.max(pool[a] + 4, Math.min(pool[a] + 6, Math.round(Math.min(ground[a - 2], ground[b + 2]))));
+            for (int i = a; i <= b; i++) {
+                y[i] = level;
+                fixed[i] = true;
+                water[i] = true;
+            }
+        }
+        // Los de madera, llanos de borde a borde del barranco
+        for (int[] gap : gaps) {
+            int a = gap[0], b = Math.min(n - 1, gap[1]);
+            double least = sea + 1.0D, most = 1000.0D;
+            for (int i = 0; i < n; i++) {
+                if (!fixed[i] || i > a && i < b) continue;
+                double room = SLOPE * Math.max(0, (i <= a ? along[a] - along[i] : along[i] - along[b]) - 6);
+                least = Math.max(least, y[i] - room);
+                most = Math.min(most, y[i] + room);
+            }
+            double floor = Math.round(Math.min(ground[a], ground[b]));
+            // El que ya cruza por aqui manda
+            double[] middle = points.get((a + b) / 2);
+            for (Node[] other : before) {
+                for (Node node : other) if (node.style() == Spans.TIMBER && node.bridge() && Math.hypot(node.x() - middle[0], node.z() - middle[1]) < 2) floor = node.y();
+            }
+            if (least > most + 1) continue;
+            floor = Math.max(least, Math.min(most, floor));
+            int first = -1, last = -1;
+            double deep = 0;
+            for (int i = a; i <= b; i++) {
+                deep = Math.max(deep, floor - ground[i]);
+                if (ground[i] >= floor - 1.5D) continue;
+                if (first < 0) first = i;
+                last = i;
+            }
+            if (first < 0 || deep < Spans.DEEP - 8) continue;
+            first = Math.max(0, first - 1);
+            last = Math.min(n - 1, last + 1);
+            for (int i = Math.max(0, first - 3); i <= Math.min(n - 1, last + 3); i++) {
+                y[i] = Math.round(floor);
+                fixed[i] = true;
+            }
+            Arrays.fill(special, first, last + 1, Spans.TIMBER);
         }
         // Donde coincide con una carretera anterior va a su misma altura: asi los cruces quedan lisos
         boolean[] borrowed = new boolean[n];
@@ -543,8 +625,21 @@ public final class RoadPlan {
 
         // El puente sigue hasta donde la calzada llega al suelo: junto a una ciudad en alto, un buen trecho
         boolean[] deck = water.clone();
+        for (int i = 0; i < n; i++) deck[i] |= special[i] > 0;
         for (int i = 1; i < n; i++) deck[i] |= deck[i - 1] && !tunnel[i] && y[i] - ground[i] > 3.0D;
         for (int i = n - 2; i >= 0; i--) deck[i] |= deck[i + 1] && !tunnel[i] && y[i] - ground[i] > 3.0D;
+
+        // Los floridos que al final han quedado como se queria: llanos y sin calzada en alto a los lados
+        for (int[] span : spans) {
+            int a = span[0], b = span[1];
+            boolean good = !deck[a - 2] && !deck[b + 2];
+            for (int i = a; i <= b; i++) good &= Math.abs(y[i] - y[a]) < 0.05D && !tunnel[i];
+            if (!good) continue;
+            for (int i = a; i <= b; i++) {
+                y[i] += Spans.rise(along[i] - along[a], along[b] - along[a]);
+                special[i] = Spans.FLORID;
+            }
+        }
 
         Node[] nodes = new Node[n];
         int style = 0;
@@ -555,9 +650,60 @@ public final class RoadPlan {
                 style = Math.floorMod((int) points.get(i)[0] * 31 + (int) points.get(i)[1], styles);
             }
             onBridge = bridge;
-            nodes[i] = new Node(points.get(i)[0], points.get(i)[1], y[i], bridge, tunnel[i], style, along[i]);
+            // El borde de uno de los especiales, con los materiales corrientes que mas se le parecen
+            int beside = Math.max(i > 0 ? special[i - 1] : 0, i + 1 < n ? special[i + 1] : 0);
+            nodes[i] = new Node(points.get(i)[0], points.get(i)[1], y[i], bridge, tunnel[i],
+                    special[i] > 0 ? special[i] : beside == Spans.FLORID ? 0 : beside == Spans.TIMBER ? 1 : style, along[i]);
         }
         return nodes;
+    }
+
+    /**
+     * Si entre esas dos orillas va un puente florido. Entonces lo pone a una linea de bloques (moviendo un
+     * poco "from" y "to"), que es como lucen sus arcos, y dobla el camino hacia el.
+     */
+    private static boolean florid(Terrain terrain, List<double[]> points, double[] ground, boolean[] straight, double pool,
+                                  int a, int b, double[] from, double[] to, List<City> ends, List<Node[]> before) {
+        int n = points.size();
+        if (a < 12 || b > n - 13) return false;
+        double dx = to[0] - from[0], dz = to[1] - from[1], mx = (from[0] + to[0]) / 2, mz = (from[1] + to[1]) / 2;
+        boolean alongX = Math.abs(dx) > Math.abs(dz);
+        double length = Math.max(Math.abs(dx), Math.abs(dz)), skew = Math.min(Math.abs(dx), Math.abs(dz));
+        if (length < Spans.SHORT || length > Spans.LONG || skew > length * 0.8D || skew > 20) return false;
+        for (int i = a - 12; i <= b + 12; i++) {
+            if (straight[i]) return false;
+            for (City city : ends) if (city.contains((int) points.get(i)[0], (int) points.get(i)[1], city.box() + 10)) return false;
+        }
+        for (Node[] other : before) {
+            for (Node node : other) if (Math.hypot(node.x() - mx, node.z() - mz) < length / 2 + 14) return false;
+        }
+        double[] p = {alongX ? from[0] : Math.round(mx), alongX ? Math.round(mz) : from[1]},
+                q = {alongX ? to[0] : Math.round(mx), alongX ? Math.round(mz) : to[1]};
+        double ux = alongX ? Math.signum(dx) : 0, uz = alongX ? 0 : Math.signum(dz);
+        // Que las dos orillas nuevas sean tierra, y ni mas bajas que el agua ni un risco
+        for (int out = 0; out <= 6; out += 3) {
+            for (int l = -3; l <= 3; l += 3) {
+                for (double[] at : new double[][] {{p[0] - ux * out - uz * l, p[1] - uz * out + ux * l}, {q[0] + ux * out - uz * l, q[1] + uz * out + ux * l}}) {
+                    int x = (int) Math.round(at[0]), z = (int) Math.round(at[1]), height = terrain.height(x, z);
+                    if (terrain.water(x, z) > height || height < pool || height > pool + 11) return false;
+                }
+            }
+        }
+        for (int side = 0; side < 2; side++) {
+            double[] old = side == 0 ? from : to, now = side == 0 ? p : q;
+            double sx = now[0] - old[0], sz = now[1] - old[1];
+            for (int k = 1; k <= 11; k++) {
+                int i = side == 0 ? a - k : b + k;
+                double w = 1 - k / 12.0D;
+                w = w * w * (3 - 2 * w);
+                double[] point = points.get(i);
+                points.set(i, new double[] {point[0] + sx * w, point[1] + sz * w});
+                ground[i] = Math.max(pool, height(terrain, points.get(i)));
+            }
+        }
+        System.arraycopy(p, 0, from, 0, 2);
+        System.arraycopy(q, 0, to, 0, 2);
+        return true;
     }
 
     /** Los tuneles de un recorrido. */
@@ -635,6 +781,9 @@ public final class RoadPlan {
         boolean loose(int x, int y, int z);
 
         void set(int x, int y, int z, String block);
+
+        /** Tierra en la que crecen las flores. */
+        default boolean soil(int x, int y, int z) { return false; }
     }
 
     /** Un trozo de carretera. */
@@ -650,7 +799,11 @@ public final class RoadPlan {
             new Bridge("mossy_stone_bricks", "mossy_stone_brick_slab", "mossy_cobblestone_wall", "mossy_cobblestone",
                     true),
             new Bridge("bricks", "brick_slab", "brick_wall", "bricks", true),
+            // Los dos de Spans: esto es solo para lo que otra carretera tenga al lado
+            new Bridge("stone_bricks", "stone_brick_slab", "stone_brick_wall", "stone_bricks", false),
+            new Bridge("spruce_planks", "spruce_slab", "spruce_fence", "oak_log", false),
     };
+    /** Los corrientes, que salen a suertes; los de Spans dependen del sitio. */
     public static final int STYLES = 5;
 
     private static final double ROAD = 2.6D, BANK = 9.0D;
@@ -695,18 +848,21 @@ public final class RoadPlan {
         return new Hit(best.distance, sum / weights, best.along, bridge, best.style);
     }
 
-    private static int mix(int x, int y, int z, int of) {
+    static int mix(int x, int y, int z, int of) {
         return Math.floorMod(x * 31 + z * 17 + y * 13 + x * z, of);
     }
 
     /** Construye lo que toca al chunk cuya esquina es (x0, z0). Devuelve si ha puesto algo. */
-    public static boolean build(World world, List<Segment> segments, List<Tunnel> tunnels, int x0, int z0) {
+    public static boolean build(World real, List<Segment> segments, List<Tunnel> tunnels, List<Spans.Span> spans, int x0,
+                                int z0) {
         boolean placed = false;
+        World world = spans.isEmpty() ? real : new Careful(real, spans);
         // Tambien los chunks de al lado: sus arboles pueden haberse generado despues de su calzada
         for (int x = x0 - 16; x < x0 + 32; x++) {
             for (int z = z0 - 16; z < z0 + 32; z++) {
                 boolean own = x >= x0 && x < x0 + 16 && z >= z0 && z < z0 + 16;
-                if (!world.writable(x, z) || world.protect(x, z) || bored(tunnels, x, z)) continue;
+                if (!world.writable(x, z) || world.protect(x, z) || bored(tunnels, x, z)
+                        || owned(spans, x, z)) continue;
                 Hit hit = road(segments, x, z);
                 if (hit != null) {
                     if (own) column(world, hit, x, z);
@@ -718,6 +874,21 @@ public final class RoadPlan {
             }
         }
         for (Segment segment : segments) lamp(world, segment, x0, z0, segments, tunnels);
+        for (Spans.Span span : spans) {
+            // Primero se quitan los arboles de todo su sitio y despues se construye
+            for (int pass = 0; pass < 2; pass++) {
+                for (int x = x0; x < x0 + 16; x++) {
+                    for (int z = z0; z < z0 + 16; z++) {
+                        if (world.protect(x, z) || bored(tunnels, x, z)) continue;
+                        int t = span.along(x, z);
+                        if (t < -7 || t > span.length() + 7 || Math.abs(span.aside(x, z)) > 7) continue;
+                        if (pass == 1) Spans.column(world, span, x, z);
+                        else if (t >= -2 && t <= span.length() + 2 && Math.abs(span.aside(x, z)) <= 5) clearTrees(world, x, (int) span.y(), z);
+                        placed = true;
+                    }
+                }
+            }
+        }
         for (Tunnel tunnel : tunnels) {
             for (int x = x0; x < x0 + 16; x++) {
                 for (int z = z0; z < z0 + 16; z++) {
@@ -734,6 +905,57 @@ public final class RoadPlan {
             }
         }
         return placed;
+    }
+
+    private static boolean owned(List<Spans.Span> spans, int x, int z) {
+        for (Spans.Span span : spans) if (span.owns(x, z)) return true;
+        return false;
+    }
+
+    /** El mundo, sin tomar por un arbol la madera de un puente que ya este puesta en el chunk de al lado. */
+    private record Careful(World world, List<Spans.Span> spans) implements World {
+        @Override
+        public boolean log(int x, int y, int z) {
+            if (!world.log(x, y, z)) return false;
+            for (Spans.Span span : spans) if (span.wood(x, y, z)) return false;
+            return true;
+        }
+
+        @Override
+        public boolean writable(int x, int z) { return world.writable(x, z); }
+
+        @Override
+        public boolean protect(int x, int z) { return world.protect(x, z); }
+
+        @Override
+        public int surface(int x, int z) { return world.surface(x, z); }
+
+        @Override
+        public boolean water(int x, int y, int z) { return world.water(x, y, z); }
+
+        @Override
+        public boolean air(int x, int y, int z) { return world.air(x, y, z); }
+
+        @Override
+        public boolean firm(int x, int y, int z) { return world.firm(x, y, z); }
+
+        @Override
+        public boolean leaves(int x, int y, int z) { return world.leaves(x, y, z); }
+
+        @Override
+        public int leafDistance(int x, int y, int z) { return world.leafDistance(x, y, z); }
+
+        @Override
+        public void lower(int x, int z, int from, int to) { world.lower(x, z, from, to); }
+
+        @Override
+        public boolean loose(int x, int y, int z) { return world.loose(x, y, z); }
+
+        @Override
+        public void set(int x, int y, int z, String block) { world.set(x, y, z, block); }
+
+        @Override
+        public boolean soil(int x, int y, int z) { return world.soil(x, y, z); }
     }
 
     private static boolean bored(List<Tunnel> tunnels, int x, int z) {

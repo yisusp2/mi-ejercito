@@ -73,6 +73,7 @@ public final class PhotoTour {
             else if ("devorador".equals(System.getProperty("miejercito.ruta"))) DevourerTour.plan();
             else if ("dragon".equals(System.getProperty("miejercito.ruta"))) DragonTour.plan();
             else if ("voragine".equals(System.getProperty("miejercito.ruta"))) VoragineTour.plan();
+            else if ("puentes".equals(System.getProperty("miejercito.ruta"))) BridgeTour.plan();
             else if ("sociedad".equals(System.getProperty("miejercito.ruta"))) SocietyTour.plan();
             else plan();
         }
