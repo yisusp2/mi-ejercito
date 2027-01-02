@@ -25,7 +25,7 @@ final class Profiles {
 
     private static String trade(CitizenEntity.Job job) {
         return switch (job) {
-            case NONE -> "";
+            case NONE, COACHMAN, CAPTAIN, PILOT -> "";
             case FARMER -> "granjero";
             case FISHER -> "pescador";
             case SHEPHERD -> "pastor";

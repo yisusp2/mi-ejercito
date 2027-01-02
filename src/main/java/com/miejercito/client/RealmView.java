@@ -176,7 +176,12 @@ public final class RealmView {
     private static final Map<Long, RealmNet.Tile> TILES = new ConcurrentHashMap<>();
     private static final Map<Long, Long> ASKED = new ConcurrentHashMap<>();
     private static final java.util.Queue<long[]> WANTED = new java.util.concurrent.ConcurrentLinkedQueue<>();
-    private static volatile List<RealmNet.Label> labels = List.of();
+    private static volatile List<RealmNet.Label> labels = List.of(), named = List.of();
+
+    /** Las vias de una region: cada bloque pintado apunta a su trazo. */
+    private record Roads(com.miejercito.RoadMap.Lines lines, Map<Integer, byte[]> cells) {}
+
+    private static final Map<Long, Roads> ROADS = new ConcurrentHashMap<>();
     private static volatile int version;
 
     /** A quien avisar cuando cambia un trozo de mapa. */
@@ -191,15 +196,70 @@ public final class RealmView {
 
     public static int version() { return version; }
 
-    public static List<RealmNet.Label> labels() { return labels; }
+    public static List<RealmNet.Label> labels() { return named; }
 
     public static void labels(RealmNet.Labels m) {
         labels = List.copyOf(m.all());
+        rename();
         if (version != m.version()) {
             version = m.version();
             // Las fronteras han podido moverse: se vuelven a pedir segun se miren
             ASKED.clear();
         }
+    }
+
+    private static void rename() {
+        List<RealmNet.Label> all = new ArrayList<>(labels);
+        for (Roads r : ROADS.values()) all.addAll(r.lines.labels());
+        named = List.copyOf(all);
+    }
+
+    public static void lines(com.miejercito.RoadMap.Lines m) {
+        Map<Integer, byte[]> cells = new java.util.HashMap<>();
+        int n = Math.min(127, m.strokes().size());
+        for (int i = 0; i < n; i++) {
+            com.miejercito.RoadMap.Stroke s = m.strokes().get(i);
+            int[] p = s.points();
+            double run = 0, half = s.wide() / 2.0;
+            for (int k = 0; k + 3 < p.length; k += 2) {
+                double dx = p[k + 2] - p[k], dz = p[k + 3] - p[k + 1], d = Math.hypot(dx, dz);
+                for (double t = 0; t < d; t += 0.8, run += 0.8) {
+                    if (s.dash() > 0 && run % s.dash() > s.dash() * 0.6) continue;
+                    double x = p[k] + 0.5 + dx * t / d, z = p[k + 1] + 0.5 + dz * t / d;
+                    for (int a = (int) Math.ceil(-half); a <= half; a++) for (int b = (int) Math.ceil(-half); b <= half; b++) {
+                        if (a * a + b * b > half * half + 0.3) continue;
+                        int bx = Mth.floor(x) + a - m.rx() * 512, bz = Mth.floor(z) + b - m.rz() * 512;
+                        if (bx < 0 || bz < 0 || bx > 511 || bz > 511) continue;
+                        byte[] c = cells.computeIfAbsent(bx >> 4 << 5 | bz >> 4, q -> new byte[256]);
+                        int at = (bz & 15) << 4 | bx & 15, old = c[at];
+                        if (old == 0 || m.strokes().get(old - 1).rank() < s.rank()) c[at] = (byte) (i + 1);
+                    }
+                }
+            }
+        }
+        ROADS.put(key(m.rx(), m.rz(), m.sky()), new Roads(m, cells));
+        rename();
+        for (Listener l : LISTENERS) l.changed(m.rx(), m.rz());
+    }
+
+    /** Lo que hay que mirar para saber si las vias de una region han cambiado; 0 si aun no han llegado. */
+    public static int roadsVersion(int rx, int rz) {
+        Roads r = ROADS.get(key(rx, rz, aloft()));
+        return r == null ? 0 : 1 + r.lines.version() * 31 + r.lines.strokes().size();
+    }
+
+    public static boolean anyRoads(int rx, int rz) {
+        Roads r = ROADS.get(key(rx, rz, aloft()));
+        return r != null && !r.cells.isEmpty();
+    }
+
+    /** La via que pasa por un bloque del mapa, o null. */
+    @Nullable
+    public static com.miejercito.RoadMap.Stroke road(int wx, int wz) {
+        Roads r = ROADS.get(key(wx >> 9, wz >> 9, aloft()));
+        byte[] c = r == null ? null : r.cells.get((wx >> 4 & 31) << 5 | wz >> 4 & 31);
+        int n = c == null ? 0 : c[(wz & 15) << 4 | wx & 15];
+        return n == 0 ? null : r.lines.strokes().get(n - 1);
     }
 
     /** El trozo de mapa que toca, si ya llego; si no, se pide. Se llama desde cualquier hilo. */
@@ -240,6 +300,8 @@ public final class RealmView {
     @SubscribeEvent
     public static void onLeave(ClientPlayerNetworkEvent.LoggingOut event) {
         TILES.clear();
+        ROADS.clear();
+        named = List.of();
         ASKED.clear();
         WANTED.clear();
         labels = List.of();
@@ -286,6 +348,12 @@ public final class RealmView {
                 alpha = 105;
             }
             out[z << 4 | x] = alpha << 24 | color & 0xffffff;
+        }
+        Roads roads = ROADS.get(key(cx >> 5, cz >> 5, t.sky()));
+        byte[] line = roads == null ? null : roads.cells.get((cx & 31) << 5 | cz & 31);
+        if (line != null) for (int k = 0; k < 256; k++) if (line[k] != 0) {
+            out[k] = 0xf0000000 | roads.lines.strokes().get(line[k] - 1).color() & 0xffffff;
+            any = true;
         }
         return any ? out : null;
     }

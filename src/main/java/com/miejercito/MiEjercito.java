@@ -65,6 +65,10 @@ public class MiEjercito {
             () -> EntityType.Builder.of(CitizenEntity::new, MobCategory.MISC)
                     .sized(0.6F, 1.95F).clientTrackingRange(10).build("ciudadano"));
 
+    public static final RegistryObject<EntityType<VehicleEntity>> VEHICLE = ENTITIES.register("vehiculo",
+            () -> EntityType.Builder.of(VehicleEntity::new, MobCategory.MISC)
+                    .sized(2.5F, 2.5F).clientTrackingRange(12).updateInterval(1).noSave().noSummon().build("vehiculo"));
+
     public static final RegistryObject<MenuType<SoldierMenu>> SOLDIER_MENU = MENUS.register("soldado",
             () -> IForgeMenuType.create(SoldierMenu::fromNetwork));
 

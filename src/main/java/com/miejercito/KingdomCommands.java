@@ -64,6 +64,11 @@ public final class KingdomCommands {
                 .executes(c -> SelfTest.countFurniture(c.getSource())));
         root.then(Commands.literal("lugar").executes(c -> RealmCommands.place(c.getSource().getPlayerOrException())));
         root.then(Commands.literal("ciudades").executes(c -> RealmCommands.cities(c.getSource().getPlayerOrException())));
+        root.then(Commands.literal("viaje").executes(c -> Voyages.status(c.getSource().getPlayerOrException()))
+                .then(Commands.literal("cancelar").executes(c -> {
+                    Voyages.cancel(c.getSource().getPlayerOrException());
+                    return 1;
+                })));
         root.then(Commands.literal("noticias").executes(c -> RealmCommands.news(c.getSource().getPlayerOrException())));
         root.then(Commands.literal("reinos").executes(c -> RealmCommands.realms(c.getSource().getPlayerOrException())));
         root.then(Commands.literal("diplomacia").executes(KingdomCommands::diplomacy));

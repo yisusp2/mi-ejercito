@@ -223,6 +223,18 @@ final class Fronts {
         CLASHES.add(group);
     }
 
+    /** Una patrulla que iba de camino echa pie a tierra contra lo que ha encontrado. */
+    static void defend(ServerLevel level, WorldAtlas atlas, String realm, BlockPos at, net.minecraft.world.entity.LivingEntity foe) {
+        Clash group = new Clash(realm, realm, -1, at, level.getGameTime());
+        for (int i = 0; i < 3; i++) {
+            SoldierEntity s = soldier(level, atlas, realm, at, at, i);
+            if (s == null) continue;
+            s.setTarget(foe);
+            group.one.add(s);
+        }
+        CLASHES.add(group);
+    }
+
     // ---------- Huella de la guerra ----------
 
     /** Un campamento por dominio en disputa, del ejercito que ataca. */

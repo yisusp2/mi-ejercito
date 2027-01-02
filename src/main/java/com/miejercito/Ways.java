@@ -61,6 +61,56 @@ public final class Ways {
         }
     }
 
+    /** Si la red de ese continente ya esta levantada; si no, se levanta aparte y de momento no. */
+    boolean open(String tag) {
+        String land = "t" + tag.substring(1);
+        if (webs.containsKey(land)) return true;
+        if (working.add(land)) Util.backgroundExecutor().execute(() -> {
+            try {
+                String[] p = land.substring(1).split(":");
+                web(atlas.atlas.continent(Integer.parseInt(p[0]), Integer.parseInt(p[1])));
+                version++;
+            } catch (RuntimeException e) {
+                com.mojang.logging.LogUtils.getLogger().error("No se pudo levantar la red de {}", land, e);
+            }
+        });
+        return false;
+    }
+
+    boolean open(Continent c) { return open(Politics.tag(c)); }
+
+    /** Los tramos que salen de una poblacion, sin esperar por lo que aun no se sabe. */
+    List<Link> net(Settlement s) {
+        if (!s.sky && !open(atlas.atlas.continentAt(s.x, s.z))) return List.of();
+        return links(s);
+    }
+
+    java.util.concurrent.CompletableFuture<Path> trace(Settlement from, List<Link> legs) {
+        return java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+            try {
+                return path(from, legs);
+            } catch (RuntimeException e) {
+                com.mojang.logging.LogUtils.getLogger().error("No se pudo trazar el viaje desde {} por {}", from.name, legs, e);
+                return null;
+            }
+        }, Util.backgroundExecutor());
+    }
+
+    /** El peligro de las tierras por las que pasa, de 1 a 10. */
+    double danger(Link l) {
+        if (l.mode == Link.Mode.SKY) return 2;
+        return dangers.computeIfAbsent(l, k -> {
+            double sum = 0;
+            for (int i = 1; i < 8; i++) {
+                Region g = atlas.atlas.at(l.a.x + (l.b.x - l.a.x) * i / 8, l.a.z + (l.b.z - l.a.z) * i / 8).regionOrNull();
+                sum += g == null ? 3 : g.danger;
+            }
+            return sum / 7;
+        });
+    }
+
+    private final Map<Link, Double> dangers = new ConcurrentHashMap<>();
+
     City city(Settlement s) { return Web.city(s, this::ground); }
 
     private void pave(Web web) {
@@ -122,9 +172,12 @@ public final class Ways {
     }
 
     /** Las carreteras y rondas que pueden pisar ese cuadro. */
-    List<Roads.Road> crossing(int x0, int z0, int x1, int z1) {
+    List<Roads.Road> crossing(int x0, int z0, int x1, int z1) { return crossing(x0, z0, x1, z1, true); }
+
+    private List<Roads.Road> crossing(int x0, int z0, int x1, int z1, boolean wait) {
         List<Roads.Road> out = new ArrayList<>();
         for (Continent c : around((x0 + x1) / 2, (z0 + z1) / 2, 1900)) {
+            if (!wait && !open(c)) continue;
             Web web = web(c);
             for (Link l : web.links) {
                 Roads.Road r = roads.get(l);
@@ -385,6 +438,24 @@ public final class Ways {
         };
     }
 
+    /** La parada, si ya se sabe o averiguarlo es barato; si no, se mira aparte y de momento null. */
+    @Nullable
+    Stop known(Settlement s, Link.Mode mode) {
+        Map<Settlement, Optional<Stop>> book = mode == Link.Mode.ROAD ? halts : mode == Link.Mode.SEA ? berths : docks;
+        if (s.sky ? mode != Link.Mode.SKY : mode == Link.Mode.SKY && s.gate == null || mode == Link.Mode.SEA && !trades(s)) return null;
+        Optional<Stop> q = book.get(s);
+        if (q != null) return q.orElse(null);
+        if (working.add(mode + "/" + key(s, atlas))) Util.backgroundExecutor().execute(() -> {
+            try {
+                stop(s, mode);
+            } catch (RuntimeException e) {
+                com.mojang.logging.LogUtils.getLogger().error("No se encuentra la parada de {}", s.name, e);
+                book.put(s, Optional.empty());
+            }
+        });
+        return null;
+    }
+
     // ---------- Mar y cielo ----------
 
     private final Map<String, List<Link>> fleets = new ConcurrentHashMap<>();
@@ -598,7 +669,7 @@ public final class Ways {
      * rondas. Null si alguno no existe de verdad.
      */
     @Nullable
-    public com.miejercito.mundo.via.Path path(Settlement from, List<Link> legs) {
+    public Path path(Settlement from, List<Link> legs) {
         List<double[]> out = new ArrayList<>();
         int[] starts = new int[legs.size()];
         Settlement at = from;
@@ -632,7 +703,7 @@ public final class Ways {
         }
         if (out.size() < 2) return null;
         // Los empalmes no casan al bloque: se alisan
-        return com.miejercito.mundo.via.Path.of(even(out, starts), starts);
+        return Path.of(even(out, starts), starts);
     }
 
     /** De la parada a la ronda y por ella hasta la puerta del tramo, o al reves. */
@@ -750,7 +821,7 @@ public final class Ways {
     Link under(double x, double z) {
         if (!woven) return null;
         Link best = null;
-        for (Roads.Road r : crossing((int) x - 2, (int) z - 2, (int) x + 2, (int) z + 2)) {
+        for (Roads.Road r : crossing((int) x - 2, (int) z - 2, (int) x + 2, (int) z + 2, false)) {
             if (!r.ready() || !r.near(context(), x, z, r.link.grade.half + 1.2)) continue;
             if (best == null || r.link.grade.ordinal() < best.grade.ordinal()) best = r.link;
         }

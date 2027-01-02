@@ -57,14 +57,19 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
         TOOLSMITH("Herrero de herramientas", "minero", Blocks.SMITHING_TABLE),
         BUTCHER("Carnicero", "carnicero", Blocks.SMOKER),
         LEATHERWORKER("Peletero", "sastre", Blocks.CAULDRON, Blocks.WATER_CAULDRON),
-        MASON("Albañil", "constructor", Blocks.STONECUTTER);
+        MASON("Albañil", "constructor", Blocks.STONECUTTER),
+        // Los que llevan viajeros: su sitio es la parada y no dependen de ninguna mesa
+        COACHMAN("Cochero", "mercader"),
+        CAPTAIN("Capitán", "pescador"),
+        PILOT("Piloto celeste", "mercader");
 
         public final String label, outfit;
         private final List<Block> stations;
 
         /** El oficio en femenino cuando cambia: cartografa, herrera de armas, albañila... */
         public String label(boolean female) {
-            if (!female || this == NONE) return label;
+            if (!female || this == NONE || this == PILOT) return label;
+            if (this == CAPTAIN) return "Capitana";
             if (this == MASON) return "Albañila";
             int cut = label.indexOf(' ');
             String first = cut < 0 ? label : label.substring(0, cut), rest = cut < 0 ? "" : label.substring(cut);
@@ -76,6 +81,8 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
             this.outfit = outfit;
             this.stations = List.of(stations);
         }
+
+        public boolean carries() { return ordinal() >= COACHMAN.ordinal(); }
 
         public boolean worksAt(Block block) { return stations.contains(block); }
 
@@ -123,6 +130,11 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
     /** Datos de quien se ha generado con una ciudad y aun no esta en el censo. */
     @Nullable private CompoundTag origin;
 
+    /** Quien solo va de camino: el viaje del que forma parte, o 0. Ni se guarda ni figura en el censo. */
+    private int trip;
+    /** Hacia donde camina cuando viaja a pie. */
+    @Nullable net.minecraft.world.phys.Vec3 ahead;
+
     public CitizenEntity(EntityType<? extends CitizenEntity> type, Level level) {
         super(type, level);
         setPersistenceRequired();
@@ -146,6 +158,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
         goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Monster.class, 10.0F, 1.0D, 1.35D));
         goalSelector.addGoal(2, new DoorGoal(this));
         goalSelector.addGoal(2, new WhileTrading());
+        goalSelector.addGoal(3, new OnTheRoad());
         goalSelector.addGoal(4, new NpcGoals.HomeAtNight(this, () -> true));
         goalSelector.addGoal(5, new WorkGoal(this));
         goalSelector.addGoal(6, new NpcGoals.Chat(this, () -> true));
@@ -155,6 +168,36 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
         goalSelector.addGoal(9, new LookAtPlayerGoal(this, Player.class, 6.0F));
         goalSelector.addGoal(10, new RandomLookAroundGoal(this));
     }
+
+    /** Anda por la carretera hacia su destino, a tramos cortos. */
+    private class OnTheRoad extends Goal {
+        OnTheRoad() { setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
+
+        @Override
+        public boolean canUse() { return ahead != null && !isPassenger(); }
+
+        @Override
+        public void tick() {
+            if (ahead == null || (tickCount + getId()) % 10 != 0) return;
+            getLookControl().setLookAt(ahead.x, ahead.y + 1.5, ahead.z);
+            if (!getNavigation().moveTo(ahead.x, ahead.y, ahead.z, 1.0D)) getMoveControl().setWantedPosition(ahead.x, ahead.y, ahead.z, 1.0D);
+        }
+    }
+
+    /** Le da cara y nombre para un viaje, sin apuntarlo en el censo. */
+    void travel(int trip, Genome genome, String name, String title, Job job) {
+        this.trip = trip;
+        entityData.set(TRAITS, genome.packTraits());
+        entityData.set(GENOME, genome.pack());
+        entityData.set(FULL_NAME, name);
+        entityData.set(TITLE, title);
+        setJob(job);
+    }
+
+    int trip() { return trip; }
+
+    @Override
+    public boolean shouldBeSaved() { return trip == 0 && super.shouldBeSaved(); }
 
     private class WhileTrading extends Goal {
         WhileTrading() { setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP)); }
@@ -354,7 +397,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
             settle(person, person.realm, BlockPos.of(origin.getLong("Home")));
             if (origin.contains("Job")) setJob(Job.byName(origin.getString("Job")));
             // La realeza no se aleja de palacio ni los nobles de su casa
-            restrictTo(getRestrictCenter(), person.title.crowned() ? 12 : person.title == Title.NONE ? 40 : 18);
+            restrictTo(getRestrictCenter(), getJob().carries() ? 5 : person.title.crowned() ? 12 : person.title == Title.NONE ? 40 : 18);
             origin = null;
         }
         if (personId == null) return;
@@ -364,7 +407,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
         }
         if (tickCount % 20 == getId() % 20) Soul.pulse(this, personId);
         // Los nobles no tienen oficio
-        if (!isBaby() && entityData.get(TITLE).isEmpty() && tickCount % (getJob() == Job.NONE ? 200 : 40) == 20) {
+        if (!isBaby() && entityData.get(TITLE).isEmpty() && !getJob().carries() && tickCount % (getJob() == Job.NONE ? 200 : 40) == 20) {
             updateJob();
         }
     }
@@ -372,7 +415,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
     /** Termina un turno delante de su mesa: lo que fabrica se lo queda hasta guardarlo. */
     void work() {
         Job job = getJob();
-        if (isBaby() || job == Job.NONE) return;
+        if (isBaby() || job == Job.NONE || job.carries()) return;
         // Los enanos rinden mas por su fuerza
         int extra = genome().race() == Race.DWARF ? 1 : 0;
         ItemStack made = produce(job);
@@ -383,7 +426,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
     private ItemStack produce(Job job) {
         int roll = random.nextInt(10);
         return switch (job) {
-            case NONE -> ItemStack.EMPTY;
+            case NONE, COACHMAN, CAPTAIN, PILOT -> ItemStack.EMPTY;
             case FARMER -> roll < 5 ? new ItemStack(Items.WHEAT, 3) : roll < 7 ? new ItemStack(Items.CARROT, 2)
                     : roll < 9 ? new ItemStack(Items.POTATO, 2) : new ItemStack(Items.BREAD);
             case FISHER -> roll < 7 ? new ItemStack(Items.COD, 2) : new ItemStack(Items.SALMON);
@@ -426,13 +469,17 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer serverPlayer) Conversations.open(serverPlayer, this);
+        if (player instanceof ServerPlayer serverPlayer) {
+            if (trip != 0) Traffic.talk(serverPlayer, this);
+            // Agachado se charla; si no, se habla del viaje
+            else if (!getJob().carries() || player.isShiftKeyDown() || !Voyages.offer(serverPlayer, this)) Conversations.open(serverPlayer, this);
+        }
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
 
     // ---------- Comercio ----------
 
-    boolean canTrade() { return !isBaby() && getJob() != Job.NONE && customer == null; }
+    boolean canTrade() { return !isBaby() && getJob() != Job.NONE && !getJob().carries() && customer == null; }
 
     /** Los amigos pagan menos. */
     void trade(ServerPlayer player, int affinity) {

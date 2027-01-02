@@ -31,7 +31,7 @@ public final class RealmNet {
      */
     public record Zone(String key, int color, String realm, String region, String town, String quarter, int danger, boolean sky, List<String> lines) {}
 
-    /** Un nombre en el mapa. "rank": 0 reino, 1 dominio, 2 gran ciudad, 3 pueblo, 4 aldea, 5 region. */
+    /** Un nombre en el mapa. "rank": 0 reino, 1 dominio, 2 gran ciudad, 3 pueblo, 4 aldea, 5 region, 6 estacion, 7 aduana, 8 venta o torre. */
     public record Label(int x, int z, int rank, int color, String name, String detail, boolean sky) {}
 
     public record Labels(int version, List<Label> all) {}
@@ -45,7 +45,26 @@ public final class RealmNet {
     /** Mapa de 64x64 casillas de 8 bloques: que dominio y que region hay en cada una. */
     public record Tile(int rx, int rz, boolean sky, int version, List<Entry> entries, List<String> regions, byte[] domains, byte[] places) {}
 
+    static void write(FriendlyByteBuf o, Label l) {
+        o.writeInt(l.x);
+        o.writeInt(l.z);
+        o.writeByte(l.rank);
+        o.writeInt(l.color);
+        o.writeUtf(l.name);
+        o.writeUtf(l.detail);
+        o.writeBoolean(l.sky);
+    }
+
+    static Label read(FriendlyByteBuf o) { return new Label(o.readInt(), o.readInt(), o.readByte(), o.readInt(), o.readUtf(), o.readUtf(), o.readBoolean()); }
+
+    /** Cambia cuando lo que se ve en los mapas deja de valer: fronteras, rutas descubiertas o un dia mas de desgaste. */
+    static int version(WorldAtlas atlas, Politics p, net.minecraft.server.MinecraftServer server) {
+        return (int) ((p.version * 7919L + atlas.ways().version * 31L + Math.max(0, Transit.store(server).day)) & 0x7fffffff);
+    }
+
     static void register() {
+        Voyages.register(CHANNEL);
+        RoadMap.register(CHANNEL);
         CHANNEL.registerMessage(0, Zone.class, (m, b) -> {
             b.writeUtf(m.key);
             b.writeInt(m.color);
@@ -60,16 +79,8 @@ public final class RealmNet {
                 (m, c) -> client(c, () -> () -> com.miejercito.client.RealmView.zone(m)), Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(1, Labels.class, (m, b) -> {
             b.writeVarInt(m.version);
-            b.writeCollection(m.all, (o, l) -> {
-                o.writeInt(l.x);
-                o.writeInt(l.z);
-                o.writeByte(l.rank);
-                o.writeInt(l.color);
-                o.writeUtf(l.name);
-                o.writeUtf(l.detail);
-                o.writeBoolean(l.sky);
-            });
-        }, b -> new Labels(b.readVarInt(), b.readList(o -> new Label(o.readInt(), o.readInt(), o.readByte(), o.readInt(), o.readUtf(), o.readUtf(), o.readBoolean()))),
+            b.writeCollection(m.all, RealmNet::write);
+        }, b -> new Labels(b.readVarInt(), b.readList(RealmNet::read)),
                 (m, c) -> client(c, () -> () -> com.miejercito.client.RealmView.labels(m)), Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(2, Ask.class, (m, b) -> {
             b.writeInt(m.rx);
@@ -121,12 +132,14 @@ public final class RealmNet {
         return out;
     }
 
-    private static void client(java.util.function.Supplier<net.minecraftforge.network.NetworkEvent.Context> context, java.util.function.Supplier<DistExecutor.SafeRunnable> run) {
+    static void client(java.util.function.Supplier<net.minecraftforge.network.NetworkEvent.Context> context, java.util.function.Supplier<DistExecutor.SafeRunnable> run) {
         context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> run.get().run()));
         context.get().setPacketHandled(true);
     }
 
     static void send(ServerPlayer player, Object message) { CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message); }
+
+    public static void toServer(Object message) { CHANNEL.sendToServer(message); }
 
     public static void ask(int rx, int rz, boolean sky) { CHANNEL.sendToServer(new Ask(rx, rz, sky)); }
 
@@ -147,7 +160,8 @@ public final class RealmNet {
         }
         if (++quota[1] > 60) return;
         Politics p = Realms.politics(player.server);
-        int version = p.version;
+        int version = version(atlas, p, player.server);
+        RoadMap.send(player, atlas, m, version);
         Util.backgroundExecutor().execute(() -> {
             try {
                 Tile tile = draw(atlas, m, version, player.server, p);
@@ -210,7 +224,7 @@ public final class RealmNet {
     }
 
     /** Los nombres de un continente y de su cielo. */
-    static Labels labels(WorldAtlas atlas, Politics p, Continent here, @Nullable Continent sky) {
+    static Labels labels(WorldAtlas atlas, Politics p, Continent here, @Nullable Continent sky, int version) {
         List<Label> out = new ArrayList<>();
         for (Continent c : sky == null ? List.of(here) : List.of(here, sky)) {
             boolean high = c.heaven != null;
@@ -238,6 +252,6 @@ public final class RealmNet {
             }
             if (!high) for (Region g : c.regions) if (g.sectors > 5) out.add(new Label(g.x, g.z, 5, g.env.water() ? 0x9cc8ff : 0xe8e0b0, g.name, g.env.label + " · peligro " + g.danger + "/10", false));
         }
-        return new Labels(p.version, out);
+        return new Labels(version, out);
     }
 }

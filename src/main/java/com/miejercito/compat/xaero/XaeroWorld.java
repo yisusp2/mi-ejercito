@@ -60,7 +60,7 @@ final class XaeroWorld {
             if (dimension != Level.OVERWORLD) return 0;
             RealmNet.Tile t = RealmView.tile(rx, rz);
             if (t == null) return 0;
-            int hash = 17 + t.version() * 31 + t.entries().hashCode() + (t.sky() ? 7 : 0);
+            int hash = 17 + t.version() * 31 + t.entries().hashCode() + (t.sky() ? 7 : 0) + RealmView.roadsVersion(rx, rz) * 7;
             for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) hash = hash * 31 + (RealmView.tile(rx + d[0], rz + d[1]) == null ? 0 : 1);
             return hash == 0 ? 1 : hash;
         }
@@ -69,7 +69,7 @@ final class XaeroWorld {
         public boolean regionHasHighlights(ResourceKey<Level> dimension, int rx, int rz) {
             if (dimension != Level.OVERWORLD) return false;
             RealmNet.Tile t = RealmView.tile(rx, rz);
-            return t != null && !t.entries().isEmpty();
+            return t != null && (!t.entries().isEmpty() || RealmView.anyRoads(rx, rz));
         }
 
         @Override
@@ -86,6 +86,8 @@ final class XaeroWorld {
         @Override
         public Component getBlockHighlightSubtleTooltip(ResourceKey<Level> dimension, int x, int z) {
             if (dimension != Level.OVERWORLD) return null;
+            com.miejercito.RoadMap.Stroke road = RealmView.road(x, z);
+            if (road != null) return Component.literal(road.title());
             RealmNet.Entry e = RealmView.entry(x, z);
             String region = RealmView.region(x, z);
             if (e == null) return region.isEmpty() ? null : Component.literal(region);
@@ -94,6 +96,8 @@ final class XaeroWorld {
 
         @Override
         public Component getBlockHighlightBluntTooltip(ResourceKey<Level> dimension, int x, int z) {
+            com.miejercito.RoadMap.Stroke road = dimension == Level.OVERWORLD ? RealmView.road(x, z) : null;
+            if (road != null) return Component.literal(road.title() + " · " + road.detail());
             RealmNet.Entry e = dimension == Level.OVERWORLD ? RealmView.entry(x, z) : null;
             return e == null ? null : Component.literal(e.title() + " · " + e.detail().replace("\n", " · "));
         }
@@ -135,7 +139,13 @@ final class XaeroWorld {
             g.pose().scale(size * scale, size * scale, 1);
             int color = e.rank() == 0 ? 0xff000000 | light(e.color()) : e.rank() == 1 ? 0xffe8d8a8 : e.rank() == 5 ? 0xff000000 | e.color() : 0xffffffff;
             String text = e.rank() == 0 ? e.name().toUpperCase(java.util.Locale.ROOT) : e.rank() == 1 ? "◆ " + e.name() : e.name();
-            if (e.rank() >= 2 && e.rank() <= 4) {
+            if (e.rank() >= 6) {
+                // Estaciones, aduanas y ventas: un rombo de su color, y el nombre de cerca o al pasar el raton
+                int r = e.rank() == 6 ? 4 : 3;
+                for (int k = -r - 1; k <= r + 1; k++) g.fill(-(r + 1 - Math.abs(k)), k, r + 2 - Math.abs(k), k + 1, 0xff101010);
+                for (int k = -r + 1; k <= r - 1; k++) g.fill(-(r - 1 - Math.abs(k)), k, r - Math.abs(k), k + 1, 0xff000000 | e.color());
+                if (hovered || info.scale > (e.rank() == 6 ? 0.9 : 1.7)) g.drawString(font, e.name(), r + 4, -4, 0xffffe8c0, true);
+            } else if (e.rank() >= 2 && e.rank() <= 4) {
                 int r = e.rank() == 2 ? 3 : 2;
                 g.fill(-r - 1, -r - 1, r + 1, r + 1, 0xff101010);
                 g.fill(-r, -r, r, r, 0xff000000 | e.color());
@@ -213,6 +223,9 @@ final class XaeroWorld {
             case 2 -> scale > 0.05;
             case 3 -> scale > 0.2;
             case 4 -> scale > 0.45;
+            case 6 -> scale > 0.28;
+            case 7 -> scale > 0.4;
+            case 8 -> scale > 0.75;
             default -> scale > 0.6;
         };
     }
@@ -230,10 +243,10 @@ final class XaeroWorld {
         private static int wide(RealmNet.Label e) { return Minecraft.getInstance().font.width(e.name()) * (e.rank() == 0 ? 3 : 1); }
 
         @Override
-        public int getInteractionBoxLeft(RealmNet.Label e, Context c, float partial) { return e.rank() >= 2 && e.rank() <= 4 ? -5 : -wide(e) / 2; }
+        public int getInteractionBoxLeft(RealmNet.Label e, Context c, float partial) { return e.rank() >= 2 && e.rank() != 5 ? -5 : -wide(e) / 2; }
 
         @Override
-        public int getInteractionBoxRight(RealmNet.Label e, Context c, float partial) { return e.rank() >= 2 && e.rank() <= 4 ? wide(e) + 8 : wide(e) / 2; }
+        public int getInteractionBoxRight(RealmNet.Label e, Context c, float partial) { return e.rank() >= 6 ? 6 : e.rank() >= 2 && e.rank() <= 4 ? wide(e) + 8 : wide(e) / 2; }
 
         @Override
         public int getInteractionBoxTop(RealmNet.Label e, Context c, float partial) { return -7; }

@@ -29,6 +29,7 @@ public final class ClientSetup {
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(MiEjercito.SOLDIER.get(), NpcRenderer::new);
         event.registerEntityRenderer(MiEjercito.CITIZEN.get(), NpcRenderer::new);
+        event.registerEntityRenderer(MiEjercito.VEHICLE.get(), VehicleRenderer::new);
         event.registerEntityRenderer(MiEjercito.CANNONBALL_ENTITY.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(com.miejercito.criatura.Creatures.QUEBRANTACUMBRES.get(), QuebrantacumbresRenderer::new);
         event.registerEntityRenderer(com.miejercito.criatura.abismo.AbyssCreatures.DEVORADOR.get(), DevoradorRenderer::new);

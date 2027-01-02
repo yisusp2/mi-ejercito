@@ -153,9 +153,10 @@ public final class Realms {
 
     private static void tell(ServerPlayer player, WorldAtlas atlas, Politics p, Continent here, @Nullable Continent sky) {
         UUID id = player.getUUID();
-        if (!Objects.equals(VERSIONS.get(id), p.version * 31 + Politics.tag(here).hashCode())) {
-            VERSIONS.put(id, p.version * 31 + Politics.tag(here).hashCode());
-            RealmNet.send(player, RealmNet.labels(atlas, p, here, sky));
+        int version = RealmNet.version(atlas, p, player.server);
+        if (!Objects.equals(VERSIONS.get(id), version * 31 + Politics.tag(here).hashCode())) {
+            VERSIONS.put(id, version * 31 + Politics.tag(here).hashCode());
+            RealmNet.send(player, RealmNet.labels(atlas, p, here, sky, version));
         }
         RealmNet.Zone zone = zone(atlas, p, player.level(), player.blockPosition());
         Spot now = new Spot(zone.key(), p.version);
@@ -246,6 +247,7 @@ public final class Realms {
             if (q.community >= 0) add(out, "Barrio de", Peoples.NAMES[q.community]);
             key.append('t').append(town.index).append('q').append(q.index);
         }
+        if (level instanceof ServerLevel server) Transit.zone(server, atlas, high ? null : town, x, high ? 1 << 28 : z, out, key);
         if (realm != null) {
             add(out, "Estado político", standing(p, realm.key()));
             add(out, "Estado militar", military(p, c, at.domain()));
