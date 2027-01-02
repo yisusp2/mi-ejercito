@@ -171,6 +171,23 @@ public final class WorldAtlas {
         return false;
     }
 
+    private final java.util.Set<Long> warming = ConcurrentHashMap.newKeySet();
+
+    /** Si ya se conocen los continentes de alrededor. Si no, los levanta aparte, sin parar el juego, y de momento dice que no. */
+    public boolean warm(int x, int z) {
+        boolean ready = true;
+        for (int k = 0; k < 4 && ready; k++) ready = atlas.ready(x + (k % 2 * 2 - 1) * 3100, z + (k / 2 * 2 - 1) * 3100);
+        long key = (long) (x >> 9) << 32 | (z >> 9) & 0xffffffffL;
+        if (!ready && warming.add(key)) net.minecraft.Util.backgroundExecutor().execute(() -> {
+            try {
+                atlas.near(x, z, 200);
+            } finally {
+                warming.remove(key);
+            }
+        });
+        return ready;
+    }
+
     /** Si hay una poblacion, con sus huertas, a menos de esa distancia. */
     public boolean settled(double x, double z, int margin) {
         for (Settlement s : atlas.near((int) x, (int) z, margin)) if (Math.hypot(s.x - x, s.z - z) < s.radius() + margin) return true;

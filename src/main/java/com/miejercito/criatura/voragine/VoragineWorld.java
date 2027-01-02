@@ -160,6 +160,8 @@ public final class VoragineWorld extends SavedData {
     private void settle(ServerLevel level, double x, double z) {
         int size = VoragineConfig.get(VoragineConfig.REGION), cx = Math.floorDiv(Mth.floor(x), size), cz = Math.floorDiv(Mth.floor(z), size);
         for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+            com.miejercito.WorldAtlas atlas = com.miejercito.WorldAtlas.of(level);
+            if (atlas != null && !(atlas.warm((cx + i) * size, (cz + j) * size) & atlas.warm((cx + i + 1) * size, (cz + j + 1) * size))) continue;
             Vec3 home = vacancy(level, cx + i, cz + j);
             if (home == null || home.subtract(x, 0, z).horizontalDistance() > INTEREST) continue;
             boolean seen = false;
