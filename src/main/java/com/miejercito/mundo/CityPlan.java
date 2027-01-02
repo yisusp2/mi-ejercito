@@ -286,6 +286,7 @@ public final class CityPlan {
             if (kv[0].equals("facing") && twoWay(block.substring(0, open))) {
                 value = value.equals("south") ? "north" : value.equals("west") ? "east" : value;
             }
+            if (kv[0].equals("rotation")) value = String.valueOf((Integer.parseInt(value) + turns * 4) % 16);
             if (kv[0].equals("axis") && turns % 2 == 1) value = value.equals("x") ? "z" : value.equals("z") ? "x" : value;
             out.append(i > 0 ? "," : "").append(kv[0]).append('=').append(value);
         }

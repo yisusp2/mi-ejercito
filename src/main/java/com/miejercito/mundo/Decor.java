@@ -1,11 +1,11 @@
 package com.miejercito.mundo;
 
 /** Adornos de calle y remates de fachada. */
-final class Decor {
+public final class Decor {
     private Decor() {}
 
     /** Contraventanas, jardineras y faroles bajo las ventanas de la fachada y los costados. */
-    static void facade(Canvas c, int x1, int z1, int x2, int z2, int y) {
+    public static void facade(Canvas c, int x1, int z1, int x2, int z2, int y) {
         String shutter = c.p.door().replace("_door", "_trapdoor");
         for (int x = x1; x <= x2; x++) {
             dress(c, shutter, x, y, z1, x, z1 - 1, 1, 0, "north");

@@ -34,6 +34,10 @@ public final class ModWorld {
     static final RegistryObject<Scenery> SCENERY =
             FEATURES.register("paisaje", () -> new Scenery(NoneFeatureConfiguration.CODEC));
 
+    /** Las poblaciones: calles, casas, murallas y huertas que rodean a las ciudades viejas. */
+    static final RegistryObject<Towns> TOWNS =
+            FEATURES.register("poblaciones", () -> new Towns(NoneFeatureConfiguration.CODEC));
+
     /** El bioma propio; sus datos van en worldgen/biome/cordillera_de_los_titanes.json. */
     public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> TITANS =
             net.minecraft.resources.ResourceKey.create(Registries.BIOME,

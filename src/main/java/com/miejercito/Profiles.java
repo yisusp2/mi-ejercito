@@ -154,7 +154,7 @@ final class Profiles {
 
     private static boolean heir(MinecraftServer server, Person p) {
         NationData.Nation n = NationData.get(server).byId(p.realm);
-        return n != null && p.title != Title.KING && n.heirs.contains(p.id);
+        return n != null && !p.title.crowned() && n.heirs.contains(p.id);
     }
 
     static Who of(ServerPlayer player) {

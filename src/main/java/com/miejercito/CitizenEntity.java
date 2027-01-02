@@ -354,7 +354,7 @@ public class CitizenEntity extends PathfinderMob implements Identified, Merchant
             settle(person, person.realm, BlockPos.of(origin.getLong("Home")));
             if (origin.contains("Job")) setJob(Job.byName(origin.getString("Job")));
             // La realeza no se aleja de palacio ni los nobles de su casa
-            restrictTo(getRestrictCenter(), person.title == Title.KING ? 12 : person.title == Title.NONE ? 40 : 18);
+            restrictTo(getRestrictCenter(), person.title.crowned() ? 12 : person.title == Title.NONE ? 40 : 18);
             origin = null;
         }
         if (personId == null) return;

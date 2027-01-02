@@ -129,6 +129,7 @@ public final class ReinoEvents {
     @SubscribeEvent
     public static void stopped(net.minecraftforge.event.server.ServerStoppedEvent event) {
         Roads.forget();
+        WorldAtlas.forget();
     }
 
     @SubscribeEvent

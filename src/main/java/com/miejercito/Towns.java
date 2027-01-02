@@ -1,0 +1,124 @@
+package com.miejercito;
+
+import com.miejercito.mundo.urbe.District;
+import com.miejercito.mundo.urbe.Town;
+import com.miejercito.mundo.urbe.Weave;
+import com.mojang.serialization.Codec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import net.minecraft.world.level.material.Fluids;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
+
+/**
+ * Las poblaciones del atlas, chunk a chunk. Van antes que la vegetacion: asi los arboles crecen en los jardines y en los
+ * lindes, y no dentro de las casas.
+ */
+public class Towns extends Feature<NoneFeatureConfiguration> {
+    /** Chunks con calles y tiempo gastado, para vigilar el rendimiento. */
+    static final AtomicLong CHUNKS = new AtomicLong(), NANOS = new AtomicLong(), SLOWEST = new AtomicLong(), PEOPLE = new AtomicLong();
+
+    public Towns(Codec<NoneFeatureConfiguration> codec) { super(codec); }
+
+    @Override
+    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
+        WorldGenLevel level = ctx.level();
+        if (level.getLevel().dimension() != Level.OVERWORLD) return false;
+        WorldAtlas atlas = WorldAtlas.of(ctx.chunkGenerator());
+        if (atlas == null) return false;
+        atlas.meet(level.getLevel());
+        int x0 = ctx.origin().getX() & ~15, z0 = ctx.origin().getZ() & ~15;
+        List<Town> towns = atlas.townsNear(x0 + 8, z0 + 8, 80);
+        if (towns.isEmpty()) return false;
+        long start = System.nanoTime();
+        for (Town town : towns) Weave.build(town, x0, z0, new Mason(level, ctx.random(), atlas, x0, z0, 0));
+        long spent = System.nanoTime() - start;
+        CHUNKS.incrementAndGet();
+        NANOS.addAndGet(spent);
+        SLOWEST.accumulateAndGet(spent, Math::max);
+        return true;
+    }
+
+    /** Escribe en el chunk que se esta generando. */
+    static final class Mason implements Weave.Out {
+        private static final BlockState AIR = Blocks.AIR.defaultBlockState();
+        private final WorldGenLevel level;
+        private final RandomSource random;
+        private final WorldAtlas atlas;
+        private final int x0, z0;
+        private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        private int people;
+
+        Mason(WorldGenLevel level, RandomSource random, WorldAtlas atlas, int x0, int z0, int people) {
+            this.level = level;
+            this.random = random;
+            this.atlas = atlas;
+            this.x0 = x0;
+            this.z0 = z0;
+            this.people = people;
+        }
+
+        private boolean inside(int x, int z) { return x >= x0 && z >= z0 && x < x0 + 16 && z < z0 + 16; }
+
+        @Override
+        public void set(int x, int y, int z, String block) {
+            if (!inside(x, z) || level.isOutsideBuildHeight(y)) return;
+            BlockState state = CityPiece.state(block);
+            pos.set(x, y, z);
+            if (state == AIR && level.getBlockState(pos).isAir()) return;
+            CityPiece.place(level, pos, state);
+            if (state.is(Blocks.WATER) && level.getBlockState(pos.set(x, y - 1, z)).isAir()) level.scheduleTick(new BlockPos(x, y, z), Fluids.WATER, 5);
+        }
+
+        @Override
+        public void column(int x, int z, int y, String top, String under, int clear) {
+            if (!inside(x, z)) return;
+            int h = atlas.geography.column(x, z).ground();
+            BlockState fill = CityPiece.state(under);
+            for (int k = y - 1, n = 0; n < 48; k--) {
+                pos.set(x, k, z);
+                BlockState old = level.getBlockState(pos);
+                boolean solid = !old.canBeReplaced() && old.getFluidState().isEmpty();
+                if (k <= h && solid) break;
+                level.setBlock(pos, fill, 2);
+                n++;
+            }
+            CityPiece.place(level, pos.set(x, y, z), CityPiece.state(top));
+            int high = Math.max(y + clear, h);
+            int surface = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+            // Los arcos y salientes de roca que quedan muy por encima se respetan
+            if (surface - h < 36) high = Math.max(high, surface);
+            for (int k = y + 1; k <= high; k++) {
+                pos.set(x, k, z);
+                if (!level.getBlockState(pos).isAir()) level.setBlock(pos, AIR, 2);
+            }
+        }
+
+        @Override
+        public void loot(int x, int y, int z, String kind) {
+            if (inside(x, z)) RandomizableContainerBlockEntity.setLootTable(level, random, pos.set(x, y, z), new ResourceLocation(MiEjercito.ID, "chests/" + kind));
+        }
+
+        @Override
+        public void spawn(int x, int y, int z, String role, Town town, District district) {
+            if (!inside(x, z) || town.s.realm < 0) return;
+            // La poblacion es una cifra del censo; en las calles solo se ve a una parte
+            boolean common = role.equals("citizen") || role.startsWith("work:"), armed = role.equals("guard") || role.startsWith("archer");
+            if (common && (people >= 2 || random.nextFloat() > 0.42F) || armed && random.nextFloat() > 0.7F) return;
+            people++;
+            PEOPLE.incrementAndGet();
+            Population.spawn(level, new BlockPos(x, y, z), role, atlas.origin(town.s, district));
+        }
+    }
+}

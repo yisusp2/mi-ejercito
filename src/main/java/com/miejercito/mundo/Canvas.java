@@ -273,7 +273,7 @@ public final class Canvas {
         }
     }
 
-    private boolean isWindow(int x, int y, int z) {
+    public boolean isWindow(int x, int y, int z) {
         String b = get(x, y, z);
         return b != null && (b.contains("window") || b.contains("glass"));
     }

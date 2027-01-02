@@ -155,7 +155,7 @@ public class Census extends SavedData {
                 .min(Comparator.comparingLong(p -> p.birthDay))
                 .or(() -> siblings(person).stream().filter(p -> p.alive).findFirst())
                 .orElse(spouse != null && spouse.alive ? spouse : null);
-        if (heir != null && heir.title.ordinal() < person.title.ordinal()) {
+        if (heir != null && heir.title.rank() < person.title.rank()) {
             heir.title = person.title;
             heir.history.add("Día " + today + ": heredó el título de " + person.fullName() + ".");
         }

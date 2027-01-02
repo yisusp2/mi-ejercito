@@ -70,13 +70,16 @@ final class Population {
             case "queen" -> true;
             default -> random.nextBoolean();
         };
-        Race race = nation.race >= 0 ? Race.values()[nation.race]
+        boolean woven = origin.contains("Races"), lord = role.equals("cacique") || role.equals("duke") && !origin.getBoolean("Seat");
+        Race race = woven ? Race.values()[royal ? origin.getInt("Crown") : lord ? origin.getInt("LordRace")
+                : com.miejercito.mundo.atlas.Peoples.draw(origin.getIntArray("Races"), random.nextDouble())] : nation.race >= 0 ? Race.values()[nation.race]
                 : random.nextBoolean() ? Race.HUMAN : Race.values()[random.nextInt(Race.values().length)];
         // Uno de cada doce angeles y demonios ha visto pasar los siglos
         boolean ancient = race.ancient() && !royal && random.nextInt(12) == 0;
         int age = ancient ? 3020 + random.nextInt(900) : role.equals("prince") ? 8 + random.nextInt(14) : role.equals("king") || role.equals("queen")
                 ? 30 + random.nextInt(25) : 18 + random.nextInt(35);
-        Person person = census.resident(nation.id, female, race, royal ? nation.house : null, age, today);
+        if (woven && lord) female = origin.getBoolean("LordLady");
+        Person person = census.resident(nation.id, female, race, royal ? nation.house : woven && lord ? origin.getString("LordHouse") : null, age, today);
         person.title = switch (role) {
             case "king", "queen" -> Title.KING;
             case "cacique" -> Title.CACIQUE;
@@ -85,6 +88,24 @@ final class Population {
             default -> Title.NONE;
         };
 
+        boolean head = woven && royal && !role.equals("prince") && female == origin.getBoolean("CrownLady");
+        if (woven) {
+            if (head) person.name = origin.getString("CrownHead");
+            if (royal && !role.equals("prince") && origin.getBoolean("Empire")) person.title = Title.EMPEROR;
+            if (lord && nation.cities.values().stream().noneMatch(c -> c.lord != null && c.name.equals(origin.getString("City")))) {
+                // El senor del dominio, con su casa y su titulo
+                person.name = origin.getString("LordHead");
+                person.title = switch (com.miejercito.mundo.atlas.House.Title.valueOf(origin.getString("LordTitle"))) {
+                    case DUKE -> Title.DUKE;
+                    case MARQUIS -> Title.MARQUIS;
+                    case COUNT -> Title.COUNT;
+                    case VISCOUNT -> Title.VISCOUNT;
+                    case BARON -> Title.BARON;
+                    case LORD -> Title.LORD;
+                    default -> Title.CACIQUE;
+                };
+            }
+        }
         BlockPos center = BlockPos.of(origin.getLong("Center"));
         NationData.City city = nation.cities.computeIfAbsent(center.asLong(), key -> {
             NationData.City c = new NationData.City();
@@ -93,17 +114,26 @@ final class Population {
             c.size = origin.getInt("Size");
             return c;
         });
-        if (city.size == com.miejercito.mundo.CityPlan.Size.CAPITAL.ordinal()) nation.capital = center;
+        if (woven ? origin.getBoolean("Seat") : city.size == com.miejercito.mundo.CityPlan.Size.CAPITAL.ordinal()) nation.capital = center;
 
         switch (role) {
             case "king" -> {
                 nation.king = person.id;
-                nation.ruler = person.id;
-                nation.rulerName = person.fullName();
+                if (!woven || head) {
+                    nation.ruler = person.id;
+                    nation.rulerName = person.fullName();
+                }
             }
-            case "queen" -> nation.queen = person.id;
+            case "queen" -> {
+                nation.queen = person.id;
+                if (head) {
+                    nation.ruler = person.id;
+                    nation.rulerName = person.fullName();
+                }
+            }
             case "prince" -> nation.heirs.add(person.id);
-            case "cacique" -> {
+            case "cacique", "duke" -> {
+                if (role.equals("duke") && !lord || city.lord != null) break;
                 city.lord = person.id;
                 city.lordName = person.fullName();
             }

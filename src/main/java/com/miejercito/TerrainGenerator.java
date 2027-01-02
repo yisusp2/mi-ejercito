@@ -63,7 +63,8 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
             RegistryOps.retrieveElement(ModWorld.TITANS),
             RegistryOps.retrieveElement(ModWorld.ABYSS),
             // Los mundos de versiones anteriores no lo llevan: siguen siendo tal como eran
-            Codec.BOOL.optionalFieldOf("abismo", false).forGetter(generator -> generator.deep)
+            Codec.BOOL.optionalFieldOf("abismo", false).forGetter(generator -> generator.deep),
+            Codec.BOOL.optionalFieldOf("reinos", false).forGetter(generator -> generator.political)
     ).apply(instance, instance.stable(TerrainGenerator::new)));
 
     private static final BlockState AIR = Blocks.AIR.defaultBlockState(), STONE = Blocks.STONE.defaultBlockState(),
@@ -163,13 +164,19 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
     /** Si el mundo tiene Abismo Eterno, y por tanto baja hasta y=-1024. */
     private final boolean deep;
 
-    public TerrainGenerator(BiomeSource biomes, Holder<Biome> titans, Holder<Biome> abyss, boolean deep) { this(biomes, titans, abyss, deep, new Link()); }
+    /** Si el mundo nacio con la geografia politica: los anteriores conservan los reinos que tenian. */
+    final boolean political;
 
-    private TerrainGenerator(BiomeSource biomes, Holder<Biome> titans, Holder<Biome> abyss, boolean deep, Link link) {
+    public TerrainGenerator(BiomeSource biomes, Holder<Biome> titans, Holder<Biome> abyss, boolean deep, boolean political) {
+        this(biomes, titans, abyss, deep, political, new Link());
+    }
+
+    private TerrainGenerator(BiomeSource biomes, Holder<Biome> titans, Holder<Biome> abyss, boolean deep, boolean political, Link link) {
         super(TitanBiomes.with(biomes, titans, abyss, () -> link.generator == null ? null : link.generator.geography),
                 Holder.direct(settings(link)));
         original = biomes;
         this.deep = deep;
+        this.political = political;
         link.generator = this;
     }
 
@@ -238,6 +245,19 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
         public KeyDispatchDataCodec<? extends DensityFunction> codec() {
             throw new UnsupportedOperationException("El terreno se guarda entero, no por funciones");
         }
+    }
+
+    /** Dentro de una poblacion no nacen aldeas ni templos del juego: chocarian con sus calles. */
+    @Override
+    public void createStructures(net.minecraft.core.RegistryAccess registries, ChunkGeneratorStructureState state, StructureManager structures,
+                                 ChunkAccess chunk, net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager templates) {
+        super.createStructures(registries, state, structures, chunk, templates);
+        if (!chunk.hasAnyStructureReferences() && chunk.getAllStarts().isEmpty()) return;
+        WorldAtlas atlas = WorldAtlas.of(this);
+        if (atlas == null || !atlas.urban(chunk.getPos().getMiddleBlockX(), chunk.getPos().getMiddleBlockZ(), 70)) return;
+        java.util.Map<net.minecraft.world.level.levelgen.structure.Structure, net.minecraft.world.level.levelgen.structure.StructureStart> kept = new java.util.HashMap<>(chunk.getAllStarts());
+        if (kept.keySet().removeIf(s -> !(s instanceof KingdomStructure) && (s.step() == GenerationStep.Decoration.SURFACE_STRUCTURES
+                || s.step() == GenerationStep.Decoration.TOP_LAYER_MODIFICATION))) chunk.setAllStarts(kept);
     }
 
     // ---------- Relleno ----------

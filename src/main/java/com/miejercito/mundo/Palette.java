@@ -82,5 +82,37 @@ public record Palette(String wall, String wall2, String base, String log, String
                     "dark_oak_stairs", "dark_oak_slab", "deepslate_tile_stairs", "deepslate_tiles", "spruce_door",
                     "spruce_fence", "blue", "spruce_leaves", "cobblestone", "cobblestone_stairs", "cobblestone_wall",
                     "gravel", "andesite"),
+            // Angeles: cuarzo, oro y cubiertas de cobre verde
+            new Palette("white_concrete", "smooth_quartz", "polished_diorite", "quartz_pillar", "birch_planks", "birch_stairs", "birch_slab",
+                    "waxed_oxidized_cut_copper_stairs", "waxed_oxidized_cut_copper", "birch_door", "birch_fence", "light_blue", "flowering_azalea_leaves",
+                    "quartz_bricks", "quartz_stairs", "diorite_wall", "calcite", "polished_diorite"),
+            // Demonios: piedra negra, ladrillo del infierno y vidrio rojo
+            new Palette("deepslate_bricks", "polished_blackstone_bricks", "blackstone", "stripped_crimson_hyphae", "crimson_planks", "crimson_stairs", "crimson_slab",
+                    "red_nether_brick_stairs", "red_nether_bricks", "crimson_door", "nether_brick_fence", "red", "mangrove_leaves",
+                    "polished_blackstone_bricks", "polished_blackstone_brick_stairs", "polished_blackstone_brick_wall", "cobbled_deepslate", "polished_basalt"),
+            // Kitsune: pilares rojos, cal y tejas oscuras
+            new Palette("white_concrete", "calcite", "stone_bricks", "stripped_mangrove_log", "cherry_planks", "cherry_stairs", "cherry_slab",
+                    "deepslate_tile_stairs", "deepslate_tiles", "cherry_door", "cherry_fence", "pink", "cherry_leaves",
+                    "stone_bricks", "stone_brick_stairs", "stone_brick_wall", "gravel", "polished_andesite"),
     };
+
+    private static final String[][] WALLS = {{"white_terracotta", "white_concrete", "calcite", "yellow_terracotta", "smooth_sandstone", "light_gray_terracotta"},
+            {"calcite", "smooth_quartz", "white_concrete", "mossy_cobblestone"}, {"deepslate_bricks", "stone_bricks", "tuff", "polished_andesite"},
+            {"bricks", "yellow_terracotta", "white_terracotta", "orange_terracotta"}, {"smooth_sandstone", "white_terracotta", "smooth_red_sandstone", "orange_terracotta"},
+            {"spruce_planks", "stripped_spruce_log", "cobblestone", "dark_oak_planks"}, {"white_concrete", "quartz_bricks", "calcite"},
+            {"deepslate_bricks", "deepslate_tiles", "nether_bricks"}, {"white_concrete", "calcite", "white_terracotta"}};
+    private static final String[][] ROOFS = {{"brick", "dark_oak", "deepslate_tile", "brick", "spruce", "waxed_weathered_cut_copper", "mangrove"},
+            {"dark_prismarine", "waxed_oxidized_cut_copper", "prismarine_brick", "warped"}, {"waxed_cut_copper", "deepslate_tile", "waxed_exposed_cut_copper", "polished_blackstone_brick"},
+            {"spruce", "brick", "dark_oak"}, {"mangrove", "acacia", "waxed_cut_copper", "prismarine_brick"}, {"deepslate_tile", "spruce", "dark_oak"},
+            {"waxed_oxidized_cut_copper", "warped", "prismarine_brick", "dark_prismarine"}, {"red_nether_brick", "nether_brick", "crimson", "polished_blackstone_brick"},
+            {"deepslate_tile", "dark_prismarine", "dark_oak", "polished_blackstone_brick"}};
+    private static final String[] COLORS = {"red", "blue", "green", "yellow", "purple", "light_blue", "orange", "cyan", "white", "pink", "black", "lime"};
+
+    /** El aire de cada reino: muros, tejas y colores propios dentro de lo que construye su raza. */
+    public Palette regional(int race, int style) {
+        String w = WALLS[race][Math.floorMod(style, WALLS[race].length)], r = ROOFS[race][Math.floorMod(style / 7, ROOFS[race].length)];
+        String full = r.equals("brick") || r.endsWith("_tile") || r.endsWith("_brick") ? r + "s" : r.endsWith("copper") || r.endsWith("prismarine") ? r : r + "_planks";
+        return new Palette(w, wall2.equals(w) ? wall : wall2, base, log, planks, stairs, slab, r + "_stairs", full, door, fence, COLORS[Math.floorMod(style / 61, 12)], leaves,
+                stone, stoneStairs, stoneWall, lane, plaza);
+    }
 }

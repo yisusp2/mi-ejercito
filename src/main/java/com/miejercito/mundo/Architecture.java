@@ -324,7 +324,7 @@ public final class Architecture {
     }
 
     /** Tejado muy empinado, de los de ciudad vieja: dos bloques de alto por cada uno de avance. */
-    private static void steepGable(Canvas c, int x1, int z1, int x2, int z2, int y, boolean alongX, String wall) {
+    public static void steepGable(Canvas c, int x1, int z1, int x2, int z2, int y, boolean alongX, String wall) {
         int low = (alongX ? z1 : x1) - 1, high = (alongX ? z2 : x2) + 1;
         int from = (alongX ? x1 : z1) - 1, to = (alongX ? x2 : z2) + 1;
         int level = y;

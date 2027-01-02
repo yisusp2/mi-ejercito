@@ -126,6 +126,7 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         EXACT.clear();
         BIOMES.clear();
         NEARBY.clear();
+        CORRIDORS.clear();
     }
 
     /** Las ciudades de un territorio; la capital va la primera. */
@@ -422,12 +423,8 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         return boxes;
     }
 
-    @Override
-    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
-        WorldGenLevel level = ctx.level();
-        if (level.getLevel().dimension() != Level.OVERWORLD) return false;
-        ChunkPos chunk = new ChunkPos(ctx.origin());
-        Structure.GenerationContext context = KingdomStructure.context(level.getLevel(), chunk);
+    /** Los caminos que pueden pasar por ese chunk; de paso apunta las ciudades de alrededor. */
+    private static List<Road> gather(Structure.GenerationContext context, ChunkPos chunk, List<City> cities) {
         int rx = KingdomStructure.region(chunk.x), rz = KingdomStructure.region(chunk.z);
         // Tambien los de los territorios vecinos: una calzada puede asomar por una esquina
         Map<String, Road> all = new LinkedHashMap<>();
@@ -435,11 +432,12 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
             for (Road r : roads(context, rx + n[0], rz + n[1])) all.putIfAbsent(r.from + " " + r.to, r);
         }
         List<Road> near = new ArrayList<>(all.values());
-        List<City> cities = new ArrayList<>();
         for (int i = -1; i <= 1; i++) {
             for (int j = -1; j <= 1; j++) {
                 for (City city : territory(context, rx + i, rz + j)) {
                     cities.add(city);
+                    // Con las poblaciones del atlas, las puertas ya se unen por sus calles
+                    if (WorldAtlas.of(context.chunkGenerator()) != null) continue;
                     // Solo hace falta calcular los caminos de ronda al pasar junto a la ciudad
                     if (Math.abs(chunk.getMiddleBlockX() - city.x()) <= city.box() + 48
                             && Math.abs(chunk.getMiddleBlockZ() - city.z()) <= city.box() + 48) {
@@ -450,6 +448,52 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
                 }
             }
         }
+        return near;
+    }
+
+    private static final Map<Key, long[]> CORRIDORS = new ConcurrentHashMap<>();
+
+    /** Si por ese bloque pasa una carretera, con sus cunetas. Las casas se apartan. */
+    static boolean corridor(Structure.GenerationContext context, int x, int z) {
+        if (CORRIDORS.size() > 60000) CORRIDORS.clear();
+        Key key = new Key(context.seed(), x >> 4, z >> 4);
+        long[] known = CORRIDORS.get(key);
+        if (known == null) CORRIDORS.put(key, known = corridors(context, new ChunkPos(x >> 4, z >> 4)));
+        int at = (x & 15) << 4 | z & 15;
+        return known.length > 0 && (known[at >> 6] >>> (at & 63) & 1) != 0;
+    }
+
+    private static long[] corridors(Structure.GenerationContext context, ChunkPos chunk) {
+        int x0 = chunk.getMinBlockX(), z0 = chunk.getMinBlockZ();
+        long[] out = new long[4];
+        boolean any = false;
+        for (Road road : gather(context, chunk, new ArrayList<>())) {
+            if (road.minX > x0 + 24 || road.maxX < x0 - 8 || road.minZ > z0 + 24 || road.maxZ < z0 - 8) continue;
+            Node[] route = road.route(context);
+            for (int i = 0; i + 1 < route.length; i++) {
+                Node a = route[i], b = route[i + 1];
+                if (a.tunnel() && b.tunnel() || Math.min(a.x(), b.x()) > x0 + 23 || Math.max(a.x(), b.x()) < x0 - 8 || Math.min(a.z(), b.z()) > z0 + 23 || Math.max(a.z(), b.z()) < z0 - 8) continue;
+                double dx = b.x() - a.x(), dz = b.z() - a.z(), len = Math.max(1e-6, dx * dx + dz * dz);
+                for (int k = 0; k < 256; k++) {
+                    double px = x0 + (k >> 4) + 0.5 - a.x(), pz = z0 + (k & 15) + 0.5 - a.z(), t = Math.max(0, Math.min(1, (px * dx + pz * dz) / len));
+                    double ox = px - t * dx, oz = pz - t * dz;
+                    if (ox * ox + oz * oz > 46) continue;
+                    out[k >> 6] |= 1L << (k & 63);
+                    any = true;
+                }
+            }
+        }
+        return any ? out : new long[0];
+    }
+
+    @Override
+    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
+        WorldGenLevel level = ctx.level();
+        if (level.getLevel().dimension() != Level.OVERWORLD) return false;
+        ChunkPos chunk = new ChunkPos(ctx.origin());
+        Structure.GenerationContext context = KingdomStructure.context(level.getLevel(), chunk);
+        List<City> cities = new ArrayList<>();
+        List<Road> near = gather(context, chunk, cities);
         int x0 = chunk.getMinBlockX(), z0 = chunk.getMinBlockZ();
         List<RoadPlan.Segment> segments = new ArrayList<>();
         List<RoadPlan.Tunnel> tunnels = new ArrayList<>();

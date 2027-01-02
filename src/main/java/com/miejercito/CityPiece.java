@@ -71,7 +71,7 @@ public class CityPiece extends StructurePiece {
         return result;
     }
 
-    private static BlockState state(String id) {
+    static BlockState state(String id) {
         return STATES.computeIfAbsent(id, key -> {
             // "bloque de un mod|sustituto vanilla": el primero que exista
             for (String option : key.split("\\|")) {
@@ -90,7 +90,7 @@ public class CityPiece extends StructurePiece {
         }
     }
 
-    private static void place(WorldGenLevel level, BlockPos pos, BlockState state) {
+    static void place(WorldGenLevel level, BlockPos pos, BlockState state) {
         level.setBlock(pos, state, 2);
         Block block = state.getBlock();
         // Vallas, muros y cristales se unen a sus vecinos al terminar el chunk
@@ -115,20 +115,24 @@ public class CityPiece extends StructurePiece {
                             RandomSource random, BoundingBox box, ChunkPos chunk, BlockPos pivot) {
         CityPlan city = plan();
         Palette palette = Palette.ALL[info.getInt("Culture")].local(info.getInt("Place"));
+        boolean woven = info.contains("Style");
+        if (woven) palette = palette.regional(info.getInt("Culture"), info.getInt("Style"));
         ground(level, box, city, palette);
-        fields(level, box, city, palette);
+        // Si la ciudad sigue extramuros, lo de alrededor ya son calles y huertas
+        if (!woven) fields(level, box, city, palette);
+        Palette colors = palette;
         for (CityPlan.Lot lot : city.lots) {
             int x0 = center.getX() + lot.x(), z0 = center.getZ() + lot.z();
             if (x0 > box.maxX() || z0 > box.maxZ() || x0 + lot.sizeX() <= box.minX()
                     || z0 + lot.sizeZ() <= box.minZ()) continue;
             building(level, box, random, lot, canvases.computeIfAbsent(lot,
-                    l -> Architecture.build(l.type(), l.seed(), palette)));
+                    l -> Architecture.build(l.type(), l.seed(), colors)));
         }
         // La muralla, con sus torres y arqueros, envuelve la ciudad entera
         int o = size.radius + Walls.MARGIN;
         CityPlan.Lot ring = new CityPlan.Lot("walls", -o, -o, 0, info.getLong("Seed"), o * 2 + 1, o * 2 + 1);
         building(level, box, random, ring, canvases.computeIfAbsent(ring,
-                l -> Walls.build(size, l.seed(), palette)));
+                l -> Walls.build(size, l.seed(), colors)));
     }
 
     private void ground(WorldGenLevel level, BoundingBox box, CityPlan city, Palette palette) {
@@ -255,7 +259,11 @@ public class CityPiece extends StructurePiece {
             int[] at = CityPlan.turn(lot, spawn.pos().x(), spawn.pos().z());
             BlockPos pos = new BlockPos(center.getX() + at[0], center.getY() + spawn.pos().y(),
                     center.getZ() + at[1]);
-            if (box.isInside(pos)) Population.spawn(level, pos, spawn.role(), info);
+            if (!box.isInside(pos)) continue;
+            String role = spawn.role();
+            // La corte vive en el palacio nuevo cuando lo hay
+            if (info.getBoolean("Courtless") && (role.equals("king") || role.equals("queen") || role.equals("prince"))) role = "noble";
+            Population.spawn(level, pos, role, info);
         }
     }
 }

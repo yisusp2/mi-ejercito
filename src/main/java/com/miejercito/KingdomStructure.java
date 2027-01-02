@@ -89,6 +89,8 @@ public class KingdomStructure extends Structure {
 
     /** Todas las ciudades que se generaran en un territorio, con la capital la primera. */
     static List<com.miejercito.mundo.RoadPlan.City> cities(GenerationContext context, int regionX, int regionZ) {
+        WorldAtlas atlas = WorldAtlas.of(context.chunkGenerator());
+        if (atlas != null) return atlas.cities(regionX * TERRITORY, regionZ * TERRITORY, TERRITORY);
         Optional<ChunkPos> capital = capital(context, regionX, regionZ);
         List<com.miejercito.mundo.RoadPlan.City> found = new ArrayList<>();
         for (int i = 0; i < TERRITORY; i++) {
@@ -167,6 +169,11 @@ public class KingdomStructure extends Structure {
     @Override
     public Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
         ChunkPos chunk = context.chunkPos();
+        WorldAtlas atlas = WorldAtlas.of(context.chunkGenerator());
+        if (atlas != null) {
+            CompoundTag info = atlas.oldTown(Math.floorDiv(chunk.x, SPACING), Math.floorDiv(chunk.z, SPACING), chunk.getMiddleBlockX(), chunk.getMiddleBlockZ());
+            return info == null ? Optional.empty() : Optional.of(new GenerationStub(BlockPos.of(info.getLong("Center")), builder -> builder.addPiece(new CityPiece(info))));
+        }
         int regionX = region(chunk.x), regionZ = region(chunk.z);
         boolean capital = capital(context, regionX, regionZ).map(chunk::equals).orElse(false);
 
