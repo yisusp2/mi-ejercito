@@ -72,7 +72,8 @@ public final class Danger {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onCheck(MobSpawnEvent.PositionCheck event) {
-        if (event.getResult() == Event.Result.DENY || !(event.getLevel().getLevel() instanceof ServerLevel level) || !counts(event.getEntity(), event.getSpawnType())) return;
+        if (event.getResult() == Event.Result.DENY || !counts(event.getEntity(), event.getSpawnType())) return;
+        ServerLevel level = event.getLevel().getLevel();
         BlockPos pos = BlockPos.containing(event.getX(), event.getY(), event.getZ());
         int danger = at(level, pos);
         if (danger == 0) return;
@@ -87,7 +88,8 @@ public final class Danger {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onSpawn(MobSpawnEvent.FinalizeSpawn event) {
-        if (event.isSpawnCancelled() || !(event.getLevel().getLevel() instanceof ServerLevel level) || event.getLevel() != level || !counts(event.getEntity(), event.getSpawnType())) return;
+        if (event.isSpawnCancelled() || !(event.getLevel() instanceof ServerLevel) || !counts(event.getEntity(), event.getSpawnType())) return;
+        ServerLevel level = event.getLevel().getLevel();
         Mob mob = event.getEntity();
         int danger = at(level, mob.blockPosition());
         if (danger < 5) return;

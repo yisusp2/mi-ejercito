@@ -150,12 +150,12 @@ final class XaeroWorld {
         }
 
         @Override
-        public boolean shouldRender(ElementRenderLocation where, boolean shadow) { return where == ElementRenderLocation.WORLD_MAP && !shadow; }
+        public boolean shouldRender(int where, boolean shadow) { return where == ElementRenderLocation.WORLD_MAP.getIndex() && !shadow; }
     }
 
     private static final class Provider extends MapElementRenderProvider<RealmNet.Label, Context> {
         @Override
-        public void begin(ElementRenderLocation where, Context c) {
+        public void begin(int where, Context c) {
             c.all = RealmView.labels().iterator();
             advance(c);
         }
@@ -172,17 +172,17 @@ final class XaeroWorld {
         }
 
         @Override
-        public boolean hasNext(ElementRenderLocation where, Context c) { return c.next != null; }
+        public boolean hasNext(int where, Context c) { return c.next != null; }
 
         @Override
-        public RealmNet.Label getNext(ElementRenderLocation where, Context c) {
+        public RealmNet.Label getNext(int where, Context c) {
             RealmNet.Label l = c.next;
             advance(c);
             return l;
         }
 
         @Override
-        public void end(ElementRenderLocation where, Context c) {}
+        public void end(int where, Context c) {}
     }
 
     /** De lejos, solo reinos y grandes ciudades; de cerca, todo lo demas. "scale" son pixeles por bloque. */

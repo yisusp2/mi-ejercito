@@ -46,12 +46,17 @@ repositories {
 // GeckoLib (MIT) viaja dentro del jar: no hay que instalarlo aparte, y si otro mod trae uno mas nuevo el juego usa ese
 jarJar.enable()
 
+configurations { xaero { transitive = false } }
+
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.3.0'
     implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.20.1:4.8.3')
     // Solo para compilar la union con los mapas de Xaero: son opcionales y no viajan con el mod
     compileOnly fg.deobf('maven.modrinth:xaeros-world-map:KtEupJvB')
     compileOnly fg.deobf('maven.modrinth:xaeros-minimap:dB6E0CY9')
+    // La biblioteca comun de los dos va dentro de sus jar
+    xaero 'maven.modrinth:xaeros-minimap:dB6E0CY9'
+    compileOnly files(provider { zipTree(configurations.xaero.singleFile).matching { include 'META-INF/jarjar/xaerolib*.jar' } })
     jarJar(group: 'software.bernie.geckolib', name: 'geckolib-forge-1.20.1', version: '[4.8.3,5)') { jarJar.pin(it, '4.8.3') }
 }
 
