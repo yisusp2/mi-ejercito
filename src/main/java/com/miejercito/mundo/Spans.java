@@ -81,7 +81,7 @@ public final class Spans {
                 boolean alongX = Math.abs(b.x() - a.x()) > Math.abs(b.z() - a.z());
                 double low = alongX ? Math.min(a.x(), b.x()) : Math.min(a.z(), b.z()), high = alongX ? Math.max(a.x(), b.x()) : Math.max(a.z(), b.z());
                 int length = Math.max(2, (int) Math.ceil((high - low) / BAY)) * BAY;
-                double from = Math.round((low + high - length) / 2), side = Math.round(alongX ? a.z() : a.x());
+                double from = Math.round((low + high - length) / 2), side = Math.round(alongX ? route[(i + end) / 2].z() : route[(i + end) / 2].x());
                 found.add(alongX ? new Span(TIMBER, from, side, from + length, side, Math.round(a.y()))
                         : new Span(TIMBER, side, from, side, from + length, Math.round(a.y())));
             } else if (end > i) {
@@ -146,7 +146,7 @@ public final class Spans {
             // El ojo: media elipse de orilla a orilla que arranca bajo el agua
             double eye = half - 3.5D, crown = span.y + hump(length) - 2.2D, spring = span.y - 4.5D;
             int under = Math.abs(off) >= eye ? Integer.MIN_VALUE
-                    : (int) Math.round(spring + (crown - spring) * Math.sqrt(1 - off * off / (eye * eye)));
+                    : (int) Math.round(spring + (crown - spring) * Math.pow(1 - off * off / (eye * eye), 0.62D));
             for (int y = deck; y > deck - 40 && y > under; y--) {
                 if (y < deck - 1 && under == Integer.MIN_VALUE && !open(world, x, y, z)) break;
                 world.set(x, y, z, side == 3 || y < deck ? stone(x, y, z) : RoadPlan.mix(x, 1, z, 9) < 2 ? "packed_mud"

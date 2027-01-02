@@ -267,7 +267,7 @@ public final class RoadPlan {
                         int there = terrain.rough(px, pz);
                         double length = Math.hypot(i, j) * CELL * k, weight;
                         // Un barranco hondo se salva de borde a borde con un puente de madera
-                        boolean gorge = k <= 4 && (i == 0 || j == 0) && !end && step.cell != first
+                        boolean gorge = k <= 5 && (i == 0 || j == 0) && !end && step.cell != first
                                 && gorge(terrain, avoid, hx, hz, px, pz);
                         if (gorge) {
                             weight = 1.3D + 24.0D / length;
@@ -337,10 +337,13 @@ public final class RoadPlan {
             int x = ax + (bx - ax) * i / steps, z = az + (bz - az) * i / steps, height = terrain.rough(x, z);
             if (height > base + 3 || terrain.ocean(x, z)) return false;
             low = Math.min(low, height);
-            if (height < base - 3) hollow++;
+            if (height >= base - 2) continue;
+            // Un trecho llano antes y despues, para entrar de frente y no doblando por entre los postes
+            if (i <= 2 || i >= steps - 2) return false;
+            hollow++;
         }
         // Hondo de verdad para lo ancho que es: un valle abierto se baja y se sube
-        if (hollow < 3 || base - low < Math.max(Spans.DEEP, hollow * 4 * 0.4D)) return false;
+        if (hollow < 3 || base - low < Math.max(Spans.DEEP, hollow * 4 * 0.33D)) return false;
         for (int i = 0; i <= steps; i += 4) {
             int x = ax + (bx - ax) * i / steps, z = az + (bz - az) * i / steps;
             if (terrain.blocked(x, z) || inCity(avoid, x, z, 8)) return false;
@@ -650,10 +653,12 @@ public final class RoadPlan {
                 style = Math.floorMod((int) points.get(i)[0] * 31 + (int) points.get(i)[1], styles);
             }
             onBridge = bridge;
-            // El borde de uno de los especiales, con los materiales corrientes que mas se le parecen
-            int beside = Math.max(i > 0 ? special[i - 1] : 0, i + 1 < n ? special[i + 1] : 0);
-            nodes[i] = new Node(points.get(i)[0], points.get(i)[1], y[i], bridge, tunnel[i],
-                    special[i] > 0 ? special[i] : beside == Spans.FLORID ? 0 : beside == Spans.TIMBER ? 1 : style, along[i]);
+            // Junto a uno de los especiales la calzada es camino normal hasta su mismo borde
+            boolean beside = special[i] == 0 && !deck[i] && (i > 0 && special[i - 1] > 0 || i + 1 < n && special[i + 1] > 0);
+            int by = 0;
+            for (int j = Math.max(0, i - 6); j <= Math.min(n - 1, i + 6); j++) by = Math.max(by, special[j]);
+            nodes[i] = new Node(points.get(i)[0], points.get(i)[1], y[i], bridge && !beside, tunnel[i],
+                    special[i] > 0 ? special[i] : bridge && !beside ? style : by, along[i]);
         }
         return nodes;
     }
@@ -1071,7 +1076,8 @@ public final class RoadPlan {
         double wanted = hit.y;
         // Se arrima al suelo real, muy poco para no crear escalones entre vecinos
         double snap = ground + 0.25D - hit.y;
-        if (!bridge && Math.abs(snap) <= 1.5D) wanted += Math.max(-0.25D, Math.min(0.25D, snap));
+        // (a la entrada de uno de los puentes especiales no: tiene que casar con el)
+        if (!bridge && hit.style < Spans.FLORID && Math.abs(snap) <= 1.5D) wanted += Math.max(-0.25D, Math.min(0.25D, snap));
         // En medios bloques justos: sin esto los redondeos dejaban huecos sueltos
         double level = Math.round(wanted * 2.0D + 0.001D) / 2.0D;
         int y = (int) Math.floor(level);
