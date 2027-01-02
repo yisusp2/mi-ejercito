@@ -79,6 +79,11 @@ public final class Continent {
         name();
         divide();
         empires();
+        // Una aldea son unas casas sueltas en torno al pozo, sin recinto viejo, salvo que alli mande alguien o haya guarnicion
+        for (Settlement s : settlements) {
+            boolean seat = s.kind == Kind.ROYAL || s.kind == Kind.IMPERIAL || s.kind == Kind.DUCAL || s.kind == Kind.MILITARY || s.kind == Kind.BORDER;
+            if (s.parent < 0 && s.extent < (seat ? 250 : 500)) s.reach = 0;
+        }
         regions();
         finish();
     }

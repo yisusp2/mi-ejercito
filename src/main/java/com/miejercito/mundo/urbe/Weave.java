@@ -99,9 +99,9 @@ public final class Weave {
 
     private static String paving(Town t, District d, Palette p, int kind, int x, int z) {
         int h = hash(x, z);
-        boolean mud = d.rank() == 0;
-        if (kind == Town.AVENUE) return h < 12 ? p.base() : h < 20 ? p.plaza() : p.stone();
-        if (kind == Town.STREET) return mud ? h < 40 ? "coarse_dirt" : h < 70 ? "gravel" : "packed_mud" : h < 18 ? "cobblestone" : h < 32 ? "andesite" : h < 40 ? "gravel" : p.stone().equals("quartz_bricks") ? "polished_diorite" : "stone_bricks";
+        boolean mud = d.rank() == 0 || t.hamlet;
+        if (kind == Town.AVENUE && !t.hamlet) return h < 12 ? p.base() : h < 20 ? p.plaza() : p.stone();
+        if (kind == Town.STREET && !t.hamlet) return mud ? h < 40 ? "coarse_dirt" : h < 70 ? "gravel" : "packed_mud" : h < 18 ? "cobblestone" : h < 32 ? "andesite" : h < 40 ? "gravel" : p.stone().equals("quartz_bricks") ? "polished_diorite" : "stone_bricks";
         return mud ? h < 55 ? "dirt_path" : h < 80 ? "coarse_dirt" : "gravel" : h < 30 ? "cobblestone" : h < 52 ? "andesite" : h < 62 ? "mossy_cobblestone" : p.lane().equals("gravel") || p.lane().equals("moss_block") ? "cobblestone" : p.lane();
     }
 

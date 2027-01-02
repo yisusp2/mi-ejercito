@@ -29,3 +29,6 @@ Las voces de los NPC (`assets/miejercito/sounds/voces`) son grabaciones sintéti
 Se han cortado en difonos y pasado a tono constante. El sintetizador que las une es propio de este mod.
 
 Las piezas de las razas (alas, cuernos, colas, orejas, barbas) y su textura son propias; la lámina se genera con `herramientas/razas/lamina.py`.
+
+Los reinos, las ciudades y los mapas politicos son propios de este mod. La union con Xaero's Minimap y Xaero's World Map (xaero96, todos los derechos
+reservados) solo usa sus clases si estan instalados: no se incluye ni se copia nada suyo.

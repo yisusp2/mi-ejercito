@@ -1,4 +1,4 @@
-# Mi Ejercito y Reinos (Forge 1.20.1) - version 7.4.1
+# Mi Ejercito y Reinos (Forge 1.20.1) - version 8.0.0
 
 ## Conseguir el .jar
 **Con GitHub:** pestaña *Actions*, abre la ultima ejecucion y descarga `miejercito-jar`.
@@ -199,12 +199,41 @@ o en grupos de dos o tres. Tiene cupo propio: aparece de dia y de noche y nunca 
 - Huevo generador en la pestaña del mod. Para otros mods: etiquetas `miejercito:criaturas/hostiles`, `no_hostiles` e `intocables`.
 - El modelo, las texturas y los sonidos son propios y se generan con `herramientas/quebrantacumbres` (`crear.py` y `sonidos.py`).
 
-## Reinos del mundo
+## Geografia politica
+**Necesita un mundo nuevo** (tipo *Por defecto*) creado con la 8.0. El terreno es el mismo de antes, bloque a bloque; los reinos se
+trazan encima leyendo el relieve, los rios y las costas. Los mundos anteriores siguen con sus ciudades de siempre.
+
+- **Continentes, reinos e imperios.** Cada continente tiene nombre, y se reparte en reinos de 1.000 a 8.000 bloques de lado, casi
+  todos pequenos o medianos; los mayores (15.000, 25.000 y 40.000) solo existen como imperios que dominan varios continentes. Las
+  fronteras siguen cordilleras, rios y costas. Un imperio puede tener reinos vasallos con su rey y su capital.
+- **Nobleza.** Emperador, rey, duque, marques, conde, vizconde, baron y senor. Cada dominio tiene su casa, con apellido, lema, colores,
+  antiguedad, sede y senor. Hay tierras de la corona y hay vasallos de vasallos.
+- **Regiones y peligro.** Bosques, sierras, rios, lagos y mares tienen nombre propio y un peligro de 1 a 10 que cambia de verdad cuantos
+  monstruos salen, cuantos a la vez y lo bien armados que van. Junto a las ciudades hay menos.
+- **Ciudades y pueblos.** De aldeas de 100 bloques a capitales de miles, segun el reino: barrios (noble, mercado, gremios, puerto, templo,
+  cuartel, popular, arrabales), plazas con fuente y puestos, murallas con puertas, palacio amueblado, catedral, puerto con faro y barcos,
+  minas, fundiciones, molinos y granjas. Los valles se abancalan y las laderas se edifican en terrazas.
+- **Economia y clases.** Cada poblacion y cada barrio tiene una riqueza de 1 a 10 que decide el tamano de las casas, el estado de las
+  calles y los muebles. Los barrios de mala fama tienen nombre propio.
+- **Razas.** Son las seis de siempre. Cada reino tiene una mayoritaria y minorias, con porcentajes que cambian con las migraciones. La
+  raza no decide el rango. Las comunidades grandes tienen barrio y santuario propios, construidos a su manera.
+- **Reinos celestiales.** Archipielagos de islas flotantes a unos 350 bloques de alto, con ciudades, palacio, puentes de cristal y
+  cascadas. Se sube por el **arco celestial** de la ciudad de abajo con la que se hermana cada capital del cielo: basta con cruzarlo.
+- **Diplomacia y guerras.** Los reinos pactan, comercian, se enemistan y se hacen la guerra entre ellos, dia a dia, aunque no estes. En
+  la frontera en guerra hay campamentos, patrullas y escaramuzas de soldados de verdad. Las plazas se ocupan, se conquistan, cambian de
+  dueno y quedan con danos; las guerras acaban en paz, tregua, rendicion o vasallaje.
+
+**Para verlo:** la tecla **H** pasa de nada a resumen y a ficha entera del lugar. Con `/reino lugar`, `/reino ciudades`, `/reino reinos` y
+`/reino noticias` se lee en el chat. Con **Xaero's World Map** se ven reinos, fronteras (gruesas las nacionales, finas las nobles, rojas
+las de guerra, a rayas lo ocupado), nombres segun la ampliacion y la ficha al pasar el raton; con **Xaero's Minimap**, los colores y el
+resumen debajo del mapa. Los dos son opcionales. Probado con World Map 1.47.0 y Minimap 26.6.0.
+
+## Ciudades y carreteras
 Las ciudades se adaptan al lugar: arenisca en el desierto, arenisca roja en las tierras rojas, ladrillo con musgo en la
 selva, casas blancas en la costa, andesita en la montana. Donde hay desnivel se asientan en bancales de roca, y si
 tienen agua cerca llevan embarcaderos.
 
-Cada territorio (unos 2500 x 2500 bloques) es un reino, de una raza o mixto. Tiene aldeas, villas, ciudades
+En los mundos anteriores a la 8.0, cada territorio (unos 2500 x 2500 bloques) es un reino, de una raza o mixto. Tiene aldeas, villas, ciudades
 amuralladas y una **capital** con castillo sobre un peñasco, rey, reina y principes. Cada ciudad tiene un
 **cacique** y nobles. Las murallas son curvas, con torres redondas, y dentro hay catedral, casa del gremio con
 reloj, mercado, casas de entramado y talleres. Fuera hay huertas y sembrados.
@@ -322,6 +351,9 @@ hablan varios a la vez), y se quitan con el boton *Voces* de la ventana. Sin voc
 - Las razas nuevas aparecen en ciudades que aun no se hayan generado, y sus reinos en territorios sin descubrir.
 
 ## Limitaciones
+- La poblacion de la ficha es la del censo: por las calles se ve una parte, para no cargar el juego.
+- Xaero no ofrece una via publica para colorear zonas: se entra por donde lo hace Open Parties and Claims. Si una version futura cambia
+  por dentro, el mapa sale sin colores, se avisa en el registro y lo demas sigue igual.
 - El equipo de los soldados no se gasta. Las ballestas disparan como arcos.
 - No cruzan portales siguiendote. Si mueren, sueltan lo que llevan (los guardias de ciudad casi nunca su equipo).
 

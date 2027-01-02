@@ -100,7 +100,7 @@ final class RealmTour {
         step(300, "a7 huertas", l -> look(l, -town.radius * 0.8, -town.dense * 0.3, 34, -town.radius * 0.8 - 110, -town.dense * 0.3 + 60, 0));
         step(30, "b0 casa por dentro", l -> {
             for (Town.Building b : town.houses(town.x, town.z - town.dense + 90, 60)) if (b.spec().rank() == 2 && b.spec().use().equals("casa")) {
-                shoot(l, b, 2.2, 3.4, 3.6, b.lot().w() - 3, 8, 1);
+                shoot(l, b, b.lot().w() / 2.0, 3.2, 3.2, b.lot().w() / 2.0 + 1, 12, 1.5);
                 return;
             }
         });
@@ -137,7 +137,7 @@ final class RealmTour {
         step(30, null, l -> RealmTest.war(l, atlas));
         step(60, "d0 campamento", l -> {
             BlockPos at = RealmTest.camp;
-            if (at != null) PhotoTour.camera(l, at.getX() - 22, above(at, -22, -24) + 12, at.getZ() - 24, Vec3.atCenterOf(at));
+            if (at != null) PhotoTour.camera(l, at.getX() + 4, above(at, 4, -20) + 14, at.getZ() - 20, Vec3.atCenterOf(at));
         });
         step(50, "d1 escaramuza", l -> {
             BlockPos at = RealmTest.field;

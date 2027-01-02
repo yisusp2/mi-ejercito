@@ -22,8 +22,8 @@ public final class Settlement {
     /** Casilla del emplazamiento en la malla de ciudades. */
     public final int si, sj;
     public final int x, y, z;
-    /** Lo que mide el llano desde el centro: la ciudad vieja cabe dentro. */
-    public final int reach;
+    /** Lo que mide el llano desde el centro: la ciudad vieja cabe dentro. Cero si no la hay. */
+    public int reach;
     public Kind kind = Kind.FARMING;
     public String name = "";
     public int realm = -1, domain = -1;

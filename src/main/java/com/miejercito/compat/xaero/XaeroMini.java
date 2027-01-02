@@ -32,6 +32,8 @@ final class XaeroMini {
                     .setWidgetFactory(InfoDisplayCommonWidgetFactories.OFF_ON).setCompiler((display, compiler, session, size, pos) -> {
                         if (display.getEffectiveState()) for (Component line : RealmView.brief()) compiler.addLine(line);
                     }).setDestination(lines::add).build();
+            // El orden de las lineas se calcula al cargar los ajustes: sin esto la nuestra no saldria
+            lines.applyLocalConfig();
         }
         DimensionHighlighterHandler handler = handler();
         if (handler == null) return;

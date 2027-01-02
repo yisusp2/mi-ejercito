@@ -50,6 +50,8 @@ public final class Town {
     /** Lo que ocupa la ciudad vieja, que pone otra pieza; 0 si no hay. */
     public final int core;
     public final int dense, radius;
+    /** Aldea abierta: casas bajas y sueltas entre huertos, con caminos de tierra. */
+    final boolean hamlet;
     private final com.miejercito.mundo.Shape shape;
     public final List<District> districts = new ArrayList<>();
     public final List<Building> works = new ArrayList<>();
@@ -83,7 +85,8 @@ public final class Town {
         z = s.z;
         seed = worldSeed * 131 + s.style * 7L + s.si * 92821L + s.sj;
         core = s.reach > 0 ? coreSize(s).radius + Walls.MARGIN + 3 : 0;
-        radius = s.radius();
+        hamlet = core == 0 && s.extent < 500 && !s.sky;
+        radius = s.radius() + (hamlet ? 45 : 0);
         dense = Math.max(s.dense(), core > 0 ? core + (s.extent < 250 ? 8 : 24) : 42);
         shape = core > 0 ? new com.miejercito.mundo.Shape(coreSize(s), s.style * 31L + worldSeed) : null;
         for (int i = 0; i < palettes.length; i++) palettes[i] = Palette.ALL[i].local(s.setting).regional(i, s.style);
@@ -460,6 +463,10 @@ public final class Town {
         if (dense > 110) raise("santuario", main, centre, x, z, (int) (dense * 0.8), 12, true, 5);
         if (s.coastal) for (int k = 0; k < 2 && coast(k); k++) if (s.extent < 900) break;
         if (s.kind == Kind.MINING && districts.size() < 3) raise("mina", main, centre, x, z, radius, 18, false, 6);
+        if (hamlet && s.kind == Kind.FARMING) {
+            raise("molino", main, centre, x, z, dense + 30, 12, true, 20);
+            raise("granero", main, centre, x, z, dense, 10, false, 21);
+        }
         // El paso entre el cielo y la tierra, junto al centro
         if (s.gate != null) {
             int around = Math.max(Math.max(60, dense / 2), core > 0 ? core + 45 : 0);
@@ -586,8 +593,10 @@ public final class Town {
         byte at(int a, int b) { return mask[(a - x1) * (z2 - z1 + 1) + b - z1]; }
 
         private void fill(int a1, int b1, int a2, int b2, byte what, boolean over) {
+            boolean loose = hamlet && mode == 3 && (what == STREET || what == LANE);
             for (int a = Math.max(a1, x1); a <= Math.min(a2, x2); a++) {
                 for (int b = Math.max(b1, z1); b <= Math.min(b2, z2); b++) {
+                    if (loose && reach(a, b) > dense + 10) continue;
                     int k = (a - x1) * (z2 - z1 + 1) + b - z1;
                     if (over || mask[k] == NONE) mask[k] = what;
                 }
@@ -621,17 +630,30 @@ public final class Town {
 
         private void streets() {
             int gz1 = half(grade(j, rows.length / 2)), gz2 = half(grade(j + 1, rows.length / 2)), gx1 = half(grade(i, rows.length / 2)), gx2 = half(grade(i + 1, rows.length / 2));
+            if (hamlet) {
+                gz1 = Math.min(gz1, 3);
+                gz2 = Math.min(gz2, 3);
+                gx1 = Math.min(gx1, 3);
+                gx2 = Math.min(gx2, 3);
+            }
             band(x1, z1, x2, z1 + gz1 - 1, gz1);
             band(x1, z2 - gz2 + 2, x2, z2, gz2);
             band(x1, z1, x1 + gx1 - 1, z2, gx1);
             band(x2 - gx2 + 2, z1, x2, z2, gx2);
             split(x1 + gx1, z1 + gz1, x2 - gx2 + 1, z2 - gz2 + 1, 0, 1);
-            for (int k = 0; k < mask.length; k++) if (mask[k] == NONE) mask[k] = YARD;
+            boolean sown = roll(i, j, 76) < 0.6;
+            for (int k = 0; k < mask.length; k++) {
+                if (mask[k] != NONE) continue;
+                // En una aldea, pasadas las ultimas casas hay sembrados o campo abierto
+                if (!hamlet || reach(x1 + k / (z2 - z1 + 1), z1 + k % (z2 - z1 + 1)) < dense + 8) mask[k] = YARD;
+                else if (sown) mask[k] = FIELD;
+            }
         }
 
         private void band(int a1, int b1, int a2, int b2, int half) {
             byte what = half >= 5 ? AVENUE : half >= 3 ? STREET : STREET;
             for (int a = Math.max(a1, x1); a <= Math.min(a2, x2); a++) for (int b = Math.max(b1, z1); b <= Math.min(b2, z2); b++) {
+                if (hamlet && reach(a, b) > dense + 10) continue;
                 int k = (a - x1) * (z2 - z1 + 1) + b - z1;
                 // La avenida cruza la muralla por una puerta
                 if (mask[k] == NONE || mask[k] == LANE || mask[k] == GREEN || mask[k] == WALL && half >= 3) mask[k] = mask[k] == WALL ? (byte) -what : what;
@@ -642,7 +664,7 @@ public final class Town {
         private void split(int a1, int b1, int a2, int b2, int deep, int id) {
             int w = a2 - a1 + 1, d = b2 - b1 + 1, rank = district.rank();
             int most = mode == 2 ? 52 : rank == 0 ? 27 : rank == 1 ? 33 : 44;
-            if (district.kind == District.Kind.NOBLE) most = 52;
+            if (district.kind == District.Kind.NOBLE || hamlet) most = 52;
             if (Math.max(w, d) <= most || Math.max(w, d) < 30) {
                 block(a1, b1, a2, b2, id);
                 return;
@@ -673,6 +695,7 @@ public final class Town {
                 row(from, to, a1, 3, deep, id + 600, w);
                 row(from, to, a2, 1, deep, id + 900, w);
             }
+            if (hamlet && roll(i * 64 + id, j, 77) < 0.55) fill(a1 + deep + 2, b1 + deep + 2, a2 - deep - 2, b2 - deep - 2, FIELD, false);
         }
 
         private int depth(int rank) {
@@ -686,7 +709,7 @@ public final class Town {
         /** Casas a lo largo de una calle. "side" es hacia donde miran y "line" la fila de la fachada. */
         private void row(int from, int to, int line, int side, int deep, int id, int room) {
             int at = from;
-            double empty = mode == 2 ? 0.42 : district.kind == District.Kind.NOBLE ? 0.1 : 0.03;
+            double empty = hamlet ? 0.36 : mode == 2 ? 0.42 : district.kind == District.Kind.NOBLE ? 0.1 : 0.03;
             for (int n = 0; at + 6 <= to && n < 60; n++) {
                 int key = Dice.mix(seed, i * 977 + id * 31 + n, j);
                 House.Spec spec = choose(key);
@@ -706,7 +729,7 @@ public final class Town {
                     continue;
                 }
                 at += w + (spec.rank() == 2 && district.kind == District.Kind.NOBLE ? 2 : 0);
-                if (Dice.roll(seed, key, 1, 52) < empty) continue;
+                if (Dice.roll(seed, key, 1, 52) < empty || hamlet && reach(a + sx / 2, b + sz / 2) > dense + 4) continue;
                 int y = seat(a, b, sx, sz, s.reach == 0 && !s.sky ? 15 : mode == 2 ? 8 : 12);
                 if (y < -900) continue;
                 // A la altura de la calle que pasa por la puerta
@@ -777,6 +800,7 @@ public final class Town {
             } else rank = Math.max(district.kind == District.Kind.SLUM ? 0 : 1, Math.min(2, rank));
             int floors = rank == 0 ? 1 + (key >>> 13 & 1) : rank == 3 ? 3 : 2 + (mode == 3 && (key >>> 13 & 3) == 0 ? 1 : 0);
             if (mode == 2 && rank == 1 && floors > 1 && (key >>> 15 & 1) == 0) floors = 1;
+            if (hamlet) floors = rank == 0 ? 1 : Math.min(2, 1 + (key >>> 13 & 1));
             if (use.equals("cuadra") || use.equals("termas")) floors = 1;
             boolean worn = district.wealth <= 3 || district.kind == District.Kind.SLUM || (key >>> 17 & 15) == 0;
             return new House.Spec(use, rank, floors, builder, s.style, worn);

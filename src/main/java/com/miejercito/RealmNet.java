@@ -145,7 +145,7 @@ public final class RealmNet {
             quota[0] = second;
             quota[1] = 0;
         }
-        if (++quota[1] > 30) return;
+        if (++quota[1] > 60) return;
         Politics p = Realms.politics(player.server);
         int version = p.version;
         Util.backgroundExecutor().execute(() -> {

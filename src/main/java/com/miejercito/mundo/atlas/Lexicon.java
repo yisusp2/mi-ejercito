@@ -58,18 +58,16 @@ public final class Lexicon {
         return GIVEN[race][i < 4 ? i + (female ? 4 : 0) : i + 4 + (female ? 2 : 0)];
     }
 
-    private static final String[] CONTINENT = {"Eldoria", "Arvandor", "Thalmyra", "Osterra", "Kalindor", "Meridia", "Vastharn", "Erynthia", "Lythoria", "Cymeria",
-            "Dramoria", "Zephandor", "Halvard", "Nymeris", "Orvantia", "Solandis", "Tarvenia", "Umbrellon", "Xandria", "Ysmaria", "Aldergard", "Bramantia", "Corvantia", "Felmoria"};
+    private static final String[] HEAD = {"Eld", "Dram", "Zeph", "Halv", "Nym", "Orv", "Sol", "Tarv", "Umbr", "Xandr", "Ysm", "Ald", "Bram", "Corv", "Felm", "Arv", "Kal", "Lyth", "Ver", "Mer",
+            "Oster", "Thalm", "Gal", "Er", "Vast", "Ister", "Loth", "Myrd", "Norv", "Peld", "Quir", "Rhov", "Sard", "Tremb", "Ulth", "Valm", "Wend", "Zar", "Cald", "Brey"};
+    private static final String[] TAIL = {"oria", "andor", "eris", "antia", "adis", "enia", "aria", "gard", "inor", "emar", "athis", "undia", "ethar", "ivar", "oland", "isia", "arok", "avia", "entum", "ynthia", "omar", "essa", "adria"};
 
+    /** Cada casilla del mundo tiene su combinacion: no se repite un nombre hasta muy, muy lejos. */
     public static String continent(long seed, int i, int j, boolean sky) {
         if (sky) return Dice.roll(seed, i, j, 70) < 0.5 ? "Cielos de " + word(Peoples.ANGEL, seed, i, j, 71) : "Archipiélago Celeste de " + word(Peoples.ANGEL, seed, i, j, 71);
-        // Repartidos en una cuadricula de 24: los vecinos nunca se repiten
-        int k = Math.floorMod(i * 7 + j * 5 + Dice.pick(seed, 0, 0, 70, 24), 24);
-        int lap = Math.floorDiv(i, 24) + Math.floorDiv(j, 24) * 3;
-        return CONTINENT[k] + (Math.abs(i) > 11 || Math.abs(j) > 11 || lap != 0 && lap != -1 ? " " + roman(2 + Math.floorMod(i * 13 + j * 7, 8)) : Math.floorMod(i + 3 * j, 4) == 3 ? " Mayor" : "");
+        int n = HEAD.length * TAIL.length, k = Math.floorMod(i * 271 + j * 37 + Dice.pick(seed, 0, 0, 70, n), n);
+        return HEAD[k % HEAD.length] + TAIL[k / HEAD.length];
     }
-
-    static String roman(int n) { return new String[] {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"}[Math.min(10, n)]; }
 
     private static final String[][] PLACE = {
             {"Llanuras", "Llanos", "Campos", "Campiña"}, {"Praderas", "Prados", "Vegas", "Pastos"}, {"Bosque", "Arboleda", "Floresta", "Soto"},

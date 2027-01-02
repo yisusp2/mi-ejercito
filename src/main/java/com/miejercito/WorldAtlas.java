@@ -118,7 +118,7 @@ public final class WorldAtlas {
     /** Las poblaciones que llegan a ese chunk, de mayor a menor. */
     List<Town> townsNear(int x, int z, int margin) {
         List<Town> found = new ArrayList<>();
-        for (Settlement s : atlas.near(x, z, margin)) if (s.parent < 0) found.add(town(s));
+        for (Settlement s : atlas.near(x, z, margin + 50)) if (s.parent < 0) found.add(town(s));
         found.sort(Comparator.comparingInt((Town t) -> -t.s.extent).thenComparingInt(t -> t.x).thenComparingInt(t -> t.z));
         return found;
     }

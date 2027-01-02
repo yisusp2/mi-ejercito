@@ -262,7 +262,7 @@ public final class RealmView {
             RealmNet.Entry e = entry(t, wx, wz);
             if (e == null) continue;
             any = true;
-            int alpha = 52, color = e.shade();
+            int alpha = 68, color = e.shade();
             if (e.occupier() != -1 && Math.floorMod(wx + wz, 12) < 6) {
                 color = e.occupier();
                 alpha = 110;
@@ -276,7 +276,7 @@ public final class RealmView {
                 if ((wx + d[0] >> 9 != t.rx() || wz + d[1] >> 9 != t.rz()) && !TILES.containsKey(key(wx + d[0] >> 9, wz + d[1] >> 9, t.sky()))) continue;
                 RealmNet.Entry o = entry(t, wx + d[0], wz + d[1]);
                 if (o == null || o.realm() != e.realm()) edge = 2;
-                else if (o != e && k == 1 && edge == 0) edge = 1;
+                else if (o != e && k == 1 && !o.equals(e) && edge == 0) edge = 1;
             }
             if (edge == 2) {
                 color = e.strife() >= 2 ? 0xe02828 : e.color();
