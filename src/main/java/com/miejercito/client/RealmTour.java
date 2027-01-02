@@ -100,7 +100,7 @@ final class RealmTour {
         step(300, "a7 huertas", l -> look(l, -town.radius * 0.8, -town.dense * 0.3, 34, -town.radius * 0.8 - 110, -town.dense * 0.3 + 60, 0));
         step(30, "b0 casa por dentro", l -> {
             for (Town.Building b : town.houses(town.x, town.z - town.dense + 90, 60)) if (b.spec().rank() == 2 && b.spec().use().equals("casa")) {
-                shoot(l, b, b.lot().w() / 2.0, 3.2, 3.2, b.lot().w() / 2.0 + 1, 12, 1.5);
+                shoot(l, b, 2.5, 2.5, 3.4, b.lot().w() - 2, 7, 0.8);
                 return;
             }
         });

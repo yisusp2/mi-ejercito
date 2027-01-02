@@ -187,12 +187,26 @@ final class Fronts {
                 for (ServerPlayer player : level.players()) if (player.blockPosition().closerThan(c.at, 160)) player.sendSystemMessage(Component.literal("⚔ " + p.news.get(p.news.size() - 1).text()).withStyle(net.minecraft.ChatFormatting.GOLD));
             }
         }
+        // Van a por el enemigo aunque una cuesta lo tape
+        if (!c.over && c.war >= 0) {
+            charge(c.one, c.two);
+            charge(c.two, c.one);
+        }
         boolean seen = level.players().stream().anyMatch(q -> q.blockPosition().closerThan(c.at, 110));
         if (!seen || age > 6000) {
             for (List<SoldierEntity> side : List.of(c.one, c.two)) for (SoldierEntity s : side) if (!s.isRemoved()) s.discard();
             return true;
         }
         return a + b == 0;
+    }
+
+    private static void charge(List<SoldierEntity> side, List<SoldierEntity> other) {
+        for (SoldierEntity s : side) {
+            if (!s.isAlive() || s.getTarget() != null && s.getTarget().isAlive()) continue;
+            SoldierEntity near = null;
+            for (SoldierEntity o : other) if (o.isAlive() && s.canAttack(o) && s.distanceToSqr(o) < 48 * 48 && (near == null || s.distanceToSqr(o) < s.distanceToSqr(near))) near = o;
+            if (near != null) s.setTarget(near);
+        }
     }
 
     private static void patrol(ServerLevel level, WorldAtlas atlas, Politics p, Atlas.Place at, BlockPos pos) {

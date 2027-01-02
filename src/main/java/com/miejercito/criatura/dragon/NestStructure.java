@@ -72,6 +72,9 @@ public class NestStructure extends Structure {
     private static int ground(GenerationContext c, int x, int z) {
         int sea = c.chunkGenerator().getSeaLevel();
         SEEN[0]++;
+        // Lejos de las calles y de los sembrados
+        com.miejercito.WorldAtlas atlas = com.miejercito.WorldAtlas.of(c.chunkGenerator());
+        if (atlas != null && (atlas.urban(x, z, 110) || atlas.settlementAt(x, z) != null)) return Integer.MIN_VALUE;
         if (!swamp(c, x, sea, z)) return Integer.MIN_VALUE;
         SEEN[1]++;
         int[] tops = new int[17];

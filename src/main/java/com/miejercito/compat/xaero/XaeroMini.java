@@ -30,7 +30,13 @@ final class XaeroMini {
         if (lines.get(ID) == null) {
             InfoDisplay.Builder.<Boolean>begin().setId(ID).setName(Component.literal("Reinos: lugar y peligro")).setDefaultState(true).setCodec(InfoDisplayCommonStateCodecs.BOOLEAN)
                     .setWidgetFactory(InfoDisplayCommonWidgetFactories.OFF_ON).setCompiler((display, compiler, session, size, pos) -> {
-                        if (display.getEffectiveState()) for (Component line : RealmView.brief()) compiler.addLine(line);
+                        if (display.getEffectiveState()) {
+                            // Lo que no cabe a lo ancho del mapa baja de linea
+                            int wide = Math.max(70, size);
+                            for (Component line : RealmView.brief()) {
+                                for (var part : net.minecraft.client.Minecraft.getInstance().font.getSplitter().splitLines(line, wide, line.getStyle())) compiler.addLine(Component.literal(part.getString()).withStyle(line.getStyle()));
+                            }
+                        }
                     }).setDestination(lines::add).build();
             // El orden de las lineas se calcula al cargar los ajustes: sin esto la nuestra no saldria
             lines.applyLocalConfig();
