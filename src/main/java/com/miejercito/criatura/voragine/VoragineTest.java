@@ -270,16 +270,17 @@ public final class VoragineTest {
                 steps.clear();
                 return;
             }
-            // Los golpes se miden en la casa mas llana de los alrededores: entre barrancos depende de por donde le toque pasar
-            Vec3 flat = one.home;
-            int size = VoragineConfig.get(VoragineConfig.REGION), least = VoragineWorld.rough(level, flat.x, flat.z);
+            // Los golpes se miden en una casa llana: entre barrancos depende de por donde le toque pasar. La mas llana tiene un oasis al lado
+            List<Vec3> homes = new ArrayList<>();
             for (int i = -6; i <= 6; i++) for (int j = -6; j <= 6; j++) {
                 Vec3 h = VoragineWorld.home(level, i, j);
-                int rough = h == null ? 999 : VoragineWorld.rough(level, h.x, h.z);
-                if (rough >= least) continue;
-                least = rough;
-                flat = h;
+                if (h != null) homes.add(h);
             }
+            homes.sort(java.util.Comparator.comparingInt(h -> VoragineWorld.rough(level, h.x, h.z)));
+            StringBuilder list = new StringBuilder();
+            for (Vec3 h : homes) list.append((int) h.x).append(' ').append((int) h.z).append(": ").append(VoragineWorld.rough(level, h.x, h.z)).append("; ");
+            note("casas y su desnivel", list.toString());
+            Vec3 flat = homes.size() > 1 ? homes.get(1) : one.home;
             if (flat != one.home) {
                 one.home = flat;
                 one.place(VoragineWorld.buried(level, flat.x - 75, flat.z, -90, one.length(), 14), -90);

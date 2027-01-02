@@ -402,6 +402,17 @@ public final class DragonTest {
 
     private void platform(int y) {
         lab = new BlockPos(nest == null ? 0 : nest.getX() + 40, y, nest == null ? 0 : nest.getZ());
+        // Donde el clima de los cinco huevos sea el del pantano
+        BlockPos first = lab;
+        double warm = -9;
+        for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) {
+            BlockPos at = first.offset(i * 12 - 40, 0, j * 12);
+            double low = 9;
+            for (int k = 0; k < 5; k++) low = Math.min(low, level.getBiome(at.offset(-20 + k * 8, 1, -18)).value().getBaseTemperature());
+            if (low > 1 || low <= warm) continue;
+            warm = low;
+            lab = at;
+        }
         for (BlockPos p : BlockPos.betweenClosed(lab.offset(-26, -1, -26), lab.offset(26, -1, 26))) level.setBlock(p, Blocks.SMOOTH_STONE.defaultBlockState(), 2);
     }
 
