@@ -11,7 +11,7 @@ jobs:
           import json,urllib.parse,urllib.request
           def get(u): return urllib.request.urlopen(urllib.request.Request(u,headers={"User-Agent":"yisusp2/mi-ejercito CI"}))
           q=urllib.parse.urlencode({"loaders":'["forge"]',"game_versions":'["1.20.1"]'})
-          for p in ["xaeros-minimap","xaeros-world-map","xaerolib","macaws-windows","macaws-fences-and-walls","macaws-lights-and-lamps"]:
+          for p in ["xaeros-minimap","xaeros-world-map","macaws-windows","macaws-fences-and-walls","macaws-lights-and-lamps"]:
             try:
               vs=json.load(get(f"https://api.modrinth.com/v2/project/{p}/version?{q}"))
             except Exception as e: print(p,e); continue
@@ -21,8 +21,8 @@ jobs:
           open("ref.jar","wb").write(get("https://cursemaven.com/curse/maven/refurbished-furniture-897116/7110922/refurbished-furniture-897116-7110922.jar").read())
           PY
           python3 d.py
-          for j in xaeros-minimap xaeros-world-map xaerolib; do echo "== $j"; unzip -l $j.jar | grep -i "highlight\|api/\|claim\|mods.toml\|support/" | awk '{print $4}'; unzip -p $j.jar META-INF/mods.toml | head -40; done
-          for c in $(unzip -l xaeros-world-map.jar | grep -i "highlight.*class" | awk '{print $4}' | sed 's/.class//;s#/#.#g'); do javap -p -s -cp xaeros-world-map.jar:xaerolib.jar $c; done
-          for c in $(unzip -l xaeros-minimap.jar | grep -i "highlight.*class" | awk '{print $4}' | sed 's/.class//;s#/#.#g'); do javap -p -cp xaeros-minimap.jar:xaerolib.jar $c; done
-          for c in xaero.map.WorldMapSession xaero.map.MapProcessor xaero.map.element.MapElementRenderHandler; do javap -p -cp xaeros-world-map.jar:xaerolib.jar $c; done
+          for j in xaeros-minimap xaeros-world-map; do echo "== $j"; unzip -l $j.jar | grep -i "highlight\|api/\|claim\|mods.toml\|support/" | awk '{print $4}'; unzip -p $j.jar META-INF/mods.toml | head -40; done
+          for c in $(unzip -l xaeros-world-map.jar | grep -i "highlight.*class" | awk '{print $4}' | sed 's/.class//;s#/#.#g'); do javap -p -s -cp xaeros-world-map.jar $c; done
+          for c in $(unzip -l xaeros-minimap.jar | grep -i "highlight.*class" | awk '{print $4}' | sed 's/.class//;s#/#.#g'); do javap -p -cp xaeros-minimap.jar $c; done
+          for c in xaero.map.WorldMapSession xaero.map.MapProcessor xaero.map.element.MapElementRenderHandler; do javap -p -cp xaeros-world-map.jar $c; done
           for j in macaws-windows macaws-fences-and-walls macaws-lights-and-lamps ref; do echo "== $j"; unzip -l $j.jar | grep "blockstates/" | sed 's#.*/##;s/.json//' | tr '\n' ' '; echo; done
