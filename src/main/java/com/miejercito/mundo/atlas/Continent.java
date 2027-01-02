@@ -197,6 +197,15 @@ public final class Continent {
 
     private int blockZ(int at) { return (z0 + at % w) * Atlas.SECTOR + Atlas.SECTOR / 2; }
 
+    private final java.util.Set<String> taken = new java.util.HashSet<>();
+
+    /** El primer nombre que no se haya usado ya en este continente. */
+    private String unique(java.util.function.IntFunction<String> names) {
+        String name = "";
+        for (int k = 0; k < 30; k++) if (taken.add(name = names.apply(k))) return name;
+        return name;
+    }
+
     private double dice(int id, int n) { return Dice.roll(seed, tag, id, n); }
 
     // ---------- Reconocer el terreno ----------
@@ -283,8 +292,8 @@ public final class Continent {
     /** Un sitio sin allanar: el mejor de unos cuantos puntos de la casilla. El "reach" cero dice que ahi no hay ciudad vieja. */
     private Geography.Site rough(int i, int j, int cell) {
         if (Dice.roll(seed, i, j, 6) > 0.62) return null;
-        Geography.Site best = null;
-        double least = 46;
+        // Primero se descarta de lejos, y los dos mejores se miran de cerca
+        List<double[]> found = new ArrayList<>();
         for (int n = 0; n < 7; n++) {
             int x = (int) ((i + 0.22 + 0.56 * Dice.roll(seed, i, j, 7 + n * 2)) * cell), z = (int) ((j + 0.22 + 0.56 * Dice.roll(seed, i, j, 8 + n * 2)) * cell);
             int k = at(Math.floorDiv(x, Atlas.SECTOR), Math.floorDiv(z, Atlas.SECTOR));
@@ -293,13 +302,25 @@ public final class Continent {
             if (c.coast() < 45 || c.river() || c.abyss() > 0 || c.height() > 300) continue;
             double low = c.height(), high = low;
             for (int d = 0; d < 4; d++) {
-                Land.Spot o = view.spot(x + DX[d] * 34, z + DZ[d] * 34);
+                Land.Spot o = view.spot(x + DX[d] * 40, z + DZ[d] * 40);
                 low = Math.min(low, o.height());
                 high = Math.max(high, o.height());
             }
+            if (high - low < 46) found.add(new double[] {high - low, x, z});
+        }
+        found.sort(Comparator.comparingDouble((double[] f) -> f[0]).thenComparingDouble(f -> f[1]));
+        Geography.Site best = null;
+        double least = 30;
+        for (double[] f : found.subList(0, Math.min(2, found.size()))) {
+            int x = (int) f[1], z = (int) f[2], low = 9999, high = -9999;
+            for (int d = 0; d < 8; d++) {
+                int g = view.ground(x + DX[d] * 36, z + DZ[d] * 36);
+                low = Math.min(low, g);
+                high = Math.max(high, g);
+            }
             if (high - low < least) {
                 least = high - low;
-                best = new Geography.Site(x, z, (int) c.height(), 0);
+                best = new Geography.Site(x, z, view.ground(x, z), 0);
             }
         }
         return best;
@@ -551,7 +572,7 @@ public final class Continent {
             r.customs = Peoples.customs(seed, tag, r.index, r.percent);
             r.wealth = 2 + (int) (6 * dice(r.index, 32));
             r.style = Dice.pick(seed, tag, r.index, 33, 1 << 20);
-            r.name = Lexicon.word(r.people(), seed, tag, r.index, 34);
+            r.name = unique(k -> Lexicon.word(r.people(), seed, tag, r.index, 34 + k * 1000));
             r.color = tint(r.index);
         }
     }
@@ -804,7 +825,7 @@ public final class Continent {
             s.percent[i]++;
             s.percent[s.people()]--;
         }
-        s.name = Lexicon.word(s.people(), seed, tag, s.index, 62);
+        s.name = unique(k -> Lexicon.word(s.people(), seed, tag, s.index, 62 + k * 1000));
         for (Settlement o : settlements) {
             if (o.parent != s.index) continue;
             o.kind = s.kind;
@@ -915,13 +936,13 @@ public final class Continent {
             for (int i = 1; i < who[r.index].length; i++) if (who[r.index][i] > who[r.index][best]) best = i;
             r.realm = best - 1;
             int race = r.realm >= 0 ? realms.get(r.realm).people() : Dice.pick(seed, tag, r.index, 73, 9);
-            r.name = switch (r.env) {
-                case SEA -> Lexicon.named(new String[] {"Mar", "Golfo", "Bahía", "Estrecho", "Mar Menor"}[Dice.pick(seed, tag, r.index, 74, 5)], race, seed, tag, r.index, 75);
-                case OCEAN -> Lexicon.named("Océano", race, seed, tag, r.index, 75);
+            r.name = unique(k -> switch (r.env) {
+                case SEA -> Lexicon.named(new String[] {"Mar", "Golfo", "Bahía", "Estrecho", "Mar Menor"}[Dice.pick(seed, tag, r.index, 74, 5)], race, seed, tag, r.index, 75 + k * 1000);
+                case OCEAN -> Lexicon.named("Océano", race, seed, tag, r.index, 75 + k * 1000);
                 case ABYSS -> "Abismo Eterno";
-                case ISLAND -> Lexicon.named(r.sectors < 6 ? "Islote" : "Isla", race, seed, tag, r.index, 75);
-                default -> Lexicon.region(Land.Kind.values()[r.env.ordinal()], race, seed, tag, r.index);
-            };
+                case ISLAND -> Lexicon.named(r.sectors < 6 ? "Islote" : "Isla", race, seed, tag, r.index, 75 + k * 1000);
+                default -> Lexicon.region(Land.Kind.values()[r.env.ordinal()], race, seed + k * 7919L, tag, r.index);
+            });
             r.danger = danger(r, wild[r.index] / s[0]);
             if (r.realm >= 0) realms.get(r.realm).regions.add(r.index);
         }

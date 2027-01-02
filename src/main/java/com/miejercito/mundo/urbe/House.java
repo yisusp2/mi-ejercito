@@ -372,12 +372,11 @@ public final class House {
         for (int f = 0; f < floors - 1; f++) {
             for (int i = 0; i < h; i++) {
                 int z = start + i;
-                for (int y = f * h + 1; y <= f * h + i; y++) if (c.get(flight, y, z) == null || c.get(flight, y, z).contains("carpet")) c.set(flight, y, z, c.p.planks());
+                // Solo la primera va maciza: bajo las demas se sube la anterior
+                for (int y = 1; f == 0 && y <= i; y++) if (c.get(flight, y, z) == null || c.get(flight, y, z).contains("carpet")) c.set(flight, y, z, c.p.planks());
                 c.stair(flight, f * h + 1 + i, z, c.p.stairs(), "south");
                 for (int y = f * h + 2 + i; y <= (f + 1) * h + Math.min(2, i); y++) c.clear(flight, y, z);
             }
-            // Barandilla del hueco
-            for (int i = 0; i < h - 1; i++) if (c.empty(walk, (f + 1) * h + 1, start + i) && !central && false) c.set(walk, (f + 1) * h + 1, start + i, c.p.fence());
         }
     }
 

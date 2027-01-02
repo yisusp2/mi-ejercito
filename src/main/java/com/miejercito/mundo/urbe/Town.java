@@ -50,6 +50,7 @@ public final class Town {
     /** Lo que ocupa la ciudad vieja, que pone otra pieza; 0 si no hay. */
     public final int core;
     public final int dense, radius;
+    private final com.miejercito.mundo.Shape shape;
     public final List<District> districts = new ArrayList<>();
     public final List<Building> works = new ArrayList<>();
     /** Plazas: x, z, medio lado y altura. */
@@ -84,6 +85,7 @@ public final class Town {
         core = s.reach > 0 ? coreSize(s).radius + Walls.MARGIN + 3 : 0;
         radius = s.radius();
         dense = Math.max(s.dense(), core > 0 ? core + (s.extent < 250 ? 8 : 24) : 42);
+        shape = core > 0 ? new com.miejercito.mundo.Shape(coreSize(s), s.style * 31L + worldSeed) : null;
         for (int i = 0; i < palettes.length; i++) palettes[i] = Palette.ALL[i].local(s.setting).regional(i, s.style);
         rows = lines(0);
         columns0 = lines(1);
@@ -562,7 +564,8 @@ public final class Town {
             int mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
             district = district(mx, mz);
             double far = reach(mx, mz);
-            boolean flat = Math.abs(level(x1, z1) - level(x2, z2)) < 46 && Math.abs(level(x1, z2) - level(x2, z1)) < 46;
+            int tilt = s.reach == 0 ? 80 : 56;
+            boolean flat = Math.abs(level(x1, z1) - level(x2, z2)) < tilt && Math.abs(level(x1, z2) - level(x2, z1)) < tilt;
             double edge = dense + 26, spread = Dice.wave(seed + 4, mx, mz, 260);
             boolean inside = ring != null ? toWall(mx, mz) < 14 : far < edge;
             if (inside && flat) mode = 3;
@@ -590,7 +593,13 @@ public final class Town {
 
         /** Lo que ya esta dado: ciudad vieja, muralla, grandes obras y plazas. */
         private void reserve() {
-            if (core > 0) fill(x - core, z - core, x + core, z + core, CORE, true);
+            if (core > 0) {
+                fill(x - core, z - core, x + core, z + core, CORE, true);
+                // Las esquinas que quedan fuera de sus murallas son prado
+                for (int a = Math.max(x1, x - core); a <= Math.min(x2, x + core); a++) for (int b = Math.max(z1, z - core); b <= Math.min(z2, z + core); b++) {
+                    if (shape.distance(a - x, b - z) > 7) mask[(a - x1) * (z2 - z1 + 1) + b - z1] = GREEN;
+                }
+            }
             for (Building o : works) {
                 CityPlan.Lot l = o.lot;
                 if (!o.touches(x1 - 5, z1 - 5, x2 + 5, z2 + 5)) continue;
@@ -678,10 +687,13 @@ public final class Town {
             for (int n = 0; at + 6 <= to && n < 60; n++) {
                 int key = Dice.mix(seed, i * 977 + id * 31 + n, j);
                 House.Spec spec = choose(key);
+                // Donde no cabe lo que tocaba se hace una casa corriente
+                if (!fits(spec, at, to, line, side, deep, room, key)) spec = new House.Spec("casa", Math.min(1, spec.rank()), spec.rank() == 0 ? 1 : 2, spec.people(), spec.style(), spec.worn());
                 int w = width(spec, key), left = to - at + 1;
                 if (left < w + 7) w = Math.min(left, w + 6);
                 if (w < 7) break;
                 int d = Math.min(room, Math.max(8, Math.min(deep, deep - (key >>> 9 & 1))));
+                if (spec.rank() == 1 && spec.use().equals("casa")) d = Math.min(d, 12);
                 if (spec.rank() == 0) d = Math.min(d, 9 + (key >>> 7 & 1));
                 int a = side == 0 || side == 2 ? at : side == 3 ? line : line - d + 1, b = side == 0 ? line : side == 2 ? line - d + 1 : at;
                 int sx = side % 2 == 0 ? w : d, sz = side % 2 == 0 ? d : w;
@@ -692,13 +704,22 @@ public final class Town {
                 }
                 at += w + (spec.rank() == 2 && district.kind == District.Kind.NOBLE ? 2 : 0);
                 if (Dice.roll(seed, key, 1, 52) < empty) continue;
-                int y = seat(a, b, sx, sz, mode == 2 ? 8 : 11);
+                int y = seat(a, b, sx, sz, s.reach == 0 && !s.sky ? 15 : mode == 2 ? 8 : 12);
                 if (y < -900) continue;
                 // A la altura de la calle que pasa por la puerta
                 int dx = a + (side == 1 ? sx : side == 3 ? -1 : sx / 2), dz = b + (side == 2 ? sz : side == 0 ? -1 : sz / 2);
                 y = (int) Math.round(level(dx, dz));
                 add(spec, a, b, side, w, d, y, key);
             }
+        }
+
+        private boolean fits(House.Spec spec, int at, int to, int line, int side, int deep, int room, int key) {
+            int w = width(spec, key);
+            if (w < 13) return true;
+            int d = Math.min(room, deep);
+            if (at + w - 1 > to) return false;
+            int a = side == 0 || side == 2 ? at : side == 3 ? line : line - d + 1, b = side == 0 ? line : side == 2 ? line - d + 1 : at, sx = side % 2 == 0 ? w : d, sz = side % 2 == 0 ? d : w;
+            return open(a, b, sx, sz) && seat(a, b, sx, sz, mode == 2 ? 8 : 11) > -900;
         }
 
         private boolean open(int a, int b, int w, int d) {

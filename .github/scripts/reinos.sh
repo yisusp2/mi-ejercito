@@ -3,6 +3,24 @@
 set -u
 # Las descargas de recursos del juego fallan a veces: se reintentan antes de empezar
 for _ in 1 2 3 4; do sh gradlew downloadAssets --no-daemon > /dev/null 2>&1 && break; sleep 5; done
+# Los mapas de Xaero, para ver las fronteras en ellos. La biblioteca que llevan dentro se saca aparte para poder usarla en desarrollo
+mkdir -p pruebas
+python3 - <<'PY'
+import io, json, urllib.request, zipfile
+def get(url):
+    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "yisusp2/mi-ejercito CI"}))
+for name, version in (("xaeromini", "dB6E0CY9"), ("xaeromapa", "KtEupJvB")):
+    files = json.load(get("https://api.modrinth.com/v2/version/" + version))["files"]
+    jar = zipfile.ZipFile(io.BytesIO(get(files[0]["url"]).read()))
+    with zipfile.ZipFile(f"pruebas/{name}-1.jar", "w", zipfile.ZIP_DEFLATED) as out:
+        for item in jar.infolist():
+            if item.filename.startswith("META-INF/jarjar/"):
+                if item.filename.endswith(".jar"):
+                    open("pruebas/xaerolib-1.jar", "wb").write(jar.read(item))
+                continue
+            out.writestr(item, jar.read(item))
+PY
+ls -la pruebas
 mkdir -p run
 echo "eula=true" > run/eula.txt
 printf 'level-seed=12345\nonline-mode=false\nmax-tick-time=-1\nspawn-protection=0\ngamemode=creative\ndifficulty=normal\n' > run/server.properties

@@ -28,6 +28,9 @@ public interface Land {
 
     Kind kind(int x, int z);
 
+    /** Altura exacta del suelo. Mas cara que {@link #spot}. */
+    int ground(int x, int z);
+
     /** El tipo de lugar segun las constantes de {@link Geography}. */
     int setting(int x, int z);
 

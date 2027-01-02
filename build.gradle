@@ -73,3 +73,9 @@ tasks.matching { it.name == 'runServer' }.configureEach { standardInput = System
 
 // La licencia y los creditos viajan dentro del jar
 jar { from('LICENSE'); from('CREDITOS.md') }
+
+// En las pruebas del repositorio se arranca tambien con los mapas de Xaero: el guion los deja aqui, sin su biblioteca dentro
+if (file('pruebas/xaeromini-1.jar').exists()) {
+    repositories { flatDir { dirs 'pruebas' } }
+    dependencies { for (String name : ['xaeromini', 'xaeromapa', 'xaerolib']) runtimeOnly fg.deobf("pruebas:$name:1") }
+}

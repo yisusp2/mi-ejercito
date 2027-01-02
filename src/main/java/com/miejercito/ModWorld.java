@@ -38,6 +38,10 @@ public final class ModWorld {
     static final RegistryObject<Towns> TOWNS =
             FEATURES.register("poblaciones", () -> new Towns(NoneFeatureConfiguration.CODEC));
 
+    /** La segunda pasada: jardines y patios, cuando los arboles del mundo ya no pueden nacer encima. */
+    static final RegistryObject<Towns.Gardens> GARDENS =
+            FEATURES.register("jardines", () -> new Towns.Gardens(NoneFeatureConfiguration.CODEC));
+
     /** Las islas celestes con sus ciudades: lo ultimo, para no quitarle la vegetacion al suelo de debajo. */
     static final RegistryObject<Skies> SKIES =
             FEATURES.register("cielos", () -> new Skies(NoneFeatureConfiguration.CODEC));

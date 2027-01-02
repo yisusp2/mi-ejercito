@@ -62,6 +62,10 @@ public final class KingdomCommands {
                 .then(Commands.literal("recargada").executes(c -> SocialTest.reload(c.getSource().getServer().overworld()))));
         root.then(Commands.literal("contar_muebles").requires(s -> s.hasPermission(2))
                 .executes(c -> SelfTest.countFurniture(c.getSource())));
+        root.then(Commands.literal("lugar").executes(c -> RealmCommands.place(c.getSource().getPlayerOrException())));
+        root.then(Commands.literal("ciudades").executes(c -> RealmCommands.cities(c.getSource().getPlayerOrException())));
+        root.then(Commands.literal("noticias").executes(c -> RealmCommands.news(c.getSource().getPlayerOrException())));
+        root.then(Commands.literal("reinos").executes(c -> RealmCommands.realms(c.getSource().getPlayerOrException())));
         root.then(Commands.literal("diplomacia").executes(KingdomCommands::diplomacy));
         for (String action : List.of("regalo", "comercio", "alianza", "guerra", "paz")) {
             root.then(Commands.literal(action).then(Commands.argument("reino", IntegerArgumentType.integer(1))
@@ -77,7 +81,7 @@ public final class KingdomCommands {
         event.getDispatcher().register(root);
     }
 
-    private static MutableComponent button(String label, String command) {
+    static MutableComponent button(String label, String command) {
         return Component.literal("[" + label + "] ").withStyle(style -> style.withColor(ChatFormatting.AQUA)
                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command)));
     }

@@ -50,6 +50,23 @@ public class Towns extends Feature<NoneFeatureConfiguration> {
         return true;
     }
 
+    /** Jardines, huertos y patios de las poblaciones. */
+    public static class Gardens extends Feature<NoneFeatureConfiguration> {
+        public Gardens(Codec<NoneFeatureConfiguration> codec) { super(codec); }
+
+        @Override
+        public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
+            WorldGenLevel level = ctx.level();
+            if (level.getLevel().dimension() != Level.OVERWORLD) return false;
+            WorldAtlas atlas = WorldAtlas.of(ctx.chunkGenerator());
+            if (atlas == null) return false;
+            atlas.meet(level.getLevel());
+            int x0 = ctx.origin().getX() & ~15, z0 = ctx.origin().getZ() & ~15;
+            for (Town town : atlas.townsNear(x0 + 8, z0 + 8, 40)) Weave.garden(town, x0, z0, new Mason(level, ctx.random(), atlas, x0, z0, town.ground, false));
+            return true;
+        }
+    }
+
     /** Escribe en el chunk que se esta generando. */
     static final class Mason implements Weave.Out {
         private static final BlockState AIR = Blocks.AIR.defaultBlockState();

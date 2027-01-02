@@ -203,13 +203,12 @@ final class Palace {
                 c.chandelier(door, y + H - 1, 40, 1);
             }
             if (f == 2) {
-                new Rooms(c, v1 + 1, z1 + 1, v2 - 1, z2 - 1, y, H - 1, 3).keep(v1 + 1, 40).keep(v2 - 1, 40).keep(mx, 40).furnish("jardin");
+                new Rooms(c, v1 + 1, z1 + 1, v2 - 1, z2 - 1, y, H - 1, 3).keep(v1 + 1, 40).keep(v2 - 1, 40).keep(mx, 40).keep(v1 + 2, 38).keep(v1 + 2, 37).keep(v1 + 1, 38).furnish("jardin");
                 for (int k = 0; k < H; k++) {
                     int x = v1 + 2, z = 45 - k;
                     c.stair(x, H + 1 + k, z, c.p.stoneStairs(), "north");
                     for (int up = H + 2 + k; up <= 2 * H + 2; up++) c.clear(x, up, z);
                     c.fill(x, H + 1, z, x, H + k, z, c.p.stone());
-                    if (k == H - 1) c.clear(x, H * 2, z);
                 }
             }
         }

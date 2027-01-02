@@ -81,6 +81,7 @@ final class RealmTour {
             l.setDayTime(3000);
             atlas = WorldAtlas.of(l);
             RealmView.show(0);
+            PhotoTour.patience = 12;
             LOG.info("REINOS {}", RealmTest.report(l));
         }, null);
         visit("capital", c -> pick(c, s -> s.extent > 1400 && s.coastal, Comparator.comparingInt(s -> s.extent)));
@@ -140,8 +141,12 @@ final class RealmTour {
             BlockPos at = RealmTest.field;
             if (at != null) PhotoTour.camera(l, at.getX() - 15, at.getY() + 9, at.getZ() - 15, Vec3.atCenterOf(at));
         });
-        step(200, "d2 combate", l -> RealmView.show(2));
+        step(200, "d2 combate", l -> {
+            PhotoTour.gui = true;
+            RealmView.show(2);
+        });
+        XaeroTour.plan();
         step(5, null, l -> RealmTest.spawns(l, atlas));
-        step(5, null, l -> RealmTest.keep(l));
+        step(60, null, l -> RealmTest.keep(l));
     }
 }

@@ -59,6 +59,9 @@ public class Survey implements Land {
     }
 
     @Override
+    public int ground(int x, int z) { return geography.column(x, z).ground(); }
+
+    @Override
     public int setting(int x, int z) { return geography.setting(x, z); }
 
     @Override

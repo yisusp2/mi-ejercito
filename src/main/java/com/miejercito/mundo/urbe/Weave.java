@@ -123,9 +123,9 @@ public final class Weave {
         int y = (int) Math.floor(level + 0.5);
         switch (m) {
             case Town.WALL -> wall(t, p, x, z, y, 0, out);
+            // De momento, un suelo en el que no agarra ningun arbol: el jardin se pone al final
             case Town.YARD, Town.GREEN -> {
-                if (wet) return;
-                yard(t, d, p, x, z, y, m == Town.GREEN, out);
+                if (!wet) out.column(x, z, y, BARE, Math.abs(t.ground.height(x, z) - y) > 2 && hash(x * 3 + 1, z * 5 + 2) % 3 == 0 ? "stone" : "dirt", 10);
             }
             case Town.FIELD -> field(t, tile, x, z, out);
             case Town.PLAZA -> {
@@ -226,11 +226,25 @@ public final class Weave {
         return -1;
     }
 
+    private static final String BARE = "packed_mud";
+
+    /** La segunda pasada, cuando la vegetacion del mundo ya ha crecido: jardines, huertos y patios. */
+    public static void garden(Town t, int x0, int z0, Out out) {
+        if (x0 > t.x + t.radius + 60 || x0 + 15 < t.x - t.radius - 60 || z0 > t.z + t.radius + 60 || z0 + 15 < t.z - t.radius - 60) return;
+        for (int x = x0; x <= x0 + 15; x++) for (int z = z0; z <= z0 + 15; z++) {
+            if (Math.abs(x - t.x) > t.radius + 40 || Math.abs(z - t.z) > t.radius + 40) continue;
+            Town.Tile tile = t.tile(x, z);
+            byte m = tile.at(x, z);
+            if (m != Town.YARD && m != Town.GREEN || t.ground.busy(x, z) || t.ground.water(x, z) > -900) continue;
+            District d = tile.district;
+            yard(t, d, t.palettes[d.community >= 0 ? d.community : t.s.people()], x, z, (int) Math.floor(t.level(x, z) + 0.5), m == Town.GREEN, out);
+        }
+    }
+
     private static void yard(Town t, District d, Palette p, int x, int z, int y, boolean green, Out out) {
         int h = hash(x * 3 + 1, z * 5 + 2), rank = d.rank();
         String top = rank == 0 && !green ? h < 45 ? "coarse_dirt" : h < 60 ? "gravel" : "grass_block" : t.s.setting == 1 && h < 60 ? "sand" : "grass_block";
-        boolean steep = Math.abs(t.ground.height(x, z) - y) > 2;
-        out.column(x, z, y, top, steep && h % 3 == 0 ? "stone" : "dirt", 10);
+        out.set(x, y, z, top);
         if (!top.equals("grass_block")) {
             if (rank == 0 && h == 7) out.set(x, y + 1, z, "barrel[facing=up]");
             if (rank == 0 && h == 11) out.set(x, y + 1, z, "hay_block");
@@ -238,6 +252,7 @@ public final class Weave {
         }
         if (green) {
             if (h < 14) out.set(x, y + 1, z, "grass");
+            else if (h == 50 && z % 3 == 0) tree(p, x, y + 1, z, out);
             return;
         }
         // Huertos en los patios humildes, jardines en los de quien puede

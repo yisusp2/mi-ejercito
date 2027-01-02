@@ -45,6 +45,18 @@ public final class PhotoTour {
     static volatile Vec3 look;
     /** Deja abierta la ventana de conversacion. */
     static volatile boolean windows;
+    /** Con la interfaz a la vista, y sin cerrar las pantallas que se abran. */
+    static volatile boolean gui, screens;
+    /** Espera a que este cargado y dibujado todo lo de alrededor, hasta esta distancia en chunks; 0 no mira. */
+    static volatile int patience;
+    private static int waited;
+
+    private static boolean ready(Minecraft mc) {
+        if (patience == 0 || current.photo == null || waited++ > 4000) return true;
+        int cx = mc.player.chunkPosition().x, cz = mc.player.chunkPosition().z;
+        for (int a = -patience; a <= patience; a++) for (int b = -patience; b <= patience; b++) if (a * a + b * b <= patience * patience && !mc.level.getChunkSource().hasChunk(cx + a, cz + b)) return false;
+        return mc.levelRenderer.hasRenderedAllChunks();
+    }
     private static BlockPos floor;
 
     @SubscribeEvent
@@ -78,8 +90,8 @@ public final class PhotoTour {
             else if ("sociedad".equals(System.getProperty("miejercito.ruta"))) SocietyTour.plan();
             else plan();
         }
-        mc.options.hideGui = true;
-        if (mc.screen != null && !(windows && mc.screen instanceof TalkScreen)) mc.setScreen(null);
+        mc.options.hideGui = !gui;
+        if (mc.screen != null && !screens && !(windows && mc.screen instanceof TalkScreen)) mc.setScreen(null);
         ServerLevel level = mc.getSingleplayerServer().overworld();
         if (look != null) aim(mc, look);
         if (current == null) {
@@ -100,7 +112,8 @@ public final class PhotoTour {
             });
             return;
         }
-        if (clock-- > 0) return;
+        if (clock-- > 0 || !ready(mc)) return;
+        waited = 0;
         if (current.photo != null) {
             String name = current.photo;
             Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), m -> LOG.info("FOTOS {} ({} fps)", name, mc.getFps()));

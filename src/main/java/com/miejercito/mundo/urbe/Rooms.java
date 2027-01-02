@@ -266,7 +266,12 @@ final class Rooms {
             else set(x, 0, z, top);
             if (x % 3 == 0) c.jar(x, y + 1, z);
         }
-        for (int x = x1; x <= x2; x++) keep(x, z + 1);
+        for (int x = x1; x <= x2; x++) {
+            // De la puerta del fondo al mostrador, y por el hueco a la calle, siempre se pasa
+            if (used[x - x1][z2 - z1]) for (int b = z + 1; b <= z2; b++) keep(x, b);
+            keep(x, z + 1);
+        }
+        for (int b = z1; b <= z + 1; b++) keep(gap, b);
         if (job != null) c.spawn((x1 + x2) / 2, y, z + 1, job);
         return z;
     }
