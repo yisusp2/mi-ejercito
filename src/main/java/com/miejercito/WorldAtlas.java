@@ -171,6 +171,12 @@ public final class WorldAtlas {
         return false;
     }
 
+    /** Si hay una poblacion, con sus huertas, a menos de esa distancia. */
+    public boolean settled(double x, double z, int margin) {
+        for (Settlement s : atlas.near((int) x, (int) z, margin)) if (Math.hypot(s.x - x, s.z - z) < s.radius() + margin) return true;
+        return false;
+    }
+
     /** La poblacion en la que esta un punto, o null. */
     @Nullable
     public Settlement settlementAt(int x, int z) {

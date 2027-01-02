@@ -49,7 +49,13 @@ public final class Ground {
     }
 
     static boolean habitat(ServerLevel level, double x, double y, double z) {
-        return level.getUncachedNoiseBiome(Mth.floor(x) >> 2, Mth.floor(y) >> 2, Mth.floor(z) >> 2).is(HABITAT);
+        // Las poblaciones las rodea de lejos
+        return level.getUncachedNoiseBiome(Mth.floor(x) >> 2, Mth.floor(y) >> 2, Mth.floor(z) >> 2).is(HABITAT) && !near(level, x, z, 70);
+    }
+
+    static boolean near(ServerLevel level, double x, double z, int margin) {
+        com.miejercito.WorldAtlas atlas = com.miejercito.WorldAtlas.of(level);
+        return atlas != null && atlas.settled(x, z, margin);
     }
 
     static final int EARTH = 0, VOID = 1, FLUID = 2, BUILT = 3, HARD = 4, UNKNOWN = 5;
