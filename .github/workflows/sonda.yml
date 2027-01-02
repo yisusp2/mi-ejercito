@@ -27,8 +27,8 @@ jobs:
           mkdir -p lib; (cd lib; for j in ../$W ../$M; do unzip -qo $j 'META-INF/jarjar/*' || true; done; find . -name '*.jar')
           CP=$W:$M:$(find lib -name '*.jar' | tr '\n' ':')
           P(){ for c in "$@"; do echo "@@ $c"; javap -p -cp $CP $c | grep -v 'lambda'; done; }
-          P xaero.map.WorldMap xaero.map.WorldMapSession xaero.map.element.MapElementRenderHandler 'xaero.map.element.MapElementRenderHandler$Builder' xaero.map.element.MapElementRenderer xaero.map.element.MapElementReader xaero.map.element.MapElementRenderProvider xaero.map.element.render.ElementRenderer xaero.map.element.render.ElementReader xaero.map.element.render.ElementRenderInfo xaero.map.element.render.ElementRenderProvider xaero.map.element.render.ElementRenderLocation
-          P xaero.common.minimap.highlight.AbstractHighlighter xaero.common.minimap.highlight.ChunkHighlighter xaero.common.minimap.highlight.HighlighterRegistry xaero.common.minimap.highlight.DimensionHighlighterHandler xaero.common.minimap.write.MinimapWriter xaero.common.HudMod xaero.common.XaeroMinimapSession xaero.hud.minimap.Minimap xaero.hud.minimap.module.MinimapSession xaero.hud.minimap.info.InfoDisplayManager xaero.hud.minimap.info.InfoDisplay 'xaero.hud.minimap.info.InfoDisplay$Builder' xaero.hud.minimap.BuiltInInfoDisplays
-          P xaero.map.highlight.AbstractHighlighter xaero.map.MapProcessor xaero.map.world.MapDimension | head -400
-          for c in xaero.map.WorldMapSession xaero.map.MapProcessor; do javap -p -c -cp $CP $c | grep -i -B3 -A12 "HighlighterRegistry" | head -80; done
-          javap -p -c -cp $CP xaero.common.minimap.write.MinimapWriter xaero.hud.minimap.MinimapProcessor xaero.common.XaeroMinimapSession | grep -i -B3 -A10 "HighlighterRegistry" | head -80
+          P xaero.hud.minimap.info.InfoDisplays xaero.hud.minimap.info.BuiltInInfoDisplays xaero.hud.minimap.info.render.compile.InfoDisplayOnCompile xaero.hud.minimap.info.render.compile.InfoDisplayCompiler xaero.hud.minimap.info.codec.InfoDisplayCommonStateCodecs xaero.hud.minimap.info.widget.InfoDisplayCommonWidgetFactories xaero.hud.minimap.Minimap xaero.map.WorldMapSession xaero.map.graphics.renderer.multitexture.MultiTextureRenderTypeRendererProvider xaero.common.mods.WorldMapHighlighter
+          mkdir w m; (cd w; unzip -qo ../$W '*.class'); (cd m; unzip -qo ../$M '*.class')
+          echo "@@ usos"; grep -rl "HighlighterRegistry" w m
+          for c in $(grep -rl "HighlighterRegistry" w m | grep -v 'highlight/' | sed 's#^./##;s#^[wm]/##;s/.class//;s#/#.#g'); do echo "@@ cod $c"; javap -p -c -cp $CP $c | grep -i -B14 -A8 "HighlighterRegistry" | cut -c1-200 | head -120; done
+          javap -p -c -cp $CP xaero.map.MapProcessor | grep -A40 "getMapWorld\|onInit" | head -60
