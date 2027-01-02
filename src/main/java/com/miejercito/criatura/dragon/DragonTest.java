@@ -238,7 +238,8 @@ public final class DragonTest {
             TreeSet<String> biomes = new TreeSet<>();
             for (BlockPos p : found) biomes.add(level.getChunkSource().getGenerator().getBiomeSource().getNoiseBiome(p.getX() >> 2, p.getY() >> 2, p.getZ() >> 2, chunks.randomState().sampler()).unwrapKey().map(k -> k.location().getPath()).orElse("?"));
             check("biomas de los nidos", biomes.stream().allMatch(b -> b.contains("swamp")), biomes);
-            if (!found.isEmpty()) nest = found.get(0);
+            // Las peleas se miden en un pantano abierto; entre mangles se cubren con las raices
+            if (!found.isEmpty()) nest = found.stream().filter(p -> level.getChunkSource().getGenerator().getBiomeSource().getNoiseBiome(p.getX() >> 2, p.getY() >> 2, p.getZ() >> 2, chunks.randomState().sampler()).is(net.minecraft.world.level.biome.Biomes.SWAMP)).findFirst().orElse(found.get(0));
             sexes(found);
             if (nest != null) load(nest, 96, true);
         });
