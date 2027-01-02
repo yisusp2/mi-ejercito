@@ -55,6 +55,9 @@ public final class Weave {
         for (Building b : t.stands) if (b.touches(x0, z0, x1, z1)) place(t, b, x0, z0, out);
     }
 
+    /** Un edificio suelto, fuera de cualquier ciudad. */
+    public static void stamp(Building b, int x0, int z0, Out out) { if (b.touches(x0, z0, x0 + 15, z0 + 15)) place(null, b, x0, z0, out); }
+
     private static void place(Town t, Building b, int x0, int z0, Out out) {
         Canvas c = draw(b);
         CityPlan.Lot l = b.lot();
@@ -68,7 +71,7 @@ public final class Weave {
         }
         for (Canvas.Spawn s : c.spawns) {
             int[] at = CityPlan.turn(l, s.pos().x(), s.pos().z());
-            if (at[0] >= x0 && at[1] >= z0 && at[0] <= x0 + 15 && at[1] <= z0 + 15) out.spawn(at[0], b.y() + s.pos().y(), at[1], turnRole(s.role(), l.side()), t, b.district());
+            if (t != null && at[0] >= x0 && at[1] >= z0 && at[0] <= x0 + 15 && at[1] <= z0 + 15) out.spawn(at[0], b.y() + s.pos().y(), at[1], turnRole(s.role(), l.side()), t, b.district());
         }
     }
 

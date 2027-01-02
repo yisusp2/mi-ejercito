@@ -46,7 +46,7 @@ public final class Town {
     public final Settlement s;
     public final int x, z;
     final long seed;
-    final Ground ground;
+    public final Ground ground;
     /** Lo que ocupa la ciudad vieja, que pone otra pieza; 0 si no hay. */
     public final int core;
     public final int dense, radius;
@@ -282,6 +282,13 @@ public final class Town {
         return best;
     }
 
+    /** Las casas que hay a menos de "reach" bloques de un punto. */
+    public List<Building> houses(int wx, int wz, int reach) {
+        List<Building> found = new ArrayList<>();
+        for (Tile t : near(wx - reach, wz - reach, wx + reach, wz + reach)) for (Building b : t.buildings) if (b.spec != null && b.touches(wx - reach, wz - reach, wx + reach, wz + reach)) found.add(b);
+        return found;
+    }
+
     /** Si ese punto esta dentro de las calles o de las huertas de la poblacion. */
     public boolean covers(int wx, int wz) { return Math.hypot(wx - x, wz - z) <= radius + 20; }
 
@@ -398,7 +405,7 @@ public final class Town {
         int main = s.people(), n = 0;
         boolean seat = s.kind == Kind.ROYAL || s.kind == Kind.IMPERIAL || s.kind == Kind.DUCAL && s.extent > 1100;
         District centre = districts.get(0);
-        if (seat && dense > 260) raise("palacio", main, centre, x, z, (int) Math.min(520, dense * 0.72), 30, true, n++);
+        if (seat && dense > (s.sky ? 150 : 260)) raise("palacio", main, centre, x, z, (int) Math.min(520, dense * 0.72), 30, true, n++);
         n = 10;
         for (District q : districts) {
             n += 12;
@@ -446,8 +453,10 @@ public final class Town {
         if (dense > 110) raise("santuario", main, centre, x, z, (int) (dense * 0.8), 12, true, 5);
         if (s.coastal) for (int k = 0; k < 2 && coast(k); k++) if (s.extent < 900) break;
         if (s.kind == Kind.MINING && districts.size() < 3) raise("mina", main, centre, x, z, radius, 18, false, 6);
+        // El paso entre el cielo y la tierra, junto al centro
+        if (s.gate != null) raise("portal", Peoples.ANGEL, centre, x + 20, z + 20, Math.max(60, dense / 2), 12, false, 9);
         if (core == 0) {
-            plazas.add(new int[] {x, z, 9, (int) Math.round(level(x, z))});
+            plazas.add(new int[] {x, z, s.sky && dense > 120 ? 14 : 9, (int) Math.round(level(x, z))});
             if (s.kind == Kind.MILITARY || s.kind == Kind.BORDER) raise("torre", main, centre, x, z, dense, 14, true, 7);
         }
     }

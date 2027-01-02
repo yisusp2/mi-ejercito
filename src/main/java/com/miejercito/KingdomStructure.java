@@ -171,6 +171,7 @@ public class KingdomStructure extends Structure {
         ChunkPos chunk = context.chunkPos();
         WorldAtlas atlas = WorldAtlas.of(context.chunkGenerator());
         if (atlas != null) {
+            atlas.meet(context);
             CompoundTag info = atlas.oldTown(Math.floorDiv(chunk.x, SPACING), Math.floorDiv(chunk.z, SPACING), chunk.getMiddleBlockX(), chunk.getMiddleBlockZ());
             return info == null ? Optional.empty() : Optional.of(new GenerationStub(BlockPos.of(info.getLong("Center")), builder -> builder.addPiece(new CityPiece(info))));
         }

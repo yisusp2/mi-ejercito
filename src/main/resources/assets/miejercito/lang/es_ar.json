@@ -196,5 +196,8 @@
   "msg.miejercito.voragine.estado_attacking": "está alzada sobre la arena",
   "msg.miejercito.voragine.estado_retreating": "se retira a lo hondo",
   "msg.miejercito.voragine.estado_repositioning": "da la vuelta bajo tierra",
-  "msg.miejercito.voragine.estado_dying": "agoniza"
+  "msg.miejercito.voragine.estado_dying": "agoniza",
+  "block.miejercito.portal_celestial": "Paso celestial",
+  "key.miejercito.reinos": "Información de los reinos",
+  "key.categories.miejercito": "Mi Ejército"
 }

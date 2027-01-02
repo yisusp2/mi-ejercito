@@ -636,7 +636,7 @@ public final class Works {
             c.set(x, y, m, a % 5 == 0 ? "gold_block" : "quartz_pillar[axis=y]");
             c.set(x, y, m + 1, "smooth_quartz");
         }
-        for (int x = m - 3; x <= m + 3; x++) for (int y = 2; y < 8; y++) if (c.empty(x, y, m) && Math.pow((x - m) / 3.6, 2) + Math.pow((y - 2) / 5.6, 2) < 0.95) c.set(x, y, m, "miejercito:portal_celestial");
+        for (int x = m - 3; x <= m + 3; x++) for (int y = 2; y < 8; y++) if (c.empty(x, y, m) && Math.pow((x - m) / 3.6, 2) + Math.pow((y - 2) / 5.6, 2) < 0.95) c.set(x, y, m, "miejercito:portal_celestial[axis=x]");
         for (int[] q : new int[][] {{1, 2}, {9, 2}, {1, 8}, {9, 8}}) {
             c.fill(q[0], 1, q[1], q[0], 3, q[1], "quartz_pillar[axis=y]");
             c.set(q[0], 4, q[1], "sea_lantern");

@@ -22,6 +22,8 @@ public final class Continent {
     /** Donde empieza su cuadricula, en sectores, y cuantos tiene por lado. */
     public final int x0, z0, w;
     public String name = "";
+    /** Las islas, si es un continente del cielo. */
+    public Heaven heaven;
     public final double cx, cz, radius;
     /** Sectores de tierra y medidas de la tierra principal, en bloques. */
     public int land, width, depth;
@@ -79,6 +81,109 @@ public final class Continent {
         empires();
         regions();
         finish();
+    }
+
+    /** Un continente del cielo: las mismas reglas, pero la tierra son las islas. */
+    Continent(Atlas atlas, Heaven heaven) {
+        this.atlas = atlas;
+        this.heaven = heaven;
+        ci = heaven.ci;
+        cj = heaven.cj;
+        view = atlas.land;
+        seed = view.seed() * 31 + 7177;
+        tag = ci * 4099 + cj;
+        cx = heaven.x;
+        cz = heaven.z;
+        radius = 1200;
+        int half = 13;
+        x0 = (int) Math.floor(cx / Atlas.SECTOR) - half;
+        z0 = (int) Math.floor(cz / Atlas.SECTOR) - half;
+        w = half * 2 + 1;
+        int n = w * w;
+        own = new boolean[n];
+        coast = new float[n];
+        mountain = new float[n];
+        kind = new byte[n];
+        river = new boolean[n];
+        lake = new boolean[n];
+        realm = new short[n];
+        domain = new short[n];
+        region = new short[n];
+        water = new short[n];
+        for (short[] a : new short[][] {realm, domain, region, water}) Arrays.fill(a, (short) -1);
+        name = Lexicon.continent(seed, ci, cj, true);
+        for (int g = 0; g < heaven.groups; g++) realms.add(new Realm(ci, cj, g, true));
+        for (int k = 0; k < n; k++) {
+            double near = 230;
+            for (Heaven.Isle i : heaven.isles) {
+                double d = Math.hypot(i.x() - blockX(k), i.z() - blockZ(k)) - i.r();
+                if (d >= near) continue;
+                near = d;
+                own[k] = true;
+                kind[k] = (byte) Land.Kind.MEADOW.ordinal();
+                realm[k] = (short) i.group();
+            }
+            if (!own[k]) continue;
+            land++;
+            realms.get(realm[k]).sectors++;
+        }
+        width = depth = (int) (w * 0.7) * Atlas.SECTOR;
+        for (Heaven.Isle i : heaven.isles) {
+            if (i.town() < 0) continue;
+            Settlement s = new Settlement(settlements.size(), ci * 1000 + i.town(), cj, i.x(), i.y(), i.z(), 0);
+            s.sky = true;
+            s.realm = i.group();
+            s.extent = (int) (i.r() * 2);
+            s.style = Dice.pick(seed, tag, i.group(), 5, 1 << 20);
+            s.kind = Kind.CELESTIAL;
+            Realm r = realms.get(i.group());
+            if (r.capital < 0) r.capital = s.index;
+            settlements.add(s);
+        }
+        for (Realm r : realms) for (Realm o : realms) if (o != r) r.neighbours.put(o.index, 3);
+        name();
+        for (Realm r : realms) {
+            List<Settlement> seats = new ArrayList<>(), open = new ArrayList<>();
+            for (Settlement s : settlements) if (s.realm == r.index) open.add(s);
+            settlements.get(r.capital).kind = Kind.ROYAL;
+            take(r, settlements.get(r.capital), House.Title.KING, seats, open);
+            for (int k = 0; !open.isEmpty(); k++) take(r, open.get(0), k == 0 ? House.Title.DUKE : k < 3 ? House.Title.COUNT : House.Title.BARON, seats, open);
+            grow(r);
+            vassals(r);
+            houses(r);
+        }
+        for (Realm r : realms) for (Settlement s : settlements) if (s.realm == r.index) {
+            int size = s.extent;
+            Kind was = s.kind;
+            trade(r, s);
+            s.extent = size;
+            s.walled = s.coastal = false;
+            s.kind = was == Kind.ROYAL ? was : new Kind[] {Kind.CELESTIAL, Kind.RELIGIOUS, Kind.UNIVERSITY, Kind.MILITARY, Kind.TRADE}[Dice.pick(seed, tag, s.index, 56, 5)];
+            s.population = (int) (s.extent * s.extent * (0.007 + 0.004 * dice(s.index, 57)));
+            s.wealth = Math.min(10, s.wealth + 2);
+        }
+        if (realms.size() > 1 && dice(0, 70) < 0.6) {
+            Realm first = realms.get(0);
+            first.empire = true;
+            Settlement s = settlements.get(first.capital);
+            s.kind = Kind.IMPERIAL;
+            domains.get(s.domain).title = houses.get(first.house).title = House.Title.EMPEROR;
+            for (Realm r : realms) if (r != first && dice(r.index, 71) < 0.7) r.suzerain = first.key();
+        }
+        for (Realm r : realms) r.name = (r.empire ? "Imperio Celeste de " : "Reino Celeste de ") + r.name;
+        for (Realm r : realms) {
+            Region g = new Region(regions.size(), Env.SKY);
+            g.name = Lexicon.named(new String[] {"Islas", "Jardines Colgantes", "Archipiélago", "Altos Cielos"}[Dice.pick(seed, tag, r.index, 74, 4)], Peoples.ANGEL, seed, tag, r.index, 75);
+            g.realm = r.index;
+            g.sectors = r.sectors;
+            g.danger = 1 + Dice.pick(seed, tag, r.index, 76, 4);
+            g.x = settlements.get(r.capital).x;
+            g.z = settlements.get(r.capital).z;
+            regions.add(g);
+            r.regions.add(g.index);
+            r.danger = g.danger;
+            for (int k = 0; k < n; k++) if (realm[k] == r.index) region[k] = (short) g.index;
+        }
     }
 
     public int at(int sx, int sz) { return sx < x0 || sz < z0 || sx >= x0 + w || sz >= z0 + w ? -1 : (sx - x0) * w + sz - z0; }
@@ -439,7 +544,7 @@ public final class Continent {
             int[] kinds = new int[Land.Kind.values().length];
             for (int k = 0; k < own.length; k++) if (realm[k] == r.index && kind[k] >= 0) kinds[kind[k]]++;
             r.size = Realm.Size.of(r.side());
-            r.percent = Peoples.of(seed, tag, r.index, kinds, false);
+            r.percent = Peoples.of(seed, tag, r.index, kinds, heaven != null);
             // Casi siempre reina alguien del pueblo mas numeroso, pero no por ley
             r.rulerRace = dice(r.index, 30) < 0.78 ? r.people() : Peoples.draw(r.percent, dice(r.index, 31));
             r.government = Peoples.government(seed, tag, r.index, r.people());

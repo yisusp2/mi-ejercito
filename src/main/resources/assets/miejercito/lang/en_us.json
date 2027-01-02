@@ -196,5 +196,8 @@
   "msg.miejercito.voragine.estado_attacking": "is rearing above the sand",
   "msg.miejercito.voragine.estado_retreating": "is retreating to the depths",
   "msg.miejercito.voragine.estado_repositioning": "is circling underground",
-  "msg.miejercito.voragine.estado_dying": "is dying"
+  "msg.miejercito.voragine.estado_dying": "is dying",
+  "block.miejercito.portal_celestial": "Celestial Gate",
+  "key.miejercito.reinos": "Kingdom information",
+  "key.categories.miejercito": "Mi Ejército"
 }

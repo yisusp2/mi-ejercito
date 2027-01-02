@@ -86,6 +86,7 @@ public class MiEjercito {
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, SocialConfig.SPEC, SocialConfig.FILE);
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ViewConfig.SPEC, "miejercito-vista.toml");
         Net.register();
+        RealmNet.register();
         bus.addListener(this::attributes);
     }
 

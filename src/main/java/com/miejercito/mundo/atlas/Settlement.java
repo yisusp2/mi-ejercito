@@ -7,7 +7,7 @@ public final class Settlement {
         IMPERIAL("Capital imperial"), ROYAL("Capital real"), DUCAL("Capital ducal"), TRADE("Ciudad comercial"), PORT("Ciudad portuaria"), INDUSTRIAL("Ciudad industrial"),
         MINING("Villa minera"), MILITARY("Plaza militar"), RELIGIOUS("Ciudad santa"), UNIVERSITY("Ciudad universitaria"), RIVER("Ciudad fluvial"), COLONY("Colonia"),
         CITY("Ciudad"), TOWN("Villa"), FARMING("Aldea agrícola"), FISHING("Aldea pesquera"), FOREST("Aldea forestal"), RANCH("Poblado ganadero"), BORDER("Villa fronteriza"),
-        MOUNTAIN("Aldea de montaña");
+        MOUNTAIN("Aldea de montaña"), CELESTIAL("Ciudad celeste");
 
         public final String label;
 
@@ -37,6 +37,8 @@ public final class Settlement {
     public int setting;
     public boolean coastal, riverside, walled, sky;
     public int style;
+    /** Si hay un paso al cielo (o, arriba, a la tierra), y a que poblacion lleva. */
+    public Settlement gate;
 
     Settlement(int index, int si, int sj, int x, int y, int z, int reach) {
         this.index = index;
@@ -59,7 +61,7 @@ public final class Settlement {
     public int radius() { return extent / 2; }
 
     /** Hasta donde llegan las casas apretadas; mas alla hay arrabales sueltos, huertas y caserios. */
-    public int dense() { return (int) (radius() * (extent < 500 ? 0.72 : extent < 1500 ? 0.56 : extent < 4000 ? 0.46 : 0.38)); }
+    public int dense() { return sky ? (int) (radius() * 0.93) : (int) (radius() * (extent < 500 ? 0.72 : extent < 1500 ? 0.56 : extent < 4000 ? 0.46 : 0.38)); }
 
     public int people() { return Peoples.main(percent); }
 

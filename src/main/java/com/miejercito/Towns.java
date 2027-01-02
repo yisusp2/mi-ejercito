@@ -42,7 +42,7 @@ public class Towns extends Feature<NoneFeatureConfiguration> {
         List<Town> towns = atlas.townsNear(x0 + 8, z0 + 8, 80);
         if (towns.isEmpty()) return false;
         long start = System.nanoTime();
-        for (Town town : towns) Weave.build(town, x0, z0, new Mason(level, ctx.random(), atlas, x0, z0, 0));
+        for (Town town : towns) Weave.build(town, x0, z0, new Mason(level, ctx.random(), atlas, x0, z0, town.ground, false));
         long spent = System.nanoTime() - start;
         CHUNKS.incrementAndGet();
         NANOS.addAndGet(spent);
@@ -57,16 +57,19 @@ public class Towns extends Feature<NoneFeatureConfiguration> {
         private final RandomSource random;
         private final WorldAtlas atlas;
         private final int x0, z0;
+        private final Town.Ground ground;
+        private final boolean sky;
         private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         private int people;
 
-        Mason(WorldGenLevel level, RandomSource random, WorldAtlas atlas, int x0, int z0, int people) {
+        Mason(WorldGenLevel level, RandomSource random, WorldAtlas atlas, int x0, int z0, @javax.annotation.Nullable Town.Ground ground, boolean sky) {
             this.level = level;
             this.random = random;
             this.atlas = atlas;
             this.x0 = x0;
             this.z0 = z0;
-            this.people = people;
+            this.ground = ground;
+            this.sky = sky;
         }
 
         private boolean inside(int x, int z) { return x >= x0 && z >= z0 && x < x0 + 16 && z < z0 + 16; }
@@ -78,13 +81,13 @@ public class Towns extends Feature<NoneFeatureConfiguration> {
             pos.set(x, y, z);
             if (state == AIR && level.getBlockState(pos).isAir()) return;
             CityPiece.place(level, pos, state);
-            if (state.is(Blocks.WATER) && level.getBlockState(pos.set(x, y - 1, z)).isAir()) level.scheduleTick(new BlockPos(x, y, z), Fluids.WATER, 5);
+            if (block.equals("water") && level.getBlockState(pos.set(x, y - 1, z)).isAir()) level.scheduleTick(new BlockPos(x, y, z), Fluids.WATER, 5);
         }
 
         @Override
         public void column(int x, int z, int y, String top, String under, int clear) {
             if (!inside(x, z)) return;
-            int h = atlas.geography.column(x, z).ground();
+            int h = ground.height(x, z);
             BlockState fill = CityPiece.state(under);
             for (int k = y - 1, n = 0; n < 48; k--) {
                 pos.set(x, k, z);
@@ -96,7 +99,7 @@ public class Towns extends Feature<NoneFeatureConfiguration> {
             }
             CityPiece.place(level, pos.set(x, y, z), CityPiece.state(top));
             int high = Math.max(y + clear, h);
-            int surface = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+            int surface = sky ? h : level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
             // Los arcos y salientes de roca que quedan muy por encima se respetan
             if (surface - h < 36) high = Math.max(high, surface);
             for (int k = y + 1; k <= high; k++) {

@@ -38,6 +38,10 @@ public final class ModWorld {
     static final RegistryObject<Towns> TOWNS =
             FEATURES.register("poblaciones", () -> new Towns(NoneFeatureConfiguration.CODEC));
 
+    /** Las islas celestes con sus ciudades: lo ultimo, para no quitarle la vegetacion al suelo de debajo. */
+    static final RegistryObject<Skies> SKIES =
+            FEATURES.register("cielos", () -> new Skies(NoneFeatureConfiguration.CODEC));
+
     /** El bioma propio; sus datos van en worldgen/biome/cordillera_de_los_titanes.json. */
     public static final net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> TITANS =
             net.minecraft.resources.ResourceKey.create(Registries.BIOME,

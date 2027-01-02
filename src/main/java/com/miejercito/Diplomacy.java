@@ -182,6 +182,8 @@ public final class Diplomacy {
         UUID nation = soldier.nation();
         if (nation != null) {
             if (other instanceof Player player) return embassy.stance(player.getUUID(), nation) == Embassy.Stance.WAR;
+            // Dos reinos en guerra entre ellos
+            if (other instanceof SoldierEntity s && s.nation() != null) return !s.isRaider() && Realms.atWar(nation, s.nation());
             return other instanceof SoldierEntity s && s.nation() == null && !s.isRaider()
                     && embassy.stance(s.owner(), nation) == Embassy.Stance.WAR;
         }

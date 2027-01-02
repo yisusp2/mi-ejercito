@@ -139,17 +139,71 @@ public final class Atlas {
         return null;
     }
 
-    /** El mundo celeste que hay sobre ese punto. */
-    public Continent sky(int x, int z) { return continentAt(x, z); }
+    // ---------- El cielo ----------
+
+    private final ConcurrentHashMap<Long, java.util.Optional<Continent>> heavens = new ConcurrentHashMap<>();
+
+    /** El continente celeste de esa casilla, o null. */
+    public Continent heaven(int i, int j) {
+        java.util.Optional<Continent> c = heavens.get(cell(i, j));
+        if (c == null) {
+            synchronized (this) {
+                c = heavens.computeIfAbsent(cell(i, j), k -> {
+                    Heaven h = Heaven.of(this, i, j);
+                    return java.util.Optional.ofNullable(h == null ? null : new Continent(this, h));
+                });
+            }
+            c.ifPresent(this::gates);
+        }
+        return c.orElse(null);
+    }
+
+    /** El mundo celeste que hay sobre ese punto, o null. */
+    public Continent sky(int x, int z) {
+        int ci = (int) Math.round(x / land.cell()), cj = (int) Math.round(z / land.cell());
+        for (int i = ci - 1; i <= ci + 1; i++) for (int j = cj - 1; j <= cj + 1; j++) {
+            double[] c = center(i, j);
+            if (Math.abs(c[0] - x) > land.cell() * 0.3 + 1700 || Math.abs(c[1] - z) > land.cell() * 0.3 + 1700) continue;
+            Continent h = heaven(i, j);
+            if (h != null && h.heaven.near(x, z, 90)) return h;
+        }
+        return null;
+    }
+
+    /** Cada capital del cielo tiene un paso a la ciudad de abajo que le queda mas cerca. */
+    private void gates(Continent h) {
+        for (Realm r : h.realms) {
+            Settlement up = h.settlements.get(r.capital), best = null;
+            double near = 1e18;
+            for (Settlement s : continentAt(up.x, up.z).settlements) {
+                if (s.parent >= 0 || s.realm < 0 || s.gate != null || s.extent < 300) continue;
+                double d = Math.hypot(s.x - up.x, s.z - up.z);
+                if (d < near) {
+                    near = d;
+                    best = s;
+                }
+            }
+            if (best == null) continue;
+            best.gate = up;
+            up.gate = best;
+        }
+    }
+
+    /** Lo que hay en el cielo en ese punto. */
+    public Place atSky(int x, int z) {
+        Continent c = sky(x, z);
+        if (c == null) return null;
+        int k = c.at(Math.floorDiv(x, SECTOR), Math.floorDiv(z, SECTOR));
+        return k < 0 || c.realm[k] < 0 ? null : new Place(c, c.realm[k], c.domain[k], c.region[k], -1);
+    }
 
     /** Un reino por su clave, o null si no existe. */
     public Realm realm(String key) {
         if (key == null || key.startsWith("@")) return key == null ? null : seat(key.substring(1));
-        if (!key.startsWith("t")) return null;
         String[] p = key.substring(1).split(":");
-        Continent c = continent(Integer.parseInt(p[0]), Integer.parseInt(p[1]));
+        Continent c = key.startsWith("c") ? heaven(Integer.parseInt(p[0]), Integer.parseInt(p[1])) : continent(Integer.parseInt(p[0]), Integer.parseInt(p[1]));
         int n = Integer.parseInt(p[2]);
-        return n < c.realms.size() ? c.realms.get(n) : null;
+        return c != null && n < c.realms.size() ? c.realms.get(n) : null;
     }
 
     private Realm seat(String cell) {

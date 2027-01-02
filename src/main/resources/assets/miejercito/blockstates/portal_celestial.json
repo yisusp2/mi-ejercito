@@ -1,0 +1,11 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "miejercito:block/portal_celestial"
+    },
+    "axis=z": {
+      "model": "miejercito:block/portal_celestial",
+      "y": 90
+    }
+  }
+}

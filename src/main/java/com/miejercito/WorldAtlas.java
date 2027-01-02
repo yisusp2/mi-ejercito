@@ -52,7 +52,9 @@ public final class WorldAtlas {
 
     static void forget() { KNOWN.clear(); }
 
-    /** Hace falta un nivel para saber por donde pasan las carreteras. */
+    /** Hace falta el contexto del generador para saber por donde pasan las carreteras: antes de eso no se traza ninguna poblacion. */
+    void meet(Structure.GenerationContext context) { if (roads == null) roads = context; }
+
     void meet(ServerLevel level) { if (roads == null) roads = KingdomStructure.context(level, new ChunkPos(0, 0)); }
 
     // ---------- Poblaciones ----------
@@ -63,10 +65,32 @@ public final class WorldAtlas {
         Town known = towns.get(key(s));
         if (known != null) return known;
         if (towns.size() > 160) towns.clear();
+        // Los pasos al cielo se reparten al levantar cada cielo: antes hay que conocer los de alrededor
+        int ci = (int) Math.round(s.x / atlas.land.cell()), cj = (int) Math.round(s.z / atlas.land.cell());
+        for (int i = ci - 1; i <= ci + 1; i++) for (int j = cj - 1; j <= cj + 1; j++) atlas.heaven(i, j);
         return towns.computeIfAbsent(key(s), k -> new Town(s, geography.worldSeed, ground(s)));
     }
 
     private Town.Ground ground(Settlement s) {
+        if (s.sky) {
+            Heaven h = atlas.sky(s.x, s.z).heaven;
+            return new Town.Ground() {
+                @Override
+                public int height(int x, int z) {
+                    Heaven.Column c = h.at(x, z);
+                    return c == null ? s.y : c.top();
+                }
+
+                @Override
+                public int water(int x, int z) { return -999; }
+
+                @Override
+                public boolean busy(int x, int z) {
+                    Heaven.Column c = h.at(x, z);
+                    return c == null || c.edge() > 0.94 || h.bridge(x, z) != null;
+                }
+            };
+        }
         // Las vecinas con las que puede tocarse: cada una manda en lo que le queda mas cerca
         List<Settlement> others = new ArrayList<>();
         for (Settlement o : atlas.near(s.x, s.z, s.radius() + 90)) if (!(o.si == s.si && o.sj == s.sj) && o.parent < 0) others.add(o);
@@ -97,6 +121,44 @@ public final class WorldAtlas {
         for (Settlement s : atlas.near(x, z, margin)) if (s.parent < 0) found.add(town(s));
         found.sort(Comparator.comparingInt((Town t) -> -t.s.extent).thenComparingInt(t -> t.x).thenComparingInt(t -> t.z));
         return found;
+    }
+
+    List<Town> skyTowns(Continent sky, int x, int z) {
+        List<Town> found = new ArrayList<>();
+        for (Settlement s : sky.settlements) if (Math.abs(s.x - x) < s.radius() * 1.35 + 20 && Math.abs(s.z - z) < s.radius() * 1.35 + 20) found.add(town(s));
+        return found;
+    }
+
+    /** La poblacion a la que pertenece el arco que hay en ese bloque. */
+    @Nullable
+    Settlement gateAt(BlockPos pos) {
+        Continent sky = atlas.sky(pos.getX(), pos.getZ());
+        if (sky != null && pos.getY() > 290) {
+            for (Settlement s : sky.settlements) if (s.gate != null && Math.hypot(s.x - pos.getX(), s.z - pos.getZ()) < s.radius() * 1.3) return s;
+            return null;
+        }
+        Settlement best = null;
+        double near = 1e9;
+        for (Settlement s : atlas.near(pos.getX(), pos.getZ(), 20)) {
+            double d = Math.hypot(s.x - pos.getX(), s.z - pos.getZ());
+            if (s.gate == null || d >= near) continue;
+            near = d;
+            best = s;
+        }
+        return best;
+    }
+
+    /** Adonde se sale al cruzar el paso de esa poblacion: delante del arco de la de destino. */
+    @Nullable
+    BlockPos exit(Settlement s) {
+        if (s.gate == null) return null;
+        Town t = town(s.gate);
+        for (Town.Building b : t.works) {
+            if (!b.lot().type().equals("portal")) continue;
+            int[] at = CityPlan.turn(b.lot(), 5, 2);
+            return new BlockPos(at[0], b.y() + 2, at[1]);
+        }
+        return null;
     }
 
     /** Si cerca de ahi hay calles. No levanta el trazado: basta con las distancias. */
@@ -182,7 +244,7 @@ public final class WorldAtlas {
         info.putString("City", s.name);
         info.putInt("Size", s.reach > 0 ? Town.coreSize(s).ordinal() : 0);
         info.putBoolean("Seat", r.capital == s.index);
-        info.putLong("Center", new BlockPos(s.x, s.reach > 0 ? s.y : geography.column(s.x, s.z).ground(), s.z).asLong());
+        info.putLong("Center", new BlockPos(s.x, s.reach > 0 || s.sky ? s.y : geography.column(s.x, s.z).ground(), s.z).asLong());
         return info;
     }
 

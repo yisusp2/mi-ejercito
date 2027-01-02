@@ -29,6 +29,9 @@ public final class ModBlocks {
     public static final RegistryObject<Block> ABYSSAL_SILT = plain("sedimento_abisal", BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY)
             .instrument(NoteBlockInstrument.SNARE).strength(0.6F).sound(SoundType.MUD));
 
+    /** La luz de los arcos que unen el cielo y la tierra. No se fabrica ni se recoge. */
+    public static final RegistryObject<Block> GATE = BLOCKS.register("portal_celestial", CelestialGate::new);
+
     private static RegistryObject<Block> plain(String name, BlockBehaviour.Properties properties) {
         RegistryObject<Block> block = BLOCKS.register(name, () -> new Block(properties));
         MiEjercito.ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
