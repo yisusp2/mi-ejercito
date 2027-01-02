@@ -825,7 +825,7 @@ public final class Continent {
             s.percent[i]++;
             s.percent[s.people()]--;
         }
-        s.name = unique(k -> Lexicon.word(s.people(), seed, tag, s.index, 62 + k * 1000));
+        s.name = unique(n -> Lexicon.word(s.people(), seed, tag, s.index, 62 + n * 1000));
         for (Settlement o : settlements) {
             if (o.parent != s.index) continue;
             o.kind = s.kind;
