@@ -61,7 +61,7 @@ public final class WorldAtlas {
 
     private static String key(Settlement s) { return s.si + ":" + s.sj + (s.sky ? "c" : ""); }
 
-    Town town(Settlement s) {
+    public Town town(Settlement s) {
         Town known = towns.get(key(s));
         if (known != null) return known;
         if (towns.size() > 160) towns.clear();
@@ -150,7 +150,7 @@ public final class WorldAtlas {
 
     /** Adonde se sale al cruzar el paso de esa poblacion: delante del arco de la de destino. */
     @Nullable
-    BlockPos exit(Settlement s) {
+    public BlockPos exit(Settlement s) {
         if (s.gate == null) return null;
         Town t = town(s.gate);
         for (Town.Building b : t.works) {

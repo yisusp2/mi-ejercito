@@ -317,6 +317,14 @@ public final class Politics {
         return w;
     }
 
+    /** Una guerra buscada a proposito, con el frente en ese dominio. */
+    public War provoke(String attacker, String defender, String cause, Continent c, int domain) {
+        for (War w : List.copyOf(wars)) if (w.has(attacker) && w.has(defender)) wars.remove(w);
+        War w = declare(attacker, defender, cause, c);
+        w.front = key(c, domain);
+        return w;
+    }
+
     /** Escoge donde se combate: tierra de quien va perdiendo que toque la del otro. */
     private void front(War w, Continent c) {
         boolean push = w.score >= 0;

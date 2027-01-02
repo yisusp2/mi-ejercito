@@ -144,6 +144,25 @@ final class XaeroWorld {
             return false;
         }
 
+        // Las versiones antiguas de estos metodos siguen siendo obligatorias, aunque ya no se usan
+        @Override
+        public void beforeRender(int where, Minecraft mc, GuiGraphics g, double a, double b, double c, double d, float e, double f, double h, net.minecraft.client.renderer.texture.TextureManager t,
+                                 net.minecraft.client.gui.Font font, MultiBufferSource.BufferSource buffers, MultiTextureRenderTypeRendererProvider renderers, boolean shadow) {}
+
+        @Override
+        public void afterRender(int where, Minecraft mc, GuiGraphics g, double a, double b, double c, double d, float e, double f, double h, net.minecraft.client.renderer.texture.TextureManager t,
+                                net.minecraft.client.gui.Font font, MultiBufferSource.BufferSource buffers, MultiTextureRenderTypeRendererProvider renderers, boolean shadow) {}
+
+        @Override
+        public void renderElementPre(int where, RealmNet.Label l, boolean hovered, Minecraft mc, GuiGraphics g, double a, double b, double c, double d, float e, double f, double h,
+                                     net.minecraft.client.renderer.texture.TextureManager t, net.minecraft.client.gui.Font font, MultiBufferSource.BufferSource buffers,
+                                     MultiTextureRenderTypeRendererProvider renderers, float i, double j, double k, boolean cave, float partial) {}
+
+        @Override
+        public boolean renderElement(int where, RealmNet.Label l, boolean hovered, Minecraft mc, GuiGraphics g, double a, double b, double c, double d, float e, double f, double h,
+                                     net.minecraft.client.renderer.texture.TextureManager t, net.minecraft.client.gui.Font font, MultiBufferSource.BufferSource buffers,
+                                     MultiTextureRenderTypeRendererProvider renderers, int n, double depth, float i, double j, double k, boolean cave, float partial) { return false; }
+
         private static int light(int color) {
             int r = color >> 16 & 255, g = color >> 8 & 255, b = color & 255;
             return Math.min(255, r / 2 + 128) << 16 | Math.min(255, g / 2 + 128) << 8 | Math.min(255, b / 2 + 128);

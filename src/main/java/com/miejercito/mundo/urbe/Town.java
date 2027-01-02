@@ -282,6 +282,11 @@ public final class Town {
         return best;
     }
 
+    public int towersCount() { return towers.size(); }
+
+    /** Una plaza: centro, medio lado y altura; o null. */
+    public int[] plaza(int k) { return k < plazas.size() ? plazas.get(k) : null; }
+
     /** Las casas que hay a menos de "reach" bloques de un punto. */
     public List<Building> houses(int wx, int wz, int reach) {
         List<Building> found = new ArrayList<>();
