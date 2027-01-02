@@ -93,15 +93,19 @@ public final class RealmTest {
         LOG.info("REINOS {} guerra: campamento en {}, {} soldados, estado {}", soldiers >= 12 ? "bien" : "FALLO", camp.toShortString(), soldiers, p.state(war.attacker, war.defender));
     }
 
-    /** Cuantas apariciones salen adelante en una tierra tranquila y en una mala, preguntando a los mismos avisos que usa el juego. */
-    public static void spawns(ServerLevel level, WorldAtlas atlas) {
-        Continent c = atlas.atlas.continentAt(0, 0);
+    /** Los de un bando y otro se han visto y se han pegado. */
+    public static void clash(ServerLevel level) {
         int fighters = 0, hurt = 0;
         if (field != null) for (SoldierEntity s : level.getEntitiesOfClass(SoldierEntity.class, new net.minecraft.world.phys.AABB(field).inflate(60))) {
             if (s.getTarget() instanceof SoldierEntity) fighters++;
             if (s.getHealth() < s.getMaxHealth()) hurt++;
         }
         LOG.info("REINOS {} escaramuza: {} con enemigo a la vista, {} heridos", fighters + hurt > 0 ? "bien" : "FALLO", fighters, hurt);
+    }
+
+    /** Cuantas apariciones salen adelante en una tierra tranquila y en una mala, preguntando a los mismos avisos que usa el juego. */
+    public static void spawns(ServerLevel level, WorldAtlas atlas) {
+        Continent c = atlas.atlas.continentAt(0, 0);
         int[] result = new int[11], seen = new int[11];
         for (Region g : c.regions) {
             if (g.env.water() || g.sectors < 4 || atlas.urban(g.x, g.z, 20)) continue;

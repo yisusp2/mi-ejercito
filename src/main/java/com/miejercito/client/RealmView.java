@@ -142,6 +142,8 @@ public final class RealmView {
     private static void card(GuiGraphics g, Font font, int width, int height) {
         List<String> lines = zone.lines();
         int inner = Math.min(230, width - 24), y = 8, x = 8;
+        // Con minimapa la ficha va al otro lado, que arriba a la izquierda esta el
+        boolean right = minimap();
         List<FormattedCharSequence> rows = new ArrayList<>();
         for (int i = 0; i + 1 < lines.size(); i += 2) {
             String label = lines.get(i), value = lines.get(i + 1);
@@ -153,6 +155,7 @@ public final class RealmView {
         // Si no cabe a lo alto se encoge
         float scale = Math.min(1, (height - 16F) / (rows.size() * 10 + 8));
         g.pose().pushPose();
+        if (right) g.pose().translate(width - (inner + 16) * scale, 0, 0);
         g.pose().scale(scale, scale, 1);
         g.fill(x - 5, y - 5, x + inner + 5, y + rows.size() * 10 + 3, 0xb0100c08);
         g.renderOutline(x - 5, y - 5, inner + 10, rows.size() * 10 + 8, 0xff000000 | zone.color());
@@ -269,6 +272,8 @@ public final class RealmView {
             }
             int edge = 0;
             for (int k = 1; k <= 3 && edge == 0; k++) for (int[] d : new int[][] {{k, 0}, {-k, 0}, {0, k}, {0, -k}}) {
+                // De lo que aun no ha llegado no se sabe si es frontera
+                if ((wx + d[0] >> 9 != t.rx() || wz + d[1] >> 9 != t.rz()) && !TILES.containsKey(key(wx + d[0] >> 9, wz + d[1] >> 9, t.sky()))) continue;
                 RealmNet.Entry o = entry(t, wx + d[0], wz + d[1]);
                 if (o == null || o.realm() != e.realm()) edge = 2;
                 else if (o != e && k == 1 && edge == 0) edge = 1;

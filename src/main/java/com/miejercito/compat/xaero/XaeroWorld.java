@@ -52,7 +52,8 @@ final class XaeroWorld {
     }
 
     private static final class Colors extends AbstractHighlighter {
-        Colors() { super(false); }
+        // Tambien donde no se ha estado: es un mapa politico, no de lo explorado
+        Colors() { super(true); }
 
         @Override
         public int calculateRegionHash(ResourceKey<Level> dimension, int rx, int rz) {
@@ -94,7 +95,7 @@ final class XaeroWorld {
         @Override
         public Component getBlockHighlightBluntTooltip(ResourceKey<Level> dimension, int x, int z) {
             RealmNet.Entry e = dimension == Level.OVERWORLD ? RealmView.entry(x, z) : null;
-            return e == null ? null : Component.literal(e.title() + "\n" + e.detail());
+            return e == null ? null : Component.literal(e.title() + " · " + e.detail().replace("\n", " · "));
         }
 
         @Override

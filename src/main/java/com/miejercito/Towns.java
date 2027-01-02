@@ -50,6 +50,21 @@ public class Towns extends Feature<NoneFeatureConfiguration> {
         return true;
     }
 
+    /** Deja pasar una decoracion solo si cae fuera de las poblaciones. No gasta azar: las demas quedan donde estaban. */
+    public static final class Outside extends net.minecraft.world.level.levelgen.placement.PlacementFilter {
+        public static final Codec<Outside> CODEC = Codec.unit(Outside::new);
+
+        @Override
+        protected boolean shouldPlace(net.minecraft.world.level.levelgen.placement.PlacementContext context, net.minecraft.util.RandomSource random, net.minecraft.core.BlockPos pos) {
+            if (context.getLevel().getLevel().dimension() != Level.OVERWORLD) return true;
+            WorldAtlas atlas = WorldAtlas.of(context.getLevel().getLevel());
+            return atlas == null || !atlas.urban(pos.getX(), pos.getZ(), 24);
+        }
+
+        @Override
+        public net.minecraft.world.level.levelgen.placement.PlacementModifierType<?> type() { return ModWorld.OUTSIDE.get(); }
+    }
+
     /** Jardines, huertos y patios de las poblaciones. */
     public static class Gardens extends Feature<NoneFeatureConfiguration> {
         public Gardens(Codec<NoneFeatureConfiguration> codec) { super(codec); }

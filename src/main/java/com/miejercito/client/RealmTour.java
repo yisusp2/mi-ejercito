@@ -34,6 +34,8 @@ final class RealmTour {
         PhotoTour.camera(l, a, ground(a, b) + up, b, new Vec3(c, ground(c, d) + up2, d));
     }
 
+    private static int above(BlockPos at, int dx, int dz) { return Math.max(at.getY(), atlas.geography.column(at.getX() + dx, at.getZ() + dz).ground()); }
+
     private static Settlement pick(Continent c, java.util.function.Predicate<Settlement> test, Comparator<Settlement> order) {
         return c.settlements.stream().filter(s -> s.parent < 0 && s.realm >= 0 && test.test(s)).max(order).orElse(null);
     }
@@ -81,11 +83,11 @@ final class RealmTour {
             l.setDayTime(3000);
             atlas = WorldAtlas.of(l);
             RealmView.show(0);
-            PhotoTour.patience = 12;
+            PhotoTour.patience = 15;
             LOG.info("REINOS {}", RealmTest.report(l));
         }, null);
         visit("capital", c -> pick(c, s -> s.extent > 1400 && s.coastal, Comparator.comparingInt(s -> s.extent)));
-        step(260, "a0 capital", l -> look(l, -200, -330, 95, 0, -40, 0));
+        step(260, "a0 capital", l -> look(l, -110, -235, 95, 0, -20, 0));
         step(40, "a1 plaza", l -> {
             int[] p = town.plaza(0);
             if (p != null) look(l, p[0] - town.x - p[2] - 3, p[1] - town.z - p[2] - 3, 7, p[0] - town.x + 4, p[1] - town.z + 4, 1);
@@ -93,9 +95,9 @@ final class RealmTour {
         step(300, "a2 palacio", l -> inside(l, "palacio", 20, -34, 24, 46, 30, 8));
         step(40, "a3 trono", l -> inside(l, "palacio", 44.5, 55, 5, 44.5, 75, 5));
         step(40, "a4 banquete", l -> inside(l, "palacio", 20, 30, 5, 30, 46, 2));
-        step(300, "a5 puerta de la muralla", l -> look(l, 14, -town.dense - 34, 9, 0, -town.dense, 9));
+        step(300, "a5 puerta de la muralla", l -> look(l, 5, -town.dense - 46, 12, 0, -town.dense, 9));
         step(60, "a6 calle", l -> look(l, 3, -town.dense + 60, 2.6, 0, -town.dense + 130, 3));
-        step(300, "a7 huertas", l -> look(l, -town.dense - 60, -town.dense * 0.3, 26, -town.dense - 170, -town.dense * 0.3 + 60, 0));
+        step(300, "a7 huertas", l -> look(l, -town.radius * 0.8, -town.dense * 0.3, 34, -town.radius * 0.8 - 110, -town.dense * 0.3 + 60, 0));
         step(30, "b0 casa por dentro", l -> {
             for (Town.Building b : town.houses(town.x, town.z - town.dense + 90, 60)) if (b.spec().rank() == 2 && b.spec().use().equals("casa")) {
                 shoot(l, b, 2.2, 3.4, 3.6, b.lot().w() - 3, 8, 1);
@@ -130,21 +132,22 @@ final class RealmTour {
         // La guerra
         step(500, null, l -> {
             BlockPos at = RealmTest.front(l, atlas);
-            if (at != null) PhotoTour.camera(l, at.getX() - 30, at.getY() + 18, at.getZ() - 30, Vec3.atCenterOf(at));
+            if (at != null) PhotoTour.camera(l, at.getX() - 30, above(at, -30, -30) + 18, at.getZ() - 30, Vec3.atCenterOf(at));
         });
         step(30, null, l -> RealmTest.war(l, atlas));
         step(60, "d0 campamento", l -> {
             BlockPos at = RealmTest.camp;
-            if (at != null) PhotoTour.camera(l, at.getX() - 22, at.getY() + 15, at.getZ() - 24, Vec3.atCenterOf(at));
+            if (at != null) PhotoTour.camera(l, at.getX() - 22, above(at, -22, -24) + 12, at.getZ() - 24, Vec3.atCenterOf(at));
         });
         step(50, "d1 escaramuza", l -> {
             BlockPos at = RealmTest.field;
-            if (at != null) PhotoTour.camera(l, at.getX() - 15, at.getY() + 9, at.getZ() - 15, Vec3.atCenterOf(at));
+            if (at != null) PhotoTour.camera(l, at.getX() - 15, above(at, -15, -15) + 7, at.getZ() - 15, Vec3.atCenterOf(at));
         });
         step(200, "d2 combate", l -> {
             PhotoTour.gui = true;
             RealmView.show(2);
         });
+        step(5, null, l -> RealmTest.clash(l));
         XaeroTour.plan();
         step(5, null, l -> RealmTest.spawns(l, atlas));
         step(60, null, l -> RealmTest.keep(l));

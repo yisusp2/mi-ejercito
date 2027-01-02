@@ -32,6 +32,10 @@ final class XaeroTour {
             LogUtils.getLogger().info("FOTOS pantalla {}", screen == null ? "ninguna" : screen.getClass().getName());
             if (screen != null) for (int i = 0; i < 7; i++) screen.mouseScrolled(screen.width / 2.0, screen.height / 2.0, -1);
         }), "e" + (2 + n) + " mapa de lejos");
+        PhotoTour.step(300, l -> Minecraft.getInstance().execute(() -> {
+            var screen = Minecraft.getInstance().screen;
+            if (screen != null) for (int i = 0; i < 6; i++) screen.mouseScrolled(screen.width / 2.0, screen.height / 2.0, -1);
+        }), "e4 mapa del continente");
         PhotoTour.step(20, l -> Minecraft.getInstance().execute(() -> {
             PhotoTour.screens = false;
             Minecraft.getInstance().setScreen(null);

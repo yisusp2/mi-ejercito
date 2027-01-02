@@ -461,7 +461,10 @@ public final class Town {
         if (s.coastal) for (int k = 0; k < 2 && coast(k); k++) if (s.extent < 900) break;
         if (s.kind == Kind.MINING && districts.size() < 3) raise("mina", main, centre, x, z, radius, 18, false, 6);
         // El paso entre el cielo y la tierra, junto al centro
-        if (s.gate != null) raise("portal", Peoples.ANGEL, centre, x + 20, z + 20, Math.max(60, dense / 2), 12, false, 9);
+        if (s.gate != null) {
+            int around = Math.max(Math.max(60, dense / 2), core > 0 ? core + 45 : 0);
+            for (int k = 0; k < 4 && raise("portal", Peoples.ANGEL, centre, x + (k == 0 ? 20 : 0), z + (k == 0 ? 20 : 0), around + k * 30, 12 + k * 7, false, 9 + k * 200) == null; k++) ;
+        }
         if (core == 0) {
             plazas.add(new int[] {x, z, s.sky && dense > 120 ? 14 : 9, (int) Math.round(level(x, z))});
             if (s.kind == Kind.MILITARY || s.kind == Kind.BORDER) raise("torre", main, centre, x, z, dense, 14, true, 7);

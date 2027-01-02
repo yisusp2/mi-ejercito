@@ -26,6 +26,11 @@ public final class ModWorld {
     static final RegistryObject<StructurePieceType> CITY =
             PIECES.register("ciudad", () -> (context, tag) -> new CityPiece(tag));
 
+    private static final DeferredRegister<net.minecraft.world.level.levelgen.placement.PlacementModifierType<?>> PLACEMENTS =
+            DeferredRegister.create(net.minecraft.core.registries.Registries.PLACEMENT_MODIFIER_TYPE, MiEjercito.ID);
+    /** Los lagos de lava, las rocas y las agujas de hielo que pone el juego no caen dentro de una ciudad. */
+    static final RegistryObject<net.minecraft.world.level.levelgen.placement.PlacementModifierType<Towns.Outside>> OUTSIDE =
+            PLACEMENTS.register("fuera_de_poblacion", () -> () -> Towns.Outside.CODEC);
     private static final DeferredRegister<Feature<?>> FEATURES =
             DeferredRegister.create(ForgeRegistries.FEATURES, MiEjercito.ID);
     static final RegistryObject<Roads> ROADS =
@@ -66,6 +71,7 @@ public final class ModWorld {
     static void register(IEventBus bus) {
         GENERATORS.register(bus);
         FEATURES.register(bus);
+        PLACEMENTS.register(bus);
         STRUCTURES.register(bus);
         PIECES.register(bus);
     }

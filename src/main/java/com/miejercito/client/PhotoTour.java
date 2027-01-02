@@ -50,6 +50,7 @@ public final class PhotoTour {
     /** Espera a que este cargado y dibujado todo lo de alrededor, hasta esta distancia en chunks; 0 no mira. */
     static volatile int patience;
     private static int waited;
+    private static volatile boolean busy;
 
     private static boolean ready(Minecraft mc) {
         if (patience == 0 || current.photo == null || waited++ > 4000) return true;
@@ -103,15 +104,20 @@ public final class PhotoTour {
             }
             clock = current.ticks;
             Consumer<ServerLevel> action = current.before;
+            busy = action != null;
             if (action != null) mc.getSingleplayerServer().execute(() -> {
                 try {
                     action.accept(level);
                 } catch (RuntimeException e) {
                     LOG.error("FOTOS fallo", e);
+                } finally {
+                    busy = false;
                 }
             });
             return;
         }
+        // No corre el reloj hasta que el servidor ha hecho lo suyo
+        if (busy) return;
         if (clock-- > 0 || !ready(mc)) return;
         waited = 0;
         if (current.photo != null) {
