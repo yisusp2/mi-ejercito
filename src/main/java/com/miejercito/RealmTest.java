@@ -112,10 +112,9 @@ public final class RealmTest {
             z.moveTo(at.getX(), at.getY(), at.getZ());
             for (int n = 0; n < 100; n++) {
                 seen[danger]++;
-                if (new net.minecraftforge.event.entity.living.MobSpawnEvent.PositionCheck(z, level, MobSpawnType.NATURAL, null) instanceof net.minecraftforge.event.entity.living.MobSpawnEvent.PositionCheck e) {
-                    net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(e);
-                    if (e.getResult() != net.minecraftforge.eventbus.api.Event.Result.DENY) result[danger]++;
-                }
+                var e = new net.minecraftforge.event.entity.living.MobSpawnEvent.PositionCheck(z, level, MobSpawnType.NATURAL, null);
+                net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(e);
+                if (e.getResult() != net.minecraftforge.eventbus.api.Event.Result.DENY) result[danger]++;
             }
         }
         StringBuilder out = new StringBuilder();
