@@ -27,8 +27,10 @@ jobs:
           mkdir -p lib; (cd lib; for j in ../$W ../$M; do unzip -qo $j 'META-INF/jarjar/*' || true; done; find . -name '*.jar')
           CP=$W:$M:$(find lib -name '*.jar' | tr '\n' ':')
           P(){ for c in "$@"; do echo "@@ $c"; javap -p -cp $CP $c | grep -v 'lambda'; done; }
-          P xaero.hud.minimap.info.InfoDisplays xaero.hud.minimap.info.BuiltInInfoDisplays xaero.hud.minimap.info.render.compile.InfoDisplayOnCompile xaero.hud.minimap.info.render.compile.InfoDisplayCompiler xaero.hud.minimap.info.codec.InfoDisplayCommonStateCodecs xaero.hud.minimap.info.widget.InfoDisplayCommonWidgetFactories xaero.hud.minimap.Minimap xaero.map.WorldMapSession xaero.map.graphics.renderer.multitexture.MultiTextureRenderTypeRendererProvider xaero.common.mods.WorldMapHighlighter
-          mkdir w m; (cd w; unzip -qo ../$W '*.class'); (cd m; unzip -qo ../$M '*.class')
-          echo "@@ usos"; grep -rl "HighlighterRegistry" w m
-          for c in $(grep -rl "HighlighterRegistry" w m | grep -v 'highlight/' | sed 's#^./##;s#^[wm]/##;s/.class//;s#/#.#g'); do echo "@@ cod $c"; javap -p -c -cp $CP $c | grep -i -B14 -A8 "HighlighterRegistry" | cut -c1-200 | head -120; done
-          javap -p -c -cp $CP xaero.map.MapProcessor | grep -A40 "getMapWorld\|onInit" | head -60
+          P xaero.map.highlight.AbstractHighlighter xaero.hud.minimap.info.InfoDisplayManager xaero.hud.minimap.info.InfoDisplay
+          C(){ echo "@@ cod $1"; javap -p -c -cp $CP $1 | grep -v "^ *[0-9]*: \(aload\|astore\|dup\|pop\)" | cut -c1-190 | head -${2:-200}; }
+          C xaero.hud.minimap.info.InfoDisplayManager 260
+          C xaero.map.highlight.AbstractHighlighter
+          C xaero.map.highlight.DimensionHighlighterHandler 260
+          C xaero.hud.minimap.info.render.InfoDisplayRenderer 260
+          C xaero.hud.minimap.info.render.compile.InfoDisplayCompiler 160
