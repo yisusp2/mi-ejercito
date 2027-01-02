@@ -64,7 +64,8 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
             RegistryOps.retrieveElement(ModWorld.ABYSS),
             // Los mundos de versiones anteriores no lo llevan: siguen siendo tal como eran
             Codec.BOOL.optionalFieldOf("abismo", false).forGetter(generator -> generator.deep),
-            Codec.BOOL.optionalFieldOf("reinos", false).forGetter(generator -> generator.political)
+            Codec.BOOL.optionalFieldOf("reinos", false).forGetter(generator -> generator.political),
+            Codec.BOOL.optionalFieldOf("red", false).forGetter(generator -> generator.woven)
     ).apply(instance, instance.stable(TerrainGenerator::new)));
 
     private static final BlockState AIR = Blocks.AIR.defaultBlockState(), STONE = Blocks.STONE.defaultBlockState(),
@@ -167,16 +168,20 @@ public class TerrainGenerator extends NoiseBasedChunkGenerator {
     /** Si el mundo nacio con la geografia politica: los anteriores conservan los reinos que tenian. */
     final boolean political;
 
-    public TerrainGenerator(BiomeSource biomes, Holder<Biome> titans, Holder<Biome> abyss, boolean deep, boolean political) {
-        this(biomes, titans, abyss, deep, political, new Link());
+    /** Si sus carreteras son las de la red de transporte; los mundos anteriores conservan las suyas. */
+    final boolean woven;
+
+    public TerrainGenerator(BiomeSource biomes, Holder<Biome> titans, Holder<Biome> abyss, boolean deep, boolean political, boolean woven) {
+        this(biomes, titans, abyss, deep, political, woven, new Link());
     }
 
-    private TerrainGenerator(BiomeSource biomes, Holder<Biome> titans, Holder<Biome> abyss, boolean deep, boolean political, Link link) {
+    private TerrainGenerator(BiomeSource biomes, Holder<Biome> titans, Holder<Biome> abyss, boolean deep, boolean political, boolean woven, Link link) {
         super(TitanBiomes.with(biomes, titans, abyss, () -> link.generator == null ? null : link.generator.geography),
                 Holder.direct(settings(link)));
         original = biomes;
         this.deep = deep;
         this.political = political;
+        this.woven = woven;
         link.generator = this;
     }
 

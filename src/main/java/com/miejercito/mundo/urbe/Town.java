@@ -29,6 +29,9 @@ public final class Town {
 
         /** Si por ahi pasa un camino o hay algo que no se debe pisar. */
         boolean busy(int x, int z);
+
+        /** Si en este mundo las ciudades unidas al cielo tienen embarcadero. */
+        default boolean docks() { return false; }
     }
 
     static final byte NONE = 0, LANE = 1, STREET = 2, AVENUE = 3, YARD = 4, PLAZA = 5, HOUSE = 6, FIELD = 7, WALL = 8, CORE = 9, GREEN = 10;
@@ -292,6 +295,17 @@ public final class Town {
     /** Una plaza: centro, medio lado y altura; o null. */
     public int[] plaza(int k) { return k < plazas.size() ? plazas.get(k) : null; }
 
+    /** Los muelles: {x, z, hacia donde salen en x y en z, largo, nivel del agua}. */
+    public List<int[]> berths() {
+        List<int[]> out = new ArrayList<>();
+        // Solo las manzanas que tocan el agua: levantar las demas aqui no hace falta
+        java.util.Set<Tile> seen = new java.util.LinkedHashSet<>();
+        int span = radius + 40;
+        for (int a = -span; a <= span; a += 24) for (int b = -span; b <= span; b += 24) if (wet(x + a, z + b)) seen.add(tile(x + a, z + b));
+        for (Tile t : seen) for (Pier p : t.piers) out.add(new int[] {p.x, p.z, p.dx, p.dz, p.length, p.level});
+        return out;
+    }
+
     /** Las casas que hay a menos de "reach" bloques de un punto. */
     public List<Building> houses(int wx, int wz, int reach) {
         List<Building> found = new ArrayList<>();
@@ -466,6 +480,11 @@ public final class Town {
         if (hamlet && s.kind == Kind.FARMING) {
             raise("molino", main, centre, x, z, dense + 30, 12, true, 20);
             raise("granero", main, centre, x, z, dense, 10, false, 21);
+        }
+        // El embarcadero de las naves celestes: necesita sitio, asi que busca antes que nadie mas
+        if (ground.docks() && (s.gate != null || s.sky)) {
+            int around = Math.max(Math.max(70, (int) (dense * 0.6)), core > 0 ? core + 50 : 0);
+            for (int k = 0; k < 4 && raise("embarcadero", s.sky ? main : Peoples.ANGEL, centre, x, z, around + k * 35, 12 + k * 6, false, 31 + k * 200) == null; k++) ;
         }
         // El paso entre el cielo y la tierra, junto al centro
         if (s.gate != null) {

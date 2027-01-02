@@ -58,6 +58,17 @@ public final class Weave {
     /** Un edificio suelto, fuera de cualquier ciudad. */
     public static void stamp(Building b, int x0, int z0, Out out) { if (b.touches(x0, z0, x0 + 15, z0 + 15)) place(null, b, x0, z0, out); }
 
+    public interface Folk { void spawn(int x, int y, int z, String role); }
+
+    /** La gente de un edificio suelto que aparece en ese chunk. */
+    public static void people(Building b, int x0, int z0, Folk folk) {
+        if (!b.touches(x0, z0, x0 + 15, z0 + 15)) return;
+        for (Canvas.Spawn s : draw(b).spawns) {
+            int[] at = CityPlan.turn(b.lot(), s.pos().x(), s.pos().z());
+            if (at[0] >= x0 && at[1] >= z0 && at[0] <= x0 + 15 && at[1] <= z0 + 15) folk.spawn(at[0], b.y() + s.pos().y(), at[1], turnRole(s.role(), b.lot().side()));
+        }
+    }
+
     private static void place(Town t, Building b, int x0, int z0, Out out) {
         Canvas c = draw(b);
         CityPlan.Lot l = b.lot();
@@ -87,7 +98,7 @@ public final class Weave {
 
     private static int hash(int x, int z) { return Math.floorMod(x * 31 + z * 17 + x * z * 7 + (x >> 3) * 5, 97); }
 
-    private static String slab(String block) {
+    public static String slab(String block) {
         return switch (block) {
             case "stone_bricks", "mossy_stone_bricks", "polished_blackstone_bricks", "quartz_bricks", "mud_bricks", "bricks" -> block.equals("quartz_bricks") ? "smooth_quartz_slab" : block.substring(0, block.length() - 1) + "_slab";
             case "smooth_stone", "cobblestone", "andesite", "polished_andesite", "polished_diorite", "smooth_sandstone", "smooth_quartz", "cobbled_deepslate", "polished_blackstone", "smooth_red_sandstone", "cut_sandstone", "blackstone" -> block + "_slab";

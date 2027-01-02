@@ -40,6 +40,7 @@ public class Towns extends Feature<NoneFeatureConfiguration> {
         atlas.meet(level.getLevel());
         int x0 = ctx.origin().getX() & ~15, z0 = ctx.origin().getZ() & ~15;
         List<Town> towns = atlas.townsNear(x0 + 8, z0 + 8, 80);
+        wayside(level, ctx.random(), atlas, x0, z0);
         if (towns.isEmpty()) return false;
         long start = System.nanoTime();
         for (Town town : towns) Weave.build(town, x0, z0, new Mason(level, ctx.random(), atlas, x0, z0, town.ground, false));
@@ -50,6 +51,34 @@ public class Towns extends Feature<NoneFeatureConfiguration> {
         return true;
     }
 
+    /** Las ventas, torres y paradas que hay junto a las carreteras, con su explanada y su gente. */
+    private static void wayside(WorldGenLevel level, RandomSource random, WorldAtlas atlas, int x0, int z0) {
+        List<com.miejercito.mundo.via.Wayside.Post> posts = atlas.ways().posts(x0, z0, x0 + 15, z0 + 15);
+        if (posts.isEmpty()) return;
+        Town.Ground ground = new Town.Ground() {
+            @Override
+            public int height(int x, int z) { return atlas.geography.column(x, z).ground(); }
+
+            @Override
+            public int water(int x, int z) { return -999; }
+
+            @Override
+            public boolean busy(int x, int z) { return false; }
+        };
+        Mason mason = new Mason(level, random, atlas, x0, z0, ground, false);
+        for (com.miejercito.mundo.via.Wayside.Post p : posts) {
+            var b = p.house();
+            var l = b.lot();
+            for (int x = l.x() - 2; x < l.x() + l.sizeX() + 2; x++) for (int z = l.z() - 2; z < l.z() + l.sizeZ() + 2; z++) {
+                boolean rim = x < l.x() || z < l.z() || x >= l.x() + l.sizeX() || z >= l.z() + l.sizeZ();
+                int h = Math.floorMod(x * 31 + z * 17 + x * z, 11);
+                mason.column(x, z, b.y(), rim ? h < 5 ? "gravel" : h < 8 ? "cobblestone" : "coarse_dirt" : "cobblestone", "dirt", rim ? 6 : 14);
+            }
+            Weave.stamp(b, x0, z0, mason);
+            Weave.people(b, x0, z0, (x, y, z, role) -> Population.spawn(level, new BlockPos(x, y, z), role, atlas.origin(p.home())));
+        }
+    }
+
     /** Deja pasar una decoracion solo si cae fuera de las poblaciones. No gasta azar: las demas quedan donde estaban. */
     public static final class Outside extends net.minecraft.world.level.levelgen.placement.PlacementFilter {
         public static final Codec<Outside> CODEC = Codec.unit(Outside::new);
@@ -58,7 +87,7 @@ public class Towns extends Feature<NoneFeatureConfiguration> {
         protected boolean shouldPlace(net.minecraft.world.level.levelgen.placement.PlacementContext context, net.minecraft.util.RandomSource random, net.minecraft.core.BlockPos pos) {
             if (context.getLevel().getLevel().dimension() != Level.OVERWORLD) return true;
             WorldAtlas atlas = WorldAtlas.of(context.getLevel().getLevel());
-            return atlas == null || !atlas.urban(pos.getX(), pos.getZ(), 24);
+            return atlas == null || !atlas.urban(pos.getX(), pos.getZ(), 24) && atlas.ways().posts(pos.getX() - 8, pos.getZ() - 8, pos.getX() + 8, pos.getZ() + 8).isEmpty();
         }
 
         @Override

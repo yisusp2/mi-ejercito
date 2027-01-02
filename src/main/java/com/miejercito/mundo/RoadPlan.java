@@ -791,8 +791,18 @@ public final class RoadPlan {
         default boolean soil(int x, int y, int z) { return false; }
     }
 
-    /** Un trozo de carretera. */
-    public record Segment(int road, Node a, Node b) {}
+    /** Como es una calzada: su categoria, con que piedra se hace por alli y lo gastada que esta (de 0 a 1). */
+    public record Look(com.miejercito.mundo.via.Grade grade, Palette palette, double wear) {}
+
+    /** Un trozo de carretera. "half" va del eje al borde; sin "look" es la calzada de siempre. */
+    public record Segment(int road, Node a, Node b, double half, Look look) {
+        public Segment(int road, Node a, Node b) { this(road, a, b, ROAD, null); }
+    }
+
+    /** Un arco sobre la calzada: el de una aduana o la cabecera de un gran puente. Se pasa por debajo en (dx, dz). */
+    public record Arch(double x, double z, int y, double dx, double dz, double half, Palette palette) {
+        public boolean near(int x0, int z0, int x1, int z1) { return x - 10 <= x1 && x + 10 >= x0 && z - 10 <= z1 && z + 10 >= z0; }
+    }
 
     /** Materiales de un puente: tablero, losa, barandilla y pilar. */
     private record Bridge(String deck, String slab, String rail, String pier, boolean arches) {}
@@ -811,10 +821,12 @@ public final class RoadPlan {
     /** Los corrientes, que salen a suertes; los de Spans dependen del sitio. */
     public static final int STYLES = 5;
 
-    private static final double ROAD = 2.6D, BANK = 9.0D;
+    private static final double ROAD = 2.6D, BANK = 6.4D;
 
     /** El punto de una carretera mas cercano a una columna. */
-    private record Hit(double distance, double y, double along, boolean bridge, int style) {}
+    private record Hit(double distance, double y, double along, boolean bridge, int style, double half, Look look) {
+        boolean edge() { return distance > half - 0.9D; }
+    }
 
     private static Hit hit(Segment segment, int x, int z, double reach) {
         Node a = segment.a, b = segment.b;
@@ -825,7 +837,7 @@ public final class RoadPlan {
         if (d > reach) return null;
         Node close = t < 0.5D ? a : b;
         return new Hit(d, a.y() + (b.y() - a.y()) * t, a.along() + (b.along() - a.along()) * t, close.bridge(),
-                close.style());
+                close.style(), segment.half, segment.look);
     }
 
     /** La calzada de una columna. Donde se juntan varias se funden en una, para que no queden escalones. */
@@ -833,7 +845,7 @@ public final class RoadPlan {
         Map<Integer, Hit> nearest = null;
         for (Segment segment : segments) {
             if (Math.abs(segment.a.x() - x) > 9 || Math.abs(segment.a.z() - z) > 9) continue;
-            Hit hit = hit(segment, x, z, ROAD);
+            Hit hit = hit(segment, x, z, segment.half);
             if (hit == null) continue;
             if (nearest == null) nearest = new HashMap<>();
             Hit old = nearest.get(segment.road);
@@ -844,13 +856,13 @@ public final class RoadPlan {
         double sum = 0, weights = 0;
         boolean bridge = false;
         for (Hit hit : nearest.values()) {
-            double weight = Math.pow(Math.max(0.2D, 3.0D - hit.distance), 3);
+            double weight = Math.pow(Math.max(0.2D, hit.half + 0.4D - hit.distance), 3);
             sum += hit.y * weight;
             weights += weight;
             bridge |= hit.bridge;
-            if (best == null || hit.distance < best.distance) best = hit;
+            if (best == null || hit.distance / hit.half < best.distance / best.half) best = hit;
         }
-        return new Hit(best.distance, sum / weights, best.along, bridge, best.style);
+        return new Hit(best.distance, sum / weights, best.along, bridge, best.style, best.half, best.look);
     }
 
     static int mix(int x, int y, int z, int of) {
@@ -859,6 +871,9 @@ public final class RoadPlan {
 
     /** Construye lo que toca al chunk cuya esquina es (x0, z0). Devuelve si ha puesto algo. */
     public static boolean build(World real, List<Segment> segments, List<Tunnel> tunnels, List<Spans.Span> spans, int x0,
+                                int z0) { return build(real, segments, tunnels, spans, List.of(), x0, z0); }
+
+    public static boolean build(World real, List<Segment> segments, List<Tunnel> tunnels, List<Spans.Span> spans, List<Arch> arches, int x0,
                                 int z0) {
         boolean placed = false;
         World world = spans.isEmpty() ? real : new Careful(real, spans);
@@ -879,6 +894,7 @@ public final class RoadPlan {
             }
         }
         for (Segment segment : segments) lamp(world, segment, x0, z0, segments, tunnels);
+        for (Arch arch : arches) for (int x = x0; x < x0 + 16; x++) for (int z = z0; z < z0 + 16; z++) if (!world.protect(x, z)) arch(world, arch, x, z);
         for (Spans.Span span : spans) {
             // Primero se quitan los arboles de todo su sitio y despues se construye
             for (int pass = 0; pass < 2; pass++) {
@@ -977,18 +993,18 @@ public final class RoadPlan {
         Hit near = null;
         for (Segment segment : segments) {
             if (segment.a.bridge() || Math.abs(segment.a.x() - x) > 12 || Math.abs(segment.a.z() - z) > 12) continue;
-            Hit hit = hit(segment, x, z, BANK);
-            if (hit != null && (near == null || hit.distance < near.distance)) near = hit;
+            Hit hit = hit(segment, x, z, segment.half + BANK);
+            if (hit != null && (near == null || hit.distance - hit.half < near.distance - near.half)) near = hit;
         }
         if (near == null) return;
         int y = (int) Math.floor(near.y), ground = world.surface(x, z);
         if (world.water(x, ground, z)) return;
-        int allowed = y + 1 + (int) Math.floor(Math.max(0, near.distance - ROAD));
+        int allowed = y + 1 + (int) Math.floor(Math.max(0, near.distance - near.half));
         if (ground > allowed && ground - y <= 20) {
             clearTrees(world, x, allowed, z);
             world.lower(x, z, ground, allowed);
         }
-        if (near.distance <= 4.0D) {
+        if (near.distance <= near.half + 1.4D) {
             for (int up = y + 1; up <= y + 3; up++) {
                 if (world.water(x, up, z)) world.set(x, up, z, "cobblestone");
             }
@@ -1070,7 +1086,7 @@ public final class RoadPlan {
 
     private static void column(World world, Hit hit, int x, int z) {
         int ground = world.surface(x, z);
-        boolean edge = hit.distance > 1.7D;
+        boolean edge = hit.edge();
         boolean water = world.water(x, ground, z);
         boolean bridge = water || hit.bridge && ground < (int) Math.floor(hit.y) - 1;
         double wanted = hit.y;
@@ -1102,18 +1118,65 @@ public final class RoadPlan {
             world.set(x, fill, z, edge || y - ground > 3 ? "cobblestone" : "dirt");
         }
         int mix = mix(x, 0, z, 11);
-        String paving = edge ? mix < 5 ? "cobblestone" : mix < 8 ? "andesite" : "mossy_cobblestone"
-                : mix < 6 ? "dirt_path" : mix < 9 ? "gravel" : "cobblestone";
+        String paving = paving(hit.look, x, z, edge);
+        // Un camino rural se pierde por los bordes en la hierba
+        if (paving == null) {
+            if (ground == y && !half) return;
+            paving = "coarse_dirt";
+        }
         // La grava sin apoyo caeria, y el sendero bajo una losa se volveria tierra
         if (paving.equals("gravel") && !world.firm(x, y - 1, z) || half && paving.equals("dirt_path")) {
             paving = "cobblestone";
         }
         world.set(x, y, z, paving);
-        if (half) world.set(x, y + 1, z, mix < 3 ? "mossy_cobblestone_slab" : "cobblestone_slab");
+        if (half) world.set(x, y + 1, z, hit.look != null && hit.look.grade.ordinal() < 2 ? com.miejercito.mundo.urbe.Weave.slab(paving) : mix < 3 ? "mossy_cobblestone_slab" : "cobblestone_slab");
+    }
+
+    private static int roll(int x, int z, int n) {
+        int h = x * 73428767 ^ z * 91278347 ^ n * 15485863;
+        h = (h ^ h >>> 13) * 1274126177;
+        return Math.floorMod(h ^ h >>> 16, 100);
+    }
+
+    /** Lo que se ve de una via gastada. */
+    private static String worn(Look k, int roll) {
+        if (k.wear > 0.72 && roll < (k.wear - 0.72) * 130) return "grass_block";
+        boolean paved = k.grade.ordinal() < 2;
+        return roll % 4 == 0 ? "gravel" : roll % 4 == 1 ? paved ? "cracked_stone_bricks" : "coarse_dirt" : roll % 4 == 2 ? "mossy_cobblestone" : paved ? "cobblestone" : "dirt";
+    }
+
+    /** El firme de un bloque de calzada segun la via; null donde se deja el suelo como este. Siempre sale lo mismo para el mismo sitio. */
+    public static String paving(Look k, int x, int z, boolean edge) {
+        if (k == null) {
+            int mix = mix(x, 0, z, 11);
+            return edge ? mix < 5 ? "cobblestone" : mix < 8 ? "andesite" : "mossy_cobblestone" : mix < 6 ? "dirt_path" : mix < 9 ? "gravel" : "cobblestone";
+        }
+        int h = roll(x, z, 1), w = roll(x, z, 2);
+        if (w < k.wear * 78) return worn(k, w);
+        Palette p = k.palette;
+        boolean dry = p.lane().equals("packed_mud");
+        return switch (k.grade) {
+            case IMPERIAL -> edge ? p.stone() : h < 52 ? p.plaza() : h < 72 ? "polished_andesite" : h < 88 ? p.stone() : "andesite";
+            case MAIN -> edge ? h < 60 ? p.stone() : p.base() : h < 38 ? p.base() : h < 62 ? dry ? p.plaza() : "andesite" : h < 80 ? p.stone() : h < 90 ? "gravel" : "cobblestone";
+            case SECONDARY -> edge ? h < 46 ? p.base() : h < 74 ? dry ? "packed_mud" : "andesite" : dry ? "cobblestone" : "mossy_cobblestone"
+                    : h < 54 ? dry ? "packed_mud" : "dirt_path" : h < 80 ? "gravel" : p.base();
+            case RURAL -> edge ? h < 48 ? null : h < 76 ? "coarse_dirt" : "gravel" : h < 64 ? dry ? "packed_mud" : "dirt_path" : h < 84 ? "coarse_dirt" : h < 94 ? "gravel" : "rooted_dirt";
+        };
+    }
+
+    private static Bridge bridge(Hit hit) {
+        if (hit.look == null || hit.style >= Spans.FLORID) return BRIDGES[hit.style];
+        Palette p = hit.look.palette;
+        return switch (hit.look.grade) {
+            case IMPERIAL -> new Bridge(p.stone(), com.miejercito.mundo.urbe.Weave.slab(p.stone()), p.stoneWall(), p.stone(), true);
+            case MAIN -> BRIDGES[new int[] {0, 3, 4}[hit.style % 3]];
+            case SECONDARY -> BRIDGES[hit.style];
+            case RURAL -> BRIDGES[1 + hit.style % 2];
+        };
     }
 
     private static void bridge(World world, Hit hit, int x, int y, int z, boolean half, boolean edge) {
-        Bridge kind = BRIDGES[hit.style];
+        Bridge kind = bridge(hit);
         world.set(x, y, z, kind.deck);
         if (half) world.set(x, y + 1, z, kind.slab);
         double pier = hit.along % 9.0D;
@@ -1310,14 +1373,51 @@ public final class RoadPlan {
         }
     }
 
-    /** Un farol cada veintiocho bloques, a un lado del camino. */
+    /** Dos pilares con farol a los lados de la calzada y un dintel con almenas por encima. */
+    private static void arch(World world, Arch a, int x, int z) {
+        double t = (x - a.x) * a.dx + (z - a.z) * a.dz, l = Math.abs((z - a.z) * a.dx - (x - a.x) * a.dz);
+        double inner = a.half + 0.6D, outer = inner + 3.1D;
+        if (Math.abs(t) > 1.6D || l > outer) return;
+        int ground = world.surface(x, z);
+        if (l > inner) {
+            clearTrees(world, x, Math.min(a.y, ground), z);
+            for (int y = Math.min(a.y, ground); y > Math.min(a.y, ground) - 40 && !world.firm(x, y, z); y--) world.set(x, y, z, a.palette.base());
+            for (int y = Math.min(a.y, ground); y <= a.y + 9; y++) world.set(x, y, z, y <= a.y + 1 ? a.palette.base() : a.palette.stone());
+            world.set(x, a.y + 10, z, roll(x, z, 3) < 55 ? a.palette.stone() : a.palette.stoneWall());
+            if (Math.abs(l - inner) < 0.75D && Math.abs(t) < 0.5D) world.set(x, a.y + 4, z, "sea_lantern");
+        } else {
+            for (int y = a.y + 1; y <= a.y + 6; y++) if (world.leaves(x, y, z) || world.log(x, y, z)) world.set(x, y, z, "air");
+            if (l > inner - 1.3D) world.set(x, a.y + 6, z, a.palette.stone());
+            world.set(x, a.y + 7, z, a.palette.stone());
+            world.set(x, a.y + 8, z, a.palette.planks());
+            if (Math.abs(t) > 0.9D) world.set(x, a.y + 9, z, a.palette.stoneWall());
+        }
+    }
+
+    /** Un farol cada tantos bloques, a un lado del camino; en las grandes rutas, a los dos. */
     private static void lamp(World world, Segment segment, int x0, int z0, List<Segment> segments,
                              List<Tunnel> tunnels) {
+        if (segment.look == null) {
+            lamp(world, segment, x0, z0, segments, tunnels, 28, 1);
+            return;
+        }
+        switch (segment.look.grade) {
+            case IMPERIAL -> {
+                lamp(world, segment, x0, z0, segments, tunnels, 24, 1);
+                lamp(world, segment, x0, z0, segments, tunnels, 24, -1);
+            }
+            case MAIN -> lamp(world, segment, x0, z0, segments, tunnels, 28, 1);
+            case SECONDARY -> lamp(world, segment, x0, z0, segments, tunnels, 44, 1);
+            default -> {}
+        }
+    }
+
+    private static void lamp(World world, Segment segment, int x0, int z0, List<Segment> segments, List<Tunnel> tunnels, double every, int side) {
         Node a = segment.a, b = segment.b;
         if (a.bridge() || b.bridge() || a.tunnel() || b.tunnel()
-                || Math.floor(a.along() / 28.0D) == Math.floor(b.along() / 28.0D)) return;
-        double dx = b.x() - a.x(), dz = b.z() - a.z(), length = Math.max(0.1D, Math.hypot(dx, dz));
-        int x = (int) Math.round(a.x() - dz / length * 3.6D), z = (int) Math.round(a.z() + dx / length * 3.6D);
+                || Math.floor(a.along() / every) == Math.floor(b.along() / every)) return;
+        double dx = b.x() - a.x(), dz = b.z() - a.z(), length = Math.max(0.1D, Math.hypot(dx, dz)), off = (segment.half + 1.0D) * side;
+        int x = (int) Math.round(a.x() - dz / length * off), z = (int) Math.round(a.z() + dx / length * off);
         if (x < x0 || x >= x0 + 16 || z < z0 || z >= z0 + 16 || world.protect(x, z) || road(segments, x, z) != null
                 || bored(tunnels, x, z)) {
             return;
@@ -1325,9 +1425,12 @@ public final class RoadPlan {
         int y = world.surface(x, z);
         if (world.water(x, y, z) || Math.abs(y - a.y()) > 3) return;
         clearTrees(world, x, y, z);
-        world.set(x, y, z, "cobblestone");
-        world.set(x, y + 1, z, "cobblestone_wall");
-        world.set(x, y + 2, z, "spruce_fence");
+        boolean fine = segment.look != null && segment.look.grade.ordinal() < 2;
+        world.set(x, y, z, fine ? segment.look.palette.stone() : "cobblestone");
+        world.set(x, y + 1, z, fine ? segment.look.palette.stoneWall() : "cobblestone_wall");
+        // De las vias abandonadas ya no cuelga nada
+        if (segment.look != null && roll(x, z, 4) < segment.look.wear * 110 - 20) return;
+        world.set(x, y + 2, z, fine ? segment.look.palette.stoneWall() : "spruce_fence");
         world.set(x, y + 3, z, "lantern");
     }
 }

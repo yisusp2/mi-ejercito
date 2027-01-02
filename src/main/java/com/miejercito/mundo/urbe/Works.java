@@ -31,6 +31,9 @@ public final class Works {
             case "portal" -> new int[] {11, 11};
             case "pajar" -> new int[] {5, 5};
             case "barricada" -> new int[] {9, 3};
+            case "parada" -> new int[] {11, 6};
+            case "acampada" -> new int[] {15, 13};
+            case "embarcadero" -> new int[] {19, 19};
             default -> Architecture.size(type, seed);
         };
     }
@@ -57,6 +60,9 @@ public final class Works {
             case "portal" -> portal(c);
             case "pajar" -> rick(c);
             case "barricada" -> barricade(c);
+            case "parada" -> halt(c);
+            case "acampada" -> merchants(c);
+            case "embarcadero" -> dock(c);
             default -> {
                 return Architecture.build(type, seed, p);
             }
@@ -623,6 +629,92 @@ public final class Works {
         c.set(16, 1, 16, "carved_pumpkin[facing=north]");
         c.chest(13, 0, 17, "north", "cuartel");
         for (int k = 0; k < 5; k++) c.spawn(9 + k * 2, 0, 7 + (k & 1) * 7, k == 4 ? "archer:180" : "guard");
+    }
+
+    /** Parada de carruajes: cobertizo abierto a la calzada, con banco, equipaje y el cochero esperando. */
+    private static void halt(Canvas c) {
+        c.fill(0, 0, 0, 10, 0, 5, c.p.plaza());
+        for (int x : new int[] {1, 5, 9}) {
+            c.fill(x, 1, 4, x, 3, 4, c.p.log() + "[axis=y]");
+            c.fill(x, 1, 1, x, 3, 1, c.p.fence());
+        }
+        c.fill(2, 1, 4, 8, 3, 4, c.p.wall());
+        c.set(3, 2, 4, "glass_pane");
+        c.set(7, 2, 4, "glass_pane");
+        for (int x = 0; x <= 10; x++) {
+            c.stair(x, 4, 0, c.p.roofStairs(), "south");
+            c.stair(x, 4, 5, c.p.roofStairs(), "north");
+            c.stair(x, 5, 1, c.p.roofStairs(), "south");
+            c.stair(x, 5, 4, c.p.roofStairs(), "north");
+            c.set(x, 4, 1, c.p.planks());
+            c.set(x, 4, 4, c.p.planks());
+            c.fill(x, 5, 2, x, 5, 3, c.p.planks());
+            c.set(x, 6, 2, c.p.roof());
+            c.set(x, 6, 3, c.p.roof());
+        }
+        for (int x = 2; x <= 4; x++) c.stair(x, 1, 3, c.p.stairs(), "south");
+        c.crate(7, 1, 3);
+        c.crate(8, 1, 3);
+        c.set(8, 2, 3, "barrel[facing=up]");
+        c.set(6, 1, 3, "cartography_table");
+        c.set(0, 1, 4, "hay_block");
+        c.set(5, 3, 2, "lantern[hanging=true]");
+        c.set(5, 4, 2, c.p.planks());
+        c.set(1, 3, 0, c.p.color() + "_wall_banner[facing=north]");
+        c.set(9, 3, 0, c.p.color() + "_wall_banner[facing=north]");
+        c.spawn(5, 1, 2, "work:COACHMAN");
+    }
+
+    /** Un alto de mercaderes: dos toldos, fuego, carro y mercancia. */
+    private static void merchants(Canvas c) {
+        c.fill(0, 0, 0, 14, 0, 12, "packed_mud");
+        for (int k = 0; k < 22; k++) c.set(c.random.nextInt(15), 0, c.random.nextInt(13), k % 2 == 0 ? "coarse_dirt" : "gravel");
+        for (int side = 0; side < 2; side++) {
+            int x = side == 0 ? 1 : 9;
+            String cloth = side == 0 ? c.p.color() + "_wool" : "white_wool";
+            for (int q : new int[] {x, x + 4}) for (int z : new int[] {7, 11}) c.fill(q, 1, z, q, z == 7 ? 3 : 2, z, c.p.fence());
+            for (int q = x; q <= x + 4; q++) for (int z = 7; z <= 11; z++) c.set(q, z < 9 ? 4 : 3, z, (q - x) % 2 == 0 ? cloth : "white_wool");
+            c.bed(x + 1, 1, 9);
+            c.crate(x + 3, 1, 10);
+            c.set(x + 3, 2, 10, "barrel[facing=up]");
+        }
+        c.set(7, 1, 4, "campfire");
+        for (int[] q : new int[][] {{5, 4}, {9, 4}, {7, 6}}) c.set(q[0], 1, q[1], "stripped_spruce_log[axis=x]");
+        c.crate(1, 1, 2);
+        c.crate(2, 1, 2);
+        c.crate(1, 2, 2);
+        c.set(13, 1, 2, "hay_block");
+        c.set(12, 1, 2, "hay_block");
+        c.set(13, 2, 2, "hay_block");
+        c.set(0, 1, 6, c.p.fence());
+        c.set(0, 2, 6, "lantern");
+        c.set(14, 1, 6, c.p.fence());
+        c.set(14, 2, 6, "lantern");
+        c.chest(4, 1, 11, "north", "almacen");
+        c.spawn(6, 1, 2, "work:CARTOGRAPHER");
+        c.spawn(10, 1, 5, "citizen");
+    }
+
+    /** Embarcadero de las naves celestes: una plataforma redonda con cuatro faros, sitio de sobra encima y el despacho del piloto. */
+    private static void dock(Canvas c) {
+        int m = 9;
+        for (int y = -3; y <= 0; y++) disc(c, m, y, m, 9, y == 0 ? c.p.plaza() : c.p.base(), true);
+        disc(c, m, 0, m, 9, c.p.stone(), false);
+        disc(c, m, 0, m, 5.4, c.p.stone(), false);
+        disc(c, m, 0, m, 1.5, "gold_block", true);
+        for (int a = 0; a < 8; a++) {
+            int x = (int) Math.round(m + 8.4 * Math.cos(a * Math.PI / 4 + 0.39)), z = (int) Math.round(m + 8.4 * Math.sin(a * Math.PI / 4 + 0.39));
+            boolean tall = a % 2 == 0;
+            c.fill(x, 1, z, x, tall ? 5 : 1, z, tall ? "quartz_pillar[axis=y]" : c.p.stoneWall());
+            c.set(x, tall ? 6 : 2, z, tall ? "sea_lantern" : "lantern");
+            if (tall) c.set(x, 7, z, c.p.color() + "_banner[rotation=" + a * 2 + "]");
+        }
+        // El mostrador, al borde por donde se entra
+        c.set(m - 2, 1, 2, "lectern[facing=north]");
+        c.crate(m + 2, 1, 2);
+        c.crate(m + 3, 1, 2);
+        c.set(m + 2, 2, 2, "barrel[facing=up]");
+        c.spawn(m, 1, 2, "work:PILOT");
     }
 
     /** Arco de paso al cielo: pisarlo lleva arriba, y el de arriba baja. */

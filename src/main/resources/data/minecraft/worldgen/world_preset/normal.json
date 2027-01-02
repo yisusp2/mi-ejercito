@@ -9,7 +9,8 @@
           "preset": "minecraft:overworld"
         },
         "abismo": true,
-        "reinos": true
+        "reinos": true,
+        "red": true
       }
     },
     "minecraft:the_nether": {

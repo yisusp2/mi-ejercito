@@ -31,9 +31,12 @@ public final class WorldAtlas {
     private final ConcurrentHashMap<String, Town> towns = new ConcurrentHashMap<>();
     private volatile Structure.GenerationContext roads;
 
-    private WorldAtlas(Geography geography) {
+    private final Ways ways;
+
+    private WorldAtlas(Geography geography, boolean woven) {
         this.geography = geography;
         atlas = new Atlas(new Survey(geography));
+        ways = new Ways(this, woven);
     }
 
     /** El atlas de ese generador, o null si el mundo es anterior o no usa el terreno del mod. */
@@ -42,7 +45,7 @@ public final class WorldAtlas {
         if (!(generator instanceof TerrainGenerator terrain) || !terrain.political) return null;
         Geography geography = terrain.geography();
         WorldAtlas known = KNOWN.get(geography);
-        return known != null ? known : KNOWN.computeIfAbsent(geography, WorldAtlas::new);
+        return known != null ? known : KNOWN.computeIfAbsent(geography, g -> new WorldAtlas(g, terrain.woven));
     }
 
     @Nullable
@@ -51,6 +54,11 @@ public final class WorldAtlas {
     }
 
     static void forget() { KNOWN.clear(); }
+
+    /** La red de carreteras, mares y cielos de este mundo. */
+    public Ways ways() { return ways; }
+
+    Structure.GenerationContext context() { return roads; }
 
     /** Hace falta el contexto del generador para saber por donde pasan las carreteras: antes de eso no se traza ninguna poblacion. */
     void meet(Structure.GenerationContext context) { if (roads == null) roads = context; }
@@ -85,6 +93,9 @@ public final class WorldAtlas {
                 public int water(int x, int z) { return -999; }
 
                 @Override
+                public boolean docks() { return ways.woven; }
+
+                @Override
                 public boolean busy(int x, int z) {
                     Heaven.Column c = h.at(x, z);
                     return c == null || c.edge() > 0.94 || h.bridge(x, z) != null;
@@ -97,6 +108,9 @@ public final class WorldAtlas {
         return new Town.Ground() {
             @Override
             public int height(int x, int z) { return geography.column(x, z).ground(); }
+
+            @Override
+            public boolean docks() { return ways.woven; }
 
             @Override
             public int water(int x, int z) {

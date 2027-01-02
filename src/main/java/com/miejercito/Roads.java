@@ -55,13 +55,19 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         final List<Road> before;
         /** Recorrido ya decidido (los caminos de ronda), o null si hay que buscarlo. */
         final List<Way> fixed;
+        /** El tramo de la red al que pertenece; null en los mundos anteriores a ella. */
+        final com.miejercito.mundo.via.Link link;
         final int minX, minZ, maxX, maxZ;
-        private Node[] route;
+        private volatile Node[] route;
+        private volatile int[] box;
         private Set<Long> cells;
         private List<RoadPlan.Tunnel> tunnels;
         private List<Spans.Span> spans;
 
-        private Road(City from, City to, List<City> avoid, List<Road> before, List<Way> fixed) {
+        private Road(City from, City to, List<City> avoid, List<Road> before, List<Way> fixed) { this(from, to, avoid, before, fixed, null); }
+
+        Road(City from, City to, List<City> avoid, List<Road> before, List<Way> fixed, com.miejercito.mundo.via.Link link) {
+            this.link = link;
             this.from = from;
             this.to = to;
             this.avoid = avoid;
@@ -72,6 +78,47 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
             minZ = Math.min(from.z(), to.z()) - margin;
             maxX = Math.max(from.x(), to.x()) + margin;
             maxZ = Math.max(from.z(), to.z()) + margin;
+        }
+
+        boolean ready() { return route != null; }
+
+        /** Si puede pisar ese cuadro; una vez trazada, con sus medidas de verdad. */
+        boolean touches(int x0, int z0, int x1, int z1) {
+            int[] b = box;
+            return b == null ? minX <= x1 && maxX >= x0 && minZ <= z1 && maxZ >= z0 : b[0] - 12 <= x1 && b[2] + 12 >= x0 && b[1] - 12 <= z1 && b[3] + 12 >= z0;
+        }
+
+        /** Si pasa a menos de esa distancia de un punto. */
+        boolean near(Structure.GenerationContext context, double x, double z, double reach) {
+            Node[] r = route(context);
+            for (int i = 0; i + 1 < r.length; i++) {
+                Node a = r[i], b = r[i + 1];
+                if (Math.min(a.x(), b.x()) - reach > x || Math.max(a.x(), b.x()) + reach < x || Math.min(a.z(), b.z()) - reach > z || Math.max(a.z(), b.z()) + reach < z) continue;
+                double dx = b.x() - a.x(), dz = b.z() - a.z(), t = Math.max(0, Math.min(1, ((x - a.x()) * dx + (z - a.z()) * dz) / Math.max(1e-6, dx * dx + dz * dz)));
+                if (Math.hypot(x - a.x() - t * dx, z - a.z() - t * dz) <= reach) return true;
+            }
+            return false;
+        }
+
+        private double[] half;
+
+        /** Lo ancha que es en cada punto: se estrecha para entrar en los tuneles y en los puentes especiales. */
+        synchronized double[] half(Structure.GenerationContext context) {
+            if (half != null) return half;
+            Node[] r = route(context);
+            double wide = from.equals(to) && link.grade == com.miejercito.mundo.via.Grade.IMPERIAL ? com.miejercito.mundo.via.Grade.MAIN.half : link.grade.half;
+            double[] out = new double[r.length];
+            double last = -1e9;
+            java.util.Arrays.fill(out, wide);
+            for (int pass = 0; pass < 2; pass++) {
+                last = pass == 0 ? -1e9 : 1e9;
+                for (int k = 0; k < r.length; k++) {
+                    int i = pass == 0 ? k : r.length - 1 - k;
+                    if (r[i].tunnel() || r[i].style() > 4) last = r[i].along();
+                    out[i] = Math.min(out[i], Math.max(Math.min(wide, 2.6), 2.6 + (Math.abs(r[i].along() - last) - 6) * 0.2));
+                }
+            }
+            return half = out;
         }
 
         synchronized List<RoadPlan.Tunnel> tunnels(Structure.GenerationContext context) {
@@ -95,7 +142,16 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
                 Set<Long> mine = new HashSet<>(used);
                 List<Node[]> earlier = new ArrayList<>();
                 for (Road road : before) earlier.add(road.route(context));
-                route = plot(context, this, mine, earlier);
+                Node[] found = plot(context, this, mine, earlier);
+                int[] b = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+                for (Node n : found) {
+                    b[0] = Math.min(b[0], (int) n.x());
+                    b[1] = Math.min(b[1], (int) n.z());
+                    b[2] = Math.max(b[2], (int) n.x());
+                    b[3] = Math.max(b[3], (int) n.z());
+                }
+                box = found.length == 0 ? new int[] {1 << 29, 1 << 29, -(1 << 29), -(1 << 29)} : b;
+                route = found;
                 mine.removeAll(used);
                 cells = mine;
                 long time = System.currentTimeMillis() - start;
@@ -425,6 +481,12 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
 
     /** Los caminos que pueden pasar por ese chunk; de paso apunta las ciudades de alrededor. */
     private static List<Road> gather(Structure.GenerationContext context, ChunkPos chunk, List<City> cities) {
+        WorldAtlas atlas = WorldAtlas.of(context.chunkGenerator());
+        if (atlas != null && atlas.ways().woven) {
+            int x = chunk.getMiddleBlockX(), z = chunk.getMiddleBlockZ();
+            for (com.miejercito.mundo.atlas.Settlement s : atlas.atlas.near(x, z, 400)) if (s.parent < 0 && s.realm >= 0) cities.add(atlas.ways().city(s));
+            return atlas.ways().crossing(chunk.getMinBlockX() - 17, chunk.getMinBlockZ() - 17, chunk.getMaxBlockX() + 17, chunk.getMaxBlockZ() + 17);
+        }
         int rx = KingdomStructure.region(chunk.x), rz = KingdomStructure.region(chunk.z);
         // Tambien los de los territorios vecinos: una calzada puede asomar por una esquina
         Map<String, Road> all = new LinkedHashMap<>();
@@ -467,7 +529,18 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         int x0 = chunk.getMinBlockX(), z0 = chunk.getMinBlockZ();
         long[] out = new long[4];
         boolean any = false;
+        WorldAtlas atlas = WorldAtlas.of(context.chunkGenerator());
+        if (atlas != null) for (com.miejercito.mundo.via.Wayside.Post p : atlas.ways().posts(x0, z0, x0 + 15, z0 + 15)) {
+            var l = p.house().lot();
+            for (int k = 0; k < 256; k++) {
+                int x = x0 + (k >> 4), z = z0 + (k & 15);
+                if (x < l.x() - 2 || z < l.z() - 2 || x > l.x() + l.sizeX() + 1 || z > l.z() + l.sizeZ() + 1) continue;
+                out[k >> 6] |= 1L << (k & 63);
+                any = true;
+            }
+        }
         for (Road road : gather(context, chunk, new ArrayList<>())) {
+            double reach = road.link == null ? 46 : (road.link.grade.half + 4.2) * (road.link.grade.half + 4.2);
             if (road.minX > x0 + 24 || road.maxX < x0 - 8 || road.minZ > z0 + 24 || road.maxZ < z0 - 8) continue;
             Node[] route = road.route(context);
             for (int i = 0; i + 1 < route.length; i++) {
@@ -477,7 +550,7 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
                 for (int k = 0; k < 256; k++) {
                     double px = x0 + (k >> 4) + 0.5 - a.x(), pz = z0 + (k & 15) + 0.5 - a.z(), t = Math.max(0, Math.min(1, (px * dx + pz * dz) / len));
                     double ox = px - t * dx, oz = pz - t * dz;
-                    if (ox * ox + oz * oz > 46) continue;
+                    if (ox * ox + oz * oz > reach) continue;
                     out[k >> 6] |= 1L << (k & 63);
                     any = true;
                 }
@@ -498,11 +571,24 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
         List<RoadPlan.Segment> segments = new ArrayList<>();
         List<RoadPlan.Tunnel> tunnels = new ArrayList<>();
         List<Spans.Span> spans = new ArrayList<>();
+        List<RoadPlan.Arch> arches = new ArrayList<>();
+        List<BoundingBox> built = built(level, chunk);
+        WorldAtlas atlas = WorldAtlas.of(context.chunkGenerator());
+        boolean woven = atlas != null && atlas.ways().woven;
+        if (woven) for (com.miejercito.mundo.via.Wayside.Post p : atlas.ways().posts(x0 - 16, z0 - 16, x0 + 31, z0 + 31)) {
+            var l = p.house().lot();
+            built.add(new BoundingBox(l.x(), 0, l.z(), l.x() + l.sizeX() - 1, 0, l.z() + l.sizeZ() - 1));
+        }
         int id = 0;
         for (Road road : near) {
             id++;
             if (road.minX > x0 + 31 || road.maxX < x0 - 16 || road.minZ > z0 + 31 || road.maxZ < z0 - 16) continue;
             Node[] route = road.route(context);
+            double[] half = woven ? road.half(context) : null;
+            List<RoadPlan.Look> looks = woven ? atlas.ways().looks(road) : null;
+            if (woven && !road.from.equals(road.to) && road.touches(x0 - 8, z0 - 8, x0 + 23, z0 + 23) && road.near(context, x0 + 8, z0 + 8, 24)) {
+                for (RoadPlan.Arch a : atlas.ways().furniture(road.link).arches()) if (a.near(x0, z0, x0 + 15, z0 + 15)) arches.add(a);
+            }
             for (RoadPlan.Tunnel t : road.tunnels(context)) {
                 int ex = t.x() + t.dx() * t.length(), ez = t.z() + t.dz() * t.length();
                 if (!tunnels.contains(t) && Math.min(t.x(), ex) - 7 <= x0 + 15 && Math.max(t.x(), ex) + 7 >= x0
@@ -515,12 +601,12 @@ public class Roads extends Feature<NoneFeatureConfiguration> {
                 Node a = route[i], b = route[i + 1];
                 if (Math.min(a.x(), b.x()) - 7 <= x0 + 31 && Math.max(a.x(), b.x()) + 7 >= x0 - 16
                         && Math.min(a.z(), b.z()) - 7 <= z0 + 31 && Math.max(a.z(), b.z()) + 7 >= z0 - 16) {
-                    segments.add(new RoadPlan.Segment(id, a, b));
+                    segments.add(woven ? new RoadPlan.Segment(id, a, b, Math.min(half[i], half[i + 1]), looks.get(i * 2 < route.length ? 0 : 1)) : new RoadPlan.Segment(id, a, b));
                 }
             }
         }
         if (segments.isEmpty() && tunnels.isEmpty()) return false;
-        return RoadPlan.build(world(level, chunk, cities, built(level, chunk)), segments, tunnels, spans, x0, z0);
+        return RoadPlan.build(world(level, chunk, cities, built), segments, tunnels, spans, arches, x0, z0);
     }
 
     private static RoadPlan.World world(WorldGenLevel level, ChunkPos chunk, List<City> cities,

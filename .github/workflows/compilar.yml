@@ -250,6 +250,7 @@ jobs:
             recarga.log
             cliente.log
   reinos:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
